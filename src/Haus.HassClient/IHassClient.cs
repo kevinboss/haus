@@ -34,4 +34,5 @@ public interface IHassClient
     IIntegrationClient Integration { get; }
     IRepairsClient Repairs { get; }
     IMatterClient Matter { get; }
+    IAppsClient Apps { get; }
 }

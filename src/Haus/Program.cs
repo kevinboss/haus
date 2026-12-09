@@ -1,5 +1,6 @@
 using Haus.Auth;
 using Haus.Commands;
+using Haus.Commands.App;
 using Haus.Commands.Area;
 using Haus.Commands.Automation;
 using Haus.Commands.Backup;
@@ -315,6 +316,22 @@ app.Configure(config =>
             .WithDescription("Dismiss an issue so it stops being reported");
         repair.AddCommand<RepairUnignoreCommand>("unignore")
             .WithDescription("Surface a previously dismissed issue again");
+    });
+    config.AddBranch("app", app =>
+    {
+        app.SetDescription("Manage Home Assistant apps (Settings → Apps)");
+        app.AddCommand<AppListCommand>("list")
+            .WithDescription("List installed apps with state and version");
+        app.AddCommand<AppGetCommand>("get")
+            .WithDescription("Show an app's details and current options");
+        app.AddCommand<AppConfigureCommand>("configure")
+            .WithDescription("Change an app's options (unlisted options are kept)");
+        app.AddCommand<AppStartCommand>("start")
+            .WithDescription("Start an app");
+        app.AddCommand<AppStopCommand>("stop")
+            .WithDescription("Stop an app");
+        app.AddCommand<AppRestartCommand>("restart")
+            .WithDescription("Restart an app");
     });
     config.AddBranch("matter", matter =>
     {

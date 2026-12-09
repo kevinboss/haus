@@ -217,6 +217,21 @@ haus backup create --partial
 haus backup delete <backup_id>
 ```
 
+Manage apps (Settings -> Apps) on installations with the Supervisor.
+`app configure` changes only the options you pass and keeps the rest.
+Restart the app afterwards so it picks them up:
+
+```bash
+haus app list
+haus app get core_matter_server
+haus app configure core_matter_server --data '{"log_level": "debug"}'
+haus app restart core_matter_server
+haus app stop core_matter_server
+haus app start core_matter_server
+```
+
+Updates for apps go through `haus update install` like any other update entity.
+
 ## Claude Code skill and scripting
 
 Haus embeds a skill file that tells Claude Code how to invoke `haus` with

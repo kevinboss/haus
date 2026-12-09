@@ -430,6 +430,24 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
             ["network_only"] = networkOnly
         }, cancellationToken);
 
+    public Task<JsonElement> CallSupervisorAsync(
+        string endpoint,
+        string method,
+        object? data = null,
+        int timeoutSeconds = 10,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = new Dictionary<string, object?>
+        {
+            ["type"] = "supervisor/api",
+            ["endpoint"] = endpoint,
+            ["method"] = method,
+            ["timeout"] = timeoutSeconds
+        };
+        if (data is not null) payload["data"] = data;
+        return SendAsync(payload, cancellationToken);
+    }
+
     public async Task<IReadOnlyDictionary<string, string>> GetTranslationsAsync(
         string language,
         string category,
