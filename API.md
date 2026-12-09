@@ -142,7 +142,7 @@ API Version: **Home Assistant 2026.3**
 
 | Status | API Endpoint | CLI Command | Notes |
 |--------|-------------|-------------|-------|
-| ⬜ | `search/related` (WS) | `haus search <type> <id>` | Find related entities/devices/areas/automations |
+| ✅ | `search/related` (WS) | `haus search related <id> [--type <type>]` | Find related entities/devices/areas/automations |
 
 ## Conversation
 

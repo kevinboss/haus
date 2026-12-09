@@ -35,4 +35,5 @@ public interface IHassClient
     IRepairsClient Repairs { get; }
     IMatterClient Matter { get; }
     IAppsClient Apps { get; }
+    ISearchClient Search { get; }
 }

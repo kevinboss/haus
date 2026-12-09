@@ -107,6 +107,7 @@ zones:
 haus entity list
 haus entity get sensor.unused
 haus entity rename sensor.temp_123 "Living Room Temperature"
+haus search related automation.old_name
 haus entity rename-id automation.old_name automation.new_name
 haus entity update sensor.unused --disable
 haus entity delete sensor.unused

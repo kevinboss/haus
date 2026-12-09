@@ -60,6 +60,7 @@ Format: `<type>(<scope>): <short description>`
 - `hass` — hass lifecycle commands (restart/stop/reload)
 - `backup` — backup list/get/create/delete commands (core backup API)
 - `repair` — repair issue list/get/fix/ignore/unignore commands (HA repairs / issue registry)
+- `search` — search related command
 - `app` — app list/get/configure/start/stop/restart commands (Supervisor apps)
 - `matter` — matter commission command
 - `skill` — skill install command

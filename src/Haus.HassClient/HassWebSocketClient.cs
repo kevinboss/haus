@@ -430,6 +430,25 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
             ["network_only"] = networkOnly
         }, cancellationToken);
 
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> SearchRelatedAsync(
+        string itemType,
+        string itemId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await SendAsync(new()
+        {
+            ["type"] = "search/related",
+            ["item_type"] = itemType,
+            ["item_id"] = itemId
+        }, cancellationToken);
+
+        return result.ValueKind == JsonValueKind.Object
+            ? result.EnumerateObject().ToDictionary(
+                p => p.Name,
+                p => (IReadOnlyList<string>)p.Value.EnumerateArray().Select(v => v.GetString() ?? "").ToList())
+            : new Dictionary<string, IReadOnlyList<string>>();
+    }
+
     public Task<JsonElement> CallSupervisorAsync(
         string endpoint,
         string method,

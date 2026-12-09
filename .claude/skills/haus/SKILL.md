@@ -117,7 +117,14 @@ Example: `entity rename sensor.temp_123 "Living Room Temperature"`
 ```bash
 dotnet run --project src/Haus -- entity rename-id <old_entity_id> <new_entity_id>
 ```
-Example: `entity rename-id automation.sunday_morning_cleaning automation.weekly_cleaning`. The new ID must share the same domain prefix. **Only the registry entry is renamed — HA does not rewrite references.** Automations, scripts, groups, template entities, and dashboards that use the old ID keep pointing at it (groups go unavailable, templates break). After a rename, search for leftover uses of the old ID and update them by hand. The command prints a reminder to stderr. (`entity update --new-id` does the same thing as part of the kitchen-sink update command, with the same caveat and warning.)
+Example: `entity rename-id automation.sunday_morning_cleaning automation.weekly_cleaning`. The new ID must share the same domain prefix. **Only the registry entry is renamed — HA does not rewrite references.** Automations, scripts, groups, template entities, and dashboards that use the old ID keep pointing at it (groups go unavailable, templates break). Before a rename, run `search related <old_entity_id>` to see what uses the ID, then update those items after the rename. The command prints a reminder to stderr. (`entity update --new-id` does the same thing as part of the kitchen-sink update command, with the same caveat and warning.)
+
+### search related — Find what references an item
+```bash
+dotnet run --project src/Haus -- search related <item_id> [-t|--type <TYPE>]
+```
+Lists the automations, scripts, scenes, groups, devices, areas, integrations and other items related to an item. `--type` defaults to `entity`. Other types: `area`, `automation`, `config_entry`, `device`, `floor`, `group`, `integration`, `label`, `person`, `scene`, `script`, `automation_blueprint`, `script_blueprint`.
+Home Assistant only finds references it tracks, such as targets and `entity_id` fields. An entity ID passed as script data, or a script called through `action: script.<name>`, does not show up.
 
 ### entity update — Update an entity's registry fields
 ```bash

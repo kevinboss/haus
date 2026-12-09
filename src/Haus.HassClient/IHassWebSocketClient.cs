@@ -139,7 +139,13 @@ public interface IHassWebSocketClient
     // matter/commission — networkOnly false lets the Matter server onboard over Bluetooth
     Task CommissionMatterDeviceAsync(string code, bool networkOnly, CancellationToken cancellationToken = default);
 
-    // supervisor/api — HA forwards the call to the Supervisor REST API and returns its `data`
+    // search/related — item type → related item IDs, with types that have no matches left out
+    Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> SearchRelatedAsync(
+        string itemType,
+        string itemId,
+        CancellationToken cancellationToken = default);
+
+    // supervisor/api —HA forwards the call to the Supervisor REST API and returns its `data`
     Task<JsonElement> CallSupervisorAsync(
         string endpoint,
         string method,

@@ -19,6 +19,7 @@ using Haus.Commands.Logbook;
 using Haus.Commands.Matter;
 using Haus.Commands.Repair;
 using Haus.Commands.Scene;
+using Haus.Commands.Search;
 using Haus.Commands.Script;
 using Haus.Commands.Service;
 using Haus.Commands.Skill;
@@ -316,6 +317,12 @@ app.Configure(config =>
             .WithDescription("Dismiss an issue so it stops being reported");
         repair.AddCommand<RepairUnignoreCommand>("unignore")
             .WithDescription("Surface a previously dismissed issue again");
+    });
+    config.AddBranch("search", search =>
+    {
+        search.SetDescription("Find what references an item");
+        search.AddCommand<SearchRelatedCommand>("related")
+            .WithDescription("List automations, scripts, devices, areas and other items related to an item");
     });
     config.AddBranch("app", app =>
     {

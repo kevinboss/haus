@@ -30,4 +30,5 @@ public sealed class HassClient(IHassApiClient rest, IHassWebSocketClient ws) : I
     public IRepairsClient Repairs { get; } = new RepairsClient(ws, rest);
     public IMatterClient Matter { get; } = new MatterClient(ws);
     public IAppsClient Apps { get; } = new AppsClient(ws);
+    public ISearchClient Search { get; } = new SearchClient(ws);
 }
