@@ -172,6 +172,15 @@ haus repair ignore spook empty_areas_toilet
 haus repair unignore spook empty_areas_toilet
 ```
 
+Pair a new Matter device with the `MT:` payload from its QR code or its numeric pairing code.
+It onboards over Bluetooth unless you pass `--network-only` for a device already shared from another controller:
+
+```bash
+haus matter commission MT:Y.K9042C00KA0648G00
+haus matter commission 3497-011-2332
+haus matter commission 3497-011-2332 --network-only
+```
+
 ## Logs, logbook, and history
 
 Check recent system log entries, see what changed in the logbook, and query

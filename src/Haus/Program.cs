@@ -15,6 +15,7 @@ using Haus.Commands.Integration;
 using Haus.Commands.Label;
 using Haus.Commands.Log;
 using Haus.Commands.Logbook;
+using Haus.Commands.Matter;
 using Haus.Commands.Repair;
 using Haus.Commands.Scene;
 using Haus.Commands.Script;
@@ -314,6 +315,12 @@ app.Configure(config =>
             .WithDescription("Dismiss an issue so it stops being reported");
         repair.AddCommand<RepairUnignoreCommand>("unignore")
             .WithDescription("Surface a previously dismissed issue again");
+    });
+    config.AddBranch("matter", matter =>
+    {
+        matter.SetDescription("Pair Matter devices through the Matter integration");
+        matter.AddCommand<MatterCommissionCommand>("commission")
+            .WithDescription("Commission a new Matter device with its setup code");
     });
     config.AddBranch("backup", backup =>
     {

@@ -136,6 +136,9 @@ public interface IHassWebSocketClient
     // repairs/ignore_issue — true to dismiss the issue, false to surface it again
     Task SetRepairIssueIgnoredAsync(string domain, string issueId, bool ignored, CancellationToken cancellationToken = default);
 
+    // matter/commission — networkOnly false lets the Matter server onboard over Bluetooth
+    Task CommissionMatterDeviceAsync(string code, bool networkOnly, CancellationToken cancellationToken = default);
+
     // frontend/get_translations — flat "component.<domain>.<category>.<key>.<field>" → text
     Task<IReadOnlyDictionary<string, string>> GetTranslationsAsync(
         string language,

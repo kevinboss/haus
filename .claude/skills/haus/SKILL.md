@@ -546,6 +546,13 @@ Hides the issue from the repairs list. It stays hidden until an integration rais
 dotnet run --project src/Haus -- repair unignore <domain> <issue_id>
 ```
 
+### matter commission — Pair a new Matter device
+Takes the `MT:` QR payload or the 11- or 21-digit pairing code.
+Onboards over Bluetooth by default. Pass `--network-only` to search only the IP network for devices already shared from another controller.
+```bash
+dotnet run --project src/Haus -- matter commission <code> [--network-only]
+```
+
 ### update install — Install an available update
 ```bash
 dotnet run --project src/Haus -- update install <entity_id> [--version <VERSION>] [--backup]

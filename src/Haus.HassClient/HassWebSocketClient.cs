@@ -422,6 +422,14 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
             ["ignore"] = ignored
         }, cancellationToken);
 
+    public Task CommissionMatterDeviceAsync(string code, bool networkOnly, CancellationToken cancellationToken = default) =>
+        SendAsync(new()
+        {
+            ["type"] = "matter/commission",
+            ["code"] = code,
+            ["network_only"] = networkOnly
+        }, cancellationToken);
+
     public async Task<IReadOnlyDictionary<string, string>> GetTranslationsAsync(
         string language,
         string category,
