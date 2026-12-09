@@ -21,7 +21,7 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
         public required string EntityId { get; init; }
 
         [CommandOption("-s|--since <DURATION>")]
-        [Description("How far back to look (e.g. 30m, 1h, 2d). Default: 1h.")]
+        [Description("How far back from --until to look (e.g. 30m, 1h, 2d). Default: 1h.")]
         public string Since { get; init; } = "1h";
 
         [CommandOption("-u|--until <ISO_TIMESTAMP>")]
@@ -53,22 +53,18 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
 
     protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
     {
-        var since = DurationParser.Parse(settings.Since);
-        var startTime = DateTimeOffset.UtcNow - since;
         var endTime = settings.Until is not null
             ? DateTimeOffset.Parse(settings.Until, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
             : DateTimeOffset.UtcNow;
+        var startTime = endTime - DurationParser.Parse(settings.Since);
 
         return settings.Statistics is not null
             ? await RunStatisticsAsync(settings, startTime, endTime, cancellationToken)
-            : await RunStateHistoryAsync(settings, startTime, cancellationToken);
+            : await RunStateHistoryAsync(settings, startTime, endTime, cancellationToken);
     }
 
-    private async Task<int> RunStateHistoryAsync(Settings settings, DateTimeOffset startTime, CancellationToken cancellationToken)
+    private async Task<int> RunStateHistoryAsync(Settings settings, DateTimeOffset startTime, DateTimeOffset endTime, CancellationToken cancellationToken)
     {
-        DateTimeOffset? endTime = settings.Until is not null
-            ? DateTimeOffset.Parse(settings.Until, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
-            : null;
         var groups = await client.History.GetAsync(startTime, [settings.EntityId], endTime, settings.WithAttributes, cancellationToken);
         var states = groups.Count > 0 ? groups[0].ToList() : new List<HistoryState>();
 

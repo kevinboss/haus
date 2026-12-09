@@ -18,7 +18,7 @@ public sealed class LogbookListCommand(IAuthService auth, IHassClient client) : 
         public string? EntityId { get; init; }
 
         [CommandOption("-s|--since <DURATION>")]
-        [Description("How far back to look (e.g. 30m, 1h, 2d). Default: 1h.")]
+        [Description("How far back from --until to look (e.g. 30m, 1h, 2d). Default: 1h.")]
         public string Since { get; init; } = "1h";
 
         [CommandOption("-u|--until <ISO_TIMESTAMP>")]
@@ -39,11 +39,10 @@ public sealed class LogbookListCommand(IAuthService auth, IHassClient client) : 
 
     protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
     {
-        var since = DurationParser.Parse(settings.Since);
-        var startTime = DateTimeOffset.UtcNow - since;
-        DateTimeOffset? endTime = settings.Until is not null
+        var endTime = settings.Until is not null
             ? DateTimeOffset.Parse(settings.Until, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
-            : null;
+            : DateTimeOffset.UtcNow;
+        var startTime = endTime - DurationParser.Parse(settings.Since);
 
         var entries = (await client.Logbook.ListAsync(startTime, settings.EntityId, endTime, cancellationToken)).ToList();
 
