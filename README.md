@@ -14,7 +14,7 @@
   <a href="https://github.com/kevinboss/heartbeat"><img src="https://raw.githubusercontent.com/kevinboss/heartbeat/main/badges/kevinboss_haus.svg" alt="Heartbeat"></a>
 </p>
 
-> This project is being developed using AI development tools. However, every line of code is reviewed and approved by a human before being committed.
+> I build this project with AI coding tools. I own the design, read selected parts of the implementation, and test every change thoroughly before it ships.
 
 <p align="center">
   <img src="docs/haus-demo.gif" alt="haus demo">
