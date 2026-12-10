@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>14</LangVersion>
+    <Company>Kevin Boss</Company>
+    <Copyright>Copyright (C) 2026 Kevin Boss</Copyright>
   </PropertyGroup>
 
   <ItemGroup>
