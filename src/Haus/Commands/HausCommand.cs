@@ -25,7 +25,7 @@ public abstract class HausSettings : CommandSettings, IOutputSettings
 public abstract class HausCommand<TSettings>(IAuthService auth) : AsyncCommand<TSettings>
     where TSettings : HausSettings
 {
-    protected override async Task<int> ExecuteAsync(CommandContext context, TSettings settings, CancellationToken cancellationToken)
+    public override async Task<int> ExecuteAsync(CommandContext context, TSettings settings, CancellationToken cancellationToken)
     {
         if (!auth.IsLoggedIn)
         {
