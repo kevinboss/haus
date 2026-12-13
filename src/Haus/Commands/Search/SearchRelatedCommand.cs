@@ -12,8 +12,20 @@ public sealed class SearchRelatedCommand(IAuthService auth, IHassClient client)
 {
     private static readonly string[] ItemTypes =
     [
-        "area", "automation", "automation_blueprint", "config_entry", "device", "entity", "floor",
-        "group", "integration", "label", "person", "scene", "script", "script_blueprint"
+        "area",
+        "automation",
+        "automation_blueprint",
+        "config_entry",
+        "device",
+        "entity",
+        "floor",
+        "group",
+        "integration",
+        "label",
+        "person",
+        "scene",
+        "script",
+        "script_blueprint",
     ];
 
     public sealed class Settings : HausSettings
@@ -23,7 +35,9 @@ public sealed class SearchRelatedCommand(IAuthService auth, IHassClient client)
         public required string ItemId { get; init; }
 
         [CommandOption("-t|--type <TYPE>")]
-        [Description("Item type of <item_id>: area, automation, config_entry, device, entity, floor, group, integration, label, person, scene, script, automation_blueprint, script_blueprint. Default: entity.")]
+        [Description(
+            "Item type of <item_id>: area, automation, config_entry, device, entity, floor, group, integration, label, person, scene, script, automation_blueprint, script_blueprint. Default: entity."
+        )]
         public string Type { get; init; } = "entity";
 
         public override ValidationResult Validate() =>
@@ -32,17 +46,30 @@ public sealed class SearchRelatedCommand(IAuthService auth, IHassClient client)
                 : ValidationResult.Error($"--type must be one of: {string.Join(", ", ItemTypes)}.");
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
-        var related = await client.Search.RelatedAsync(settings.Type, settings.ItemId, cancellationToken);
+        var related = await client.Search.RelatedAsync(
+            settings.Type,
+            settings.ItemId,
+            cancellationToken
+        );
         var rows = related
             .OrderBy(g => g.Key, StringComparer.Ordinal)
-            .SelectMany(g => g.Value.Order(StringComparer.Ordinal).Select(id => (Type: g.Key, Id: id)))
+            .SelectMany(g =>
+                g.Value.Order(StringComparer.Ordinal).Select(id => (Type: g.Key, Id: id))
+            )
             .ToList();
 
-        OutputHelper.WriteResult(settings, related,
+        OutputHelper.WriteResult(
+            settings,
+            related,
             humanOutput: () => WriteHuman(rows, settings),
-            porcelainOutput: () => OutputHelper.WriteColumns(["TYPE", "ID"], rows.Select(r => new[] { r.Type, r.Id })));
+            porcelainOutput: () =>
+                OutputHelper.WriteColumns(["TYPE", "ID"], rows.Select(r => new[] { r.Type, r.Id }))
+        );
 
         return 0;
     }
@@ -51,7 +78,9 @@ public sealed class SearchRelatedCommand(IAuthService auth, IHassClient client)
     {
         if (rows.Count == 0)
         {
-            AnsiConsole.MarkupLine($"[dim]Nothing related to {settings.Type.EscapeMarkup()} {settings.ItemId.EscapeMarkup()}.[/]");
+            AnsiConsole.MarkupLine(
+                $"[dim]Nothing related to {settings.Type.EscapeMarkup()} {settings.ItemId.EscapeMarkup()}.[/]"
+            );
             return;
         }
 

@@ -8,7 +8,9 @@ internal static class JsonInput
     public static ValidationResult ValidateRequired(string? data, string? fromFile)
     {
         if (data is null && fromFile is null)
-            return ValidationResult.Error("Provide --data <JSON> or --from-file <PATH> (use --from-file=- for stdin).");
+            return ValidationResult.Error(
+                "Provide --data <JSON> or --from-file <PATH> (use --from-file=- for stdin)."
+            );
         return ValidateOptional(data, fromFile);
     }
 
@@ -17,9 +19,17 @@ internal static class JsonInput
         if (data is not null && fromFile is not null)
             return ValidationResult.Error("--data and --from-file are mutually exclusive.");
 
-        if (data is null) return ValidationResult.Success();
+        if (data is null)
+            return ValidationResult.Success();
 
-        try { JsonDocument.Parse(data); return ValidationResult.Success(); }
-        catch (JsonException) { return ValidationResult.Error("--data must be valid JSON."); }
+        try
+        {
+            JsonDocument.Parse(data);
+            return ValidationResult.Success();
+        }
+        catch (JsonException)
+        {
+            return ValidationResult.Error("--data must be valid JSON.");
+        }
     }
 }

@@ -17,9 +17,10 @@ public sealed class AuthService : IAuthService, ITokenProvider
         "<html><body><h1>Login successful!</h1><p>You can close this tab and return to the terminal.</p></body></html>";
 
     public bool IsLoggedIn =>
-        (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable(EnvVarToken))
-         && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(EnvVarUrl)))
-        || TokenStore.Exists;
+        (
+            !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(EnvVarToken))
+            && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(EnvVarUrl))
+        ) || TokenStore.Exists;
 
     public async Task LoginAsync(string url, CancellationToken cancellationToken = default)
     {
@@ -33,13 +34,14 @@ public sealed class AuthService : IAuthService, ITokenProvider
         listener.Prefixes.Add(AuthConstants.RedirectUri);
         listener.Start();
 
-        var authorizeUrl = $"{url}{AuthorizePath}" +
-            $"?client_id={Uri.EscapeDataString(AuthConstants.ClientId)}" +
-            $"&redirect_uri={Uri.EscapeDataString(AuthConstants.RedirectUri)}" +
-            $"&response_type=code" +
-            $"&code_challenge={codeChallenge}" +
-            $"&code_challenge_method=S256" +
-            $"&state={state}";
+        var authorizeUrl =
+            $"{url}{AuthorizePath}"
+            + $"?client_id={Uri.EscapeDataString(AuthConstants.ClientId)}"
+            + $"&redirect_uri={Uri.EscapeDataString(AuthConstants.RedirectUri)}"
+            + $"&response_type=code"
+            + $"&code_challenge={codeChallenge}"
+            + $"&code_challenge_method=S256"
+            + $"&state={state}";
 
         BrowserHelper.Open(authorizeUrl);
 
@@ -51,12 +53,15 @@ public sealed class AuthService : IAuthService, ITokenProvider
             url,
             tokenResult.RefreshToken,
             tokenResult.AccessToken,
-            DateTimeOffset.UtcNow.AddSeconds(tokenResult.ExpiresIn));
+            DateTimeOffset.UtcNow.AddSeconds(tokenResult.ExpiresIn)
+        );
 
         await TokenStore.SaveAsync(tokenData, cancellationToken);
     }
 
-    public async Task<(string Url, string AccessToken)> GetAccessTokenAsync(CancellationToken cancellationToken = default)
+    public async Task<(string Url, string AccessToken)> GetAccessTokenAsync(
+        CancellationToken cancellationToken = default
+    )
     {
         var envToken = Environment.GetEnvironmentVariable(EnvVarToken);
         var envUrl = Environment.GetEnvironmentVariable(EnvVarUrl);
@@ -64,7 +69,9 @@ public sealed class AuthService : IAuthService, ITokenProvider
             return (envUrl.TrimEnd('/'), envToken);
 
         var tokenData = await TokenStore.LoadAsync(cancellationToken)
-            ?? throw new InvalidOperationException("Not logged in. Run `haus login` or set HASS_URL/HASS_TOKEN.");
+            ?? throw new InvalidOperationException(
+                "Not logged in. Run `haus login` or set HASS_URL/HASS_TOKEN."
+            );
 
         if (tokenData.ExpiresAt > DateTimeOffset.UtcNow.AddMinutes(1))
             return (tokenData.Url, tokenData.AccessToken);
@@ -73,7 +80,10 @@ public sealed class AuthService : IAuthService, ITokenProvider
     }
 
     private static async Task<string> WaitForCallbackAsync(
-        HttpListener listener, string expectedState, CancellationToken cancellationToken)
+        HttpListener listener,
+        string expectedState,
+        CancellationToken cancellationToken
+    )
     {
         var context = await listener.GetContextAsync().WaitAsync(cancellationToken);
         var query = context.Request.QueryString;
@@ -97,40 +107,54 @@ public sealed class AuthService : IAuthService, ITokenProvider
     }
 
     private static async Task<OAuthTokenResponse> ExchangeCodeAsync(
-        string url, string code, string codeVerifier, CancellationToken cancellationToken)
+        string url,
+        string code,
+        string codeVerifier,
+        CancellationToken cancellationToken
+    )
     {
         var response = await SharedHttpClient.PostAsync(
             $"{url}{TokenPath}",
-            new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["grant_type"] = "authorization_code",
-                ["code"] = code,
-                ["client_id"] = AuthConstants.ClientId,
-                ["code_verifier"] = codeVerifier,
-            }),
-            cancellationToken);
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["grant_type"] = "authorization_code",
+                    ["code"] = code,
+                    ["client_id"] = AuthConstants.ClientId,
+                    ["code_verifier"] = codeVerifier,
+                }
+            ),
+            cancellationToken
+        );
 
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<OAuthTokenResponse>(cancellationToken: cancellationToken)
-            ?? throw new InvalidOperationException("Empty token response.");
+        return await response.Content.ReadFromJsonAsync<OAuthTokenResponse>(
+            cancellationToken: cancellationToken
+        ) ?? throw new InvalidOperationException("Empty token response.");
     }
 
     private static async Task<(string Url, string AccessToken)> RefreshTokenAsync(
-        TokenData tokenData, CancellationToken cancellationToken)
+        TokenData tokenData,
+        CancellationToken cancellationToken
+    )
     {
         var response = await SharedHttpClient.PostAsync(
             $"{tokenData.Url}{TokenPath}",
-            new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["grant_type"] = "refresh_token",
-                ["refresh_token"] = tokenData.RefreshToken,
-                ["client_id"] = AuthConstants.ClientId,
-            }),
-            cancellationToken);
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["grant_type"] = "refresh_token",
+                    ["refresh_token"] = tokenData.RefreshToken,
+                    ["client_id"] = AuthConstants.ClientId,
+                }
+            ),
+            cancellationToken
+        );
 
         response.EnsureSuccessStatusCode();
-        var tokenResult = await response.Content.ReadFromJsonAsync<OAuthTokenResponse>(cancellationToken: cancellationToken)
-            ?? throw new InvalidOperationException("Empty token response.");
+        var tokenResult = await response.Content.ReadFromJsonAsync<OAuthTokenResponse>(
+            cancellationToken: cancellationToken
+        ) ?? throw new InvalidOperationException("Empty token response.");
 
         var updated = tokenData with
         {
@@ -146,5 +170,6 @@ public sealed class AuthService : IAuthService, ITokenProvider
         [property: JsonPropertyName("access_token")] string AccessToken,
         [property: JsonPropertyName("refresh_token")] string RefreshToken,
         [property: JsonPropertyName("expires_in")] int ExpiresIn,
-        [property: JsonPropertyName("token_type")] string TokenType);
+        [property: JsonPropertyName("token_type")] string TokenType
+    );
 }

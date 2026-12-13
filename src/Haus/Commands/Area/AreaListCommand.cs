@@ -10,12 +10,17 @@ public sealed class AreaListCommand(IAuthService auth, IHassClient client)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var entries = await client.Area.ListAsync(cancellationToken);
         var sorted = entries.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
-        OutputHelper.WriteResult(settings, sorted,
+        OutputHelper.WriteResult(
+            settings,
+            sorted,
             () =>
             {
                 var table = new Table()
@@ -33,19 +38,30 @@ public sealed class AreaListCommand(IAuthService auth, IHassClient client)
                         entry.Name.EscapeMarkup(),
                         (entry.FloorId ?? "").EscapeMarkup(),
                         (entry.Icon ?? "").EscapeMarkup(),
-                        (entry.Labels is { Count: > 0 } ? string.Join(", ", entry.Labels) : "").EscapeMarkup());
+                        (
+                            entry.Labels is { Count: > 0 } ? string.Join(", ", entry.Labels) : ""
+                        ).EscapeMarkup()
+                    );
                 }
 
                 AnsiConsole.Write(table);
                 AnsiConsole.MarkupLine($"[dim]{sorted.Count} areas[/]");
             },
-            () => OutputHelper.WriteColumns(
-                ["AREA ID", "NAME", "FLOOR", "ICON", "LABELS"],
-                sorted.Select(a => new[]
-                {
-                    a.AreaId, a.Name, a.FloorId ?? "", a.Icon ?? "",
-                    a.Labels is null ? "" : string.Join(",", a.Labels)
-                })));
+            () =>
+                OutputHelper.WriteColumns(
+                    ["AREA ID", "NAME", "FLOOR", "ICON", "LABELS"],
+                    sorted.Select(a =>
+                        new[]
+                        {
+                            a.AreaId,
+                            a.Name,
+                            a.FloorId ?? "",
+                            a.Icon ?? "",
+                            a.Labels is null ? "" : string.Join(",", a.Labels),
+                        }
+                    )
+                )
+        );
 
         return 0;
     }

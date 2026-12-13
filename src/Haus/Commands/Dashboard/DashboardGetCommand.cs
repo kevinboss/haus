@@ -1,8 +1,8 @@
-using System.Globalization;
 using System.ComponentModel;
-using Haus.HassClient;
+using System.Globalization;
 using System.Text.Json;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -19,7 +19,10 @@ public sealed class DashboardGetCommand(IAuthService auth, IHassClient client)
         public required string UrlPath { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var dashboards = await client.Lovelace.ListDashboardsAsync(cancellationToken);
         var entry = dashboards.FirstOrDefault(d => d.UrlPath == settings.UrlPath);
@@ -29,7 +32,9 @@ public sealed class DashboardGetCommand(IAuthService auth, IHassClient client)
             return 1;
         }
 
-        var configUrlPath = string.Equals(settings.UrlPath, "lovelace", StringComparison.Ordinal) ? null : settings.UrlPath;
+        var configUrlPath = string.Equals(settings.UrlPath, "lovelace", StringComparison.Ordinal)
+            ? null
+            : settings.UrlPath;
         JsonElement config = default;
         var hasConfig = false;
         try
@@ -42,9 +47,12 @@ public sealed class DashboardGetCommand(IAuthService auth, IHassClient client)
             // YAML-mode dashboards or empty dashboards may not return a config; keep going with registry data.
         }
 
-        OutputHelper.WriteResult(settings, new { registry = entry, config = hasConfig ? (object)config : null },
+        OutputHelper.WriteResult(
+            settings,
+            new { registry = entry, config = hasConfig ? (object)config : null },
             () => WriteHumanOutput(entry, hasConfig ? config : default),
-            () => WritePorcelainOutput(entry, hasConfig ? config : default));
+            () => WritePorcelainOutput(entry, hasConfig ? config : default)
+        );
 
         return 0;
     }
@@ -55,8 +63,12 @@ public sealed class DashboardGetCommand(IAuthService auth, IHassClient client)
         AnsiConsole.MarkupLine($"[dim]Title:[/]        {entry.Title.EscapeMarkup()}");
         AnsiConsole.MarkupLine($"[dim]Icon:[/]         {(entry.Icon ?? "—").EscapeMarkup()}");
         AnsiConsole.MarkupLine($"[dim]Mode:[/]         {entry.Mode.EscapeMarkup()}");
-        AnsiConsole.MarkupLine($"[dim]Sidebar:[/]      {(entry.ShowInSidebar ? "[green]yes[/]" : "[dim]no[/]")}");
-        AnsiConsole.MarkupLine($"[dim]Admin only:[/]   {(entry.RequireAdmin ? "[yellow]yes[/]" : "[dim]no[/]")}");
+        AnsiConsole.MarkupLine(
+            $"[dim]Sidebar:[/]      {(entry.ShowInSidebar ? "[green]yes[/]" : "[dim]no[/]")}"
+        );
+        AnsiConsole.MarkupLine(
+            $"[dim]Admin only:[/]   {(entry.RequireAdmin ? "[yellow]yes[/]" : "[dim]no[/]")}"
+        );
         AnsiConsole.MarkupLine($"[dim]Registry ID:[/]  {entry.Id.EscapeMarkup()}");
         AnsiConsole.WriteLine();
 
@@ -66,8 +78,10 @@ public sealed class DashboardGetCommand(IAuthService auth, IHassClient client)
             return;
         }
 
-        var views = config.TryGetProperty("views", out var v) && v.ValueKind == JsonValueKind.Array
-            ? v.EnumerateArray().ToList() : [];
+        var views =
+            config.TryGetProperty("views", out var v) && v.ValueKind == JsonValueKind.Array
+                ? v.EnumerateArray().ToList()
+                : [];
 
         AnsiConsole.MarkupLine($"[bold]Views ({views.Count})[/]");
         if (views.Count == 0)
@@ -88,10 +102,17 @@ public sealed class DashboardGetCommand(IAuthService auth, IHassClient client)
         {
             var title = view.TryGetProperty("title", out var vt) ? vt.GetString() ?? "" : "";
             var path = view.TryGetProperty("path", out var vp) ? vp.GetString() ?? "" : "";
-            var cards = view.TryGetProperty("cards", out var vc) && vc.ValueKind == JsonValueKind.Array
-                ? vc.GetArrayLength() : 0;
+            var cards =
+                view.TryGetProperty("cards", out var vc) && vc.ValueKind == JsonValueKind.Array
+                    ? vc.GetArrayLength()
+                    : 0;
 
-            table.AddRow((i++).ToString(CultureInfo.CurrentCulture), title.EscapeMarkup(), path.EscapeMarkup(), cards.ToString(CultureInfo.CurrentCulture));
+            table.AddRow(
+                (i++).ToString(CultureInfo.CurrentCulture),
+                title.EscapeMarkup(),
+                path.EscapeMarkup(),
+                cards.ToString(CultureInfo.CurrentCulture)
+            );
         }
         AnsiConsole.Write(table);
         AnsiConsole.MarkupLine("[dim]Use `dashboard config get` for the full view config.[/]");
@@ -107,8 +128,12 @@ public sealed class DashboardGetCommand(IAuthService auth, IHassClient client)
         OutputHelper.WriteKeyValue("admin_only", entry.RequireAdmin ? "yes" : "no");
         OutputHelper.WriteKeyValue("registry_id", entry.Id);
 
-        var views = config.ValueKind == JsonValueKind.Object && config.TryGetProperty("views", out var v) && v.ValueKind == JsonValueKind.Array
-            ? v.GetArrayLength() : 0;
+        var views =
+            config.ValueKind == JsonValueKind.Object
+            && config.TryGetProperty("views", out var v)
+            && v.ValueKind == JsonValueKind.Array
+                ? v.GetArrayLength()
+                : 0;
         OutputHelper.WriteKeyValue("views", views.ToString(CultureInfo.InvariantCulture));
     }
 }

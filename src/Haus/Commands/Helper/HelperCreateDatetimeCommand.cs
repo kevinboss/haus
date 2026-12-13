@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
@@ -46,10 +46,20 @@ public sealed class HelperCreateDatetimeCommand(IAuthService auth, IHassClient c
         var body = new Dictionary<string, object?>
         {
             ["has_date"] = settings.HasDate,
-            ["has_time"] = settings.HasTime
+            ["has_time"] = settings.HasTime,
         };
-        if (settings.Initial is not null) body["initial"] = settings.Initial;
+        if (settings.Initial is not null)
+            body["initial"] = settings.Initial;
 
-        return HelperCreator.CreateAsync(client, HelperKind.Datetime, settings.Name, settings.ObjectId, settings.Icon, body, settings, cancellationToken);
+        return HelperCreator.CreateAsync(
+            client,
+            HelperKind.Datetime,
+            settings.Name,
+            settings.ObjectId,
+            settings.Icon,
+            body,
+            settings,
+            cancellationToken
+        );
     }
 }

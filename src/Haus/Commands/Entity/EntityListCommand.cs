@@ -10,12 +10,17 @@ public sealed class EntityListCommand(IAuthService auth, IHassClient client)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var entries = await client.EntityRegistry.ListAsync(cancellationToken);
         var sorted = entries.OrderBy(e => e.EntityId).ToList();
 
-        OutputHelper.WriteResult(settings, sorted,
+        OutputHelper.WriteResult(
+            settings,
+            sorted,
             () =>
             {
                 var table = new Table()
@@ -37,19 +42,29 @@ public sealed class EntityListCommand(IAuthService auth, IHassClient client)
                         {
                             "disabled" => "[red]disabled[/]",
                             "hidden" => "[yellow]hidden[/]",
-                            _ => "[green]active[/]"
-                        });
+                            _ => "[green]active[/]",
+                        }
+                    );
                 }
 
                 AnsiConsole.Write(table);
                 AnsiConsole.MarkupLine($"[dim]{sorted.Count} entities[/]");
             },
-            () => OutputHelper.WriteColumns(
-                ["ENTITY ID", "NAME", "PLATFORM", "AREA", "STATUS"],
-                sorted.Select(e => new[]
-                {
-                    e.EntityId, e.DisplayName, e.Platform ?? "", e.AreaId ?? "", e.Status
-                })));
+            () =>
+                OutputHelper.WriteColumns(
+                    ["ENTITY ID", "NAME", "PLATFORM", "AREA", "STATUS"],
+                    sorted.Select(e =>
+                        new[]
+                        {
+                            e.EntityId,
+                            e.DisplayName,
+                            e.Platform ?? "",
+                            e.AreaId ?? "",
+                            e.Status,
+                        }
+                    )
+                )
+        );
 
         return 0;
     }

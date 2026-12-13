@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -13,7 +13,9 @@ public sealed class ScriptCreateCommand(IAuthService auth, IHassClient client)
     public sealed class Settings : HausSettings
     {
         [CommandOption("--data <JSON>")]
-        [Description("Full script configuration as JSON (alias, sequence, optional mode/fields/description)")]
+        [Description(
+            "Full script configuration as JSON (alias, sequence, optional mode/fields/description)"
+        )]
         public string? Data { get; init; }
 
         [CommandOption("--from-file <PATH>")]
@@ -21,14 +23,18 @@ public sealed class ScriptCreateCommand(IAuthService auth, IHassClient client)
         public string? FromFile { get; init; }
 
         [CommandOption("--object-id <ID>")]
-        [Description("Script object ID — becomes the entity name (e.g. notify_all_phones → script.notify_all_phones)")]
+        [Description(
+            "Script object ID — becomes the entity name (e.g. notify_all_phones → script.notify_all_phones)"
+        )]
         public required string ObjectId { get; init; }
 
-        public override ValidationResult Validate() =>
-            JsonInput.ValidateRequired(Data, FromFile);
+        public override ValidationResult Validate() => JsonInput.ValidateRequired(Data, FromFile);
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var objectId = ScriptGetCommand.StripPrefix(settings.ObjectId);
         var json = TextInput.Resolve(settings.Data, settings.FromFile)!;
@@ -37,9 +43,12 @@ public sealed class ScriptCreateCommand(IAuthService auth, IHassClient client)
         await client.ScriptConfig.SaveAsync(objectId, config, cancellationToken);
 
         var entityId = $"script.{objectId}";
-        OutputHelper.WriteResult(settings, new { action = "created", id = entityId },
+        OutputHelper.WriteResult(
+            settings,
+            new { action = "created", id = entityId },
             () => AnsiConsole.MarkupLine($"[green]Created[/] [bold]{entityId.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(entityId));
+            () => Console.WriteLine(entityId)
+        );
 
         return 0;
     }

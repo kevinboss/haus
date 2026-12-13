@@ -13,7 +13,8 @@ internal sealed record UpdateAttributes(
     [property: JsonPropertyName("in_progress")] bool InProgress,
     [property: JsonPropertyName("auto_update")] bool AutoUpdate,
     [property: JsonPropertyName("release_url")] string? ReleaseUrl,
-    [property: JsonPropertyName("supported_features")] int SupportedFeatures);
+    [property: JsonPropertyName("supported_features")] int SupportedFeatures
+);
 
 internal static class UpdateEntityFeature
 {
@@ -26,4 +27,5 @@ internal static class UpdateEntityFeature
 internal sealed record UpdateState(
     [property: JsonPropertyName("entity_id")] string EntityId,
     [property: JsonPropertyName("state")] string State,
-    [property: JsonPropertyName("attributes")] UpdateAttributes Attributes);
+    [property: JsonPropertyName("attributes")] UpdateAttributes Attributes
+);

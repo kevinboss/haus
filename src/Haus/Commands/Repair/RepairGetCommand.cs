@@ -1,5 +1,5 @@
-using System.Globalization;
 using System.ComponentModel;
+using System.Globalization;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
@@ -23,23 +23,39 @@ public sealed class RepairGetCommand(IAuthService auth, IHassClient client)
         public required string IssueId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
-        var issue = await client.Repairs.GetAsync(settings.Domain, settings.IssueId, cancellationToken);
+        var issue = await client.Repairs.GetAsync(
+            settings.Domain,
+            settings.IssueId,
+            cancellationToken
+        );
         if (issue is null)
         {
-            OutputHelper.WriteError(settings,
-                $"No repair issue '{settings.IssueId}' for domain '{settings.Domain}'. " +
-                "Run `haus repair list` to see the current issues.");
+            OutputHelper.WriteError(
+                settings,
+                $"No repair issue '{settings.IssueId}' for domain '{settings.Domain}'. "
+                    + "Run `haus repair list` to see the current issues."
+            );
             return 1;
         }
 
-        var raw = await client.Repairs.GetIssueDataAsync(settings.Domain, settings.IssueId, cancellationToken);
+        var raw = await client.Repairs.GetIssueDataAsync(
+            settings.Domain,
+            settings.IssueId,
+            cancellationToken
+        );
         var issueData = raw.ValueKind == JsonValueKind.Undefined ? null : (JsonElement?)raw;
 
-        OutputHelper.WriteResult(settings, new { issue, issue_data = issueData },
+        OutputHelper.WriteResult(
+            settings,
+            new { issue, issue_data = issueData },
             () => WriteHuman(issue, issueData),
-            () => WritePorcelain(issue));
+            () => WritePorcelain(issue)
+        );
 
         return 0;
     }
@@ -58,7 +74,10 @@ public sealed class RepairGetCommand(IAuthService auth, IHassClient client)
         table.AddRow("Fixable", issue.IsFixable ? "[green]yes[/]" : "[dim]no[/]");
         table.AddRow("Ignored", issue.Ignored ? "[yellow]yes[/]" : "[dim]no[/]");
         if (issue.Created is { } created)
-            table.AddRow("Created", created.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture));
+            table.AddRow(
+                "Created",
+                created.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture)
+            );
         if (issue.IssueDomain is { } issueDomain)
             table.AddRow("Issue domain", issueDomain.EscapeMarkup());
         if (issue.BreaksInHaVersion is { } breaks)
@@ -76,12 +95,16 @@ public sealed class RepairGetCommand(IAuthService auth, IHassClient client)
 
     private static void WriteIssueData(JsonElement? issueData)
     {
-        if (issueData is not { ValueKind: JsonValueKind.Object } data) return;
-        if (!data.EnumerateObject().Any()) return;
+        if (issueData is not { ValueKind: JsonValueKind.Object } data)
+            return;
+        if (!data.EnumerateObject().Any())
+            return;
 
-        var table = new Table().Border(TableBorder.Rounded)
+        var table = new Table()
+            .Border(TableBorder.Rounded)
             .Title("Issue data")
-            .AddColumn("Key").AddColumn("Value");
+            .AddColumn("Key")
+            .AddColumn("Value");
         foreach (var prop in data.EnumerateObject())
         {
             var value = prop.Value.ValueKind switch
@@ -89,7 +112,7 @@ public sealed class RepairGetCommand(IAuthService auth, IHassClient client)
                 JsonValueKind.String => prop.Value.GetString() ?? "",
                 JsonValueKind.Object => $"({prop.Value.EnumerateObject().Count()} keys)",
                 JsonValueKind.Array => $"({prop.Value.GetArrayLength()} items)",
-                _ => prop.Value.ToString()
+                _ => prop.Value.ToString(),
             };
             table.AddRow(prop.Name.EscapeMarkup(), value.EscapeMarkup());
         }
@@ -113,5 +136,13 @@ public sealed class RepairGetCommand(IAuthService auth, IHassClient client)
     }
 
     private static string Flatten(string? text) =>
-        text is null ? "" : string.Join(" ", text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        text is null
+            ? ""
+            : string.Join(
+                " ",
+                text.Split(
+                    '\n',
+                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
+                )
+            );
 }

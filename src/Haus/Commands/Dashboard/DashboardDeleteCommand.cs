@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -17,7 +17,10 @@ public sealed class DashboardDeleteCommand(IAuthService auth, IHassClient client
         public required string UrlPath { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var dashboards = await client.Lovelace.ListDashboardsAsync(cancellationToken);
         var entry = dashboards.FirstOrDefault(d => d.UrlPath == settings.UrlPath);
@@ -29,9 +32,15 @@ public sealed class DashboardDeleteCommand(IAuthService auth, IHassClient client
 
         await client.Lovelace.DeleteDashboardAsync(entry.Id, cancellationToken);
 
-        OutputHelper.WriteResult(settings, new { action = "deleted", url_path = settings.UrlPath },
-            () => AnsiConsole.MarkupLine($"[green]Deleted[/] [bold]{settings.UrlPath.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(settings.UrlPath));
+        OutputHelper.WriteResult(
+            settings,
+            new { action = "deleted", url_path = settings.UrlPath },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Deleted[/] [bold]{settings.UrlPath.EscapeMarkup()}[/]"
+                ),
+            () => Console.WriteLine(settings.UrlPath)
+        );
 
         return 0;
     }

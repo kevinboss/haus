@@ -1,4 +1,3 @@
-
 namespace Haus.HassClient;
 
 public sealed class HassClient(IHassApiClient rest, IHassWebSocketClient ws) : IHassClient

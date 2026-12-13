@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -55,34 +55,71 @@ public sealed class EntityUpdateCommand(IAuthService auth, IHassClient client)
             if (Hide && Show)
                 return ValidationResult.Error("Cannot pass both --hide and --show.");
 
-            var hasAnyChange = Name is not null || Icon is not null || AreaId is not null
-                || NewEntityId is not null || Disable || Enable || Hide || Show;
+            var hasAnyChange =
+                Name is not null
+                || Icon is not null
+                || AreaId is not null
+                || NewEntityId is not null
+                || Disable
+                || Enable
+                || Hide
+                || Show;
             return hasAnyChange
                 ? ValidationResult.Success()
-                : ValidationResult.Error("No fields to update. Pass at least one option (--name, --icon, --area, --new-id, --disable, --enable, --hide, --show).");
+                : ValidationResult.Error(
+                    "No fields to update. Pass at least one option (--name, --icon, --area, --new-id, --disable, --enable, --hide, --show)."
+                );
         }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
-        if (settings.Name is not null || settings.Icon is not null || settings.AreaId is not null || settings.NewEntityId is not null)
+        if (
+            settings.Name is not null
+            || settings.Icon is not null
+            || settings.AreaId is not null
+            || settings.NewEntityId is not null
+        )
             await client.EntityRegistry.UpdateAsync(
                 settings.EntityId,
-                new(Name: settings.Name, Icon: settings.Icon, AreaId: settings.AreaId, NewEntityId: settings.NewEntityId),
-                cancellationToken);
+                new(
+                    Name: settings.Name,
+                    Icon: settings.Icon,
+                    AreaId: settings.AreaId,
+                    NewEntityId: settings.NewEntityId
+                ),
+                cancellationToken
+            );
 
-        if (settings.Disable) await client.EntityRegistry.SetEnabledAsync(settings.EntityId, false, cancellationToken);
-        if (settings.Enable) await client.EntityRegistry.SetEnabledAsync(settings.EntityId, true, cancellationToken);
-        if (settings.Hide) await client.EntityRegistry.SetHiddenAsync(settings.EntityId, true, cancellationToken);
-        if (settings.Show) await client.EntityRegistry.SetHiddenAsync(settings.EntityId, false, cancellationToken);
+        if (settings.Disable)
+            await client.EntityRegistry.SetEnabledAsync(
+                settings.EntityId,
+                false,
+                cancellationToken
+            );
+        if (settings.Enable)
+            await client.EntityRegistry.SetEnabledAsync(settings.EntityId, true, cancellationToken);
+        if (settings.Hide)
+            await client.EntityRegistry.SetHiddenAsync(settings.EntityId, true, cancellationToken);
+        if (settings.Show)
+            await client.EntityRegistry.SetHiddenAsync(settings.EntityId, false, cancellationToken);
 
         var finalId = settings.NewEntityId ?? settings.EntityId;
 
-        OutputHelper.WriteResult(settings, new { action = "updated", id = finalId },
+        OutputHelper.WriteResult(
+            settings,
+            new { action = "updated", id = finalId },
             () => AnsiConsole.MarkupLine($"[green]Updated[/] [bold]{finalId.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(finalId));
+            () => Console.WriteLine(finalId)
+        );
         if (settings.NewEntityId is not null)
-            OutputHelper.WriteWarning(settings, EntityRenameIdCommand.StaleReferencesWarning(settings.EntityId));
+            OutputHelper.WriteWarning(
+                settings,
+                EntityRenameIdCommand.StaleReferencesWarning(settings.EntityId)
+            );
 
         return 0;
     }

@@ -1,4 +1,3 @@
-
 namespace Haus.HassClient;
 
 public interface ISceneConfigClient
@@ -13,8 +12,11 @@ internal sealed class SceneConfigClient(IHassApiClient api) : ISceneConfigClient
     public Task<T> GetAsync<T>(string configId, CancellationToken cancellationToken = default) =>
         api.GetSceneConfigAsync<T>(configId, cancellationToken);
 
-    public Task SaveAsync(string configId, object config, CancellationToken cancellationToken = default) =>
-        api.SaveSceneConfigAsync(configId, config, cancellationToken);
+    public Task SaveAsync(
+        string configId,
+        object config,
+        CancellationToken cancellationToken = default
+    ) => api.SaveSceneConfigAsync(configId, config, cancellationToken);
 
     public Task DeleteAsync(string configId, CancellationToken cancellationToken = default) =>
         api.DeleteSceneConfigAsync(configId, cancellationToken);

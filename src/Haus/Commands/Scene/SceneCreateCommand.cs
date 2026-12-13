@@ -1,9 +1,9 @@
-using System.Globalization;
 using System.ComponentModel;
-using Haus.HassClient;
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -27,28 +27,39 @@ public sealed class SceneCreateCommand(IAuthService auth, IHassClient client)
         [Description("Config ID for the new scene (default: millisecond timestamp)")]
         public string? ConfigId { get; init; }
 
-        public override ValidationResult Validate() =>
-            JsonInput.ValidateRequired(Data, FromFile);
+        public override ValidationResult Validate() => JsonInput.ValidateRequired(Data, FromFile);
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var json = TextInput.Resolve(settings.Data, settings.FromFile)!;
         var config = ParseTyped<SceneConfig>(json);
 
-        var configId = settings.ConfigId ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
+        var configId = settings.ConfigId
+            ?? DateTimeOffset
+                .UtcNow.ToUnixTimeMilliseconds()
+                .ToString(CultureInfo.InvariantCulture);
 
         if (await ConfigIdExists(configId, cancellationToken))
         {
-            OutputHelper.WriteError(settings, $"Config ID '{configId}' is already in use. Pick a different --config-id.");
+            OutputHelper.WriteError(
+                settings,
+                $"Config ID '{configId}' is already in use. Pick a different --config-id."
+            );
             return 1;
         }
 
         await client.SceneConfig.SaveAsync(configId, config, cancellationToken);
 
-        OutputHelper.WriteResult(settings, new { action = "created", id = configId },
+        OutputHelper.WriteResult(
+            settings,
+            new { action = "created", id = configId },
             () => AnsiConsole.MarkupLine($"[green]Created[/] [bold]{configId.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(configId));
+            () => Console.WriteLine(configId)
+        );
 
         return 0;
     }

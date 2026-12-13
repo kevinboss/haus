@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -29,16 +29,30 @@ public sealed class LabelCreateCommand(IAuthService auth, IHassClient client)
         public string? Description { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var created = await client.Label.CreateAsync(
-            new NewLabel(Name: settings.Name, Color: settings.Color, Icon: settings.Icon, Description: settings.Description),
-            cancellationToken);
+            new NewLabel(
+                Name: settings.Name,
+                Color: settings.Color,
+                Icon: settings.Icon,
+                Description: settings.Description
+            ),
+            cancellationToken
+        );
 
-        OutputHelper.WriteResult(settings, created,
-            () => AnsiConsole.MarkupLine(
-                $"[green]Created[/] [bold]{created.LabelId.EscapeMarkup()}[/] — \"{created.Name.EscapeMarkup()}\""),
-            () => Console.WriteLine(created.LabelId));
+        OutputHelper.WriteResult(
+            settings,
+            created,
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Created[/] [bold]{created.LabelId.EscapeMarkup()}[/] — \"{created.Name.EscapeMarkup()}\""
+                ),
+            () => Console.WriteLine(created.LabelId)
+        );
 
         return 0;
     }

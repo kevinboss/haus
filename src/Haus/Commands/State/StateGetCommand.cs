@@ -1,15 +1,16 @@
-using System.Globalization;
 using System.ComponentModel;
-using Haus.HassClient;
+using System.Globalization;
 using System.Text.Json;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
 namespace Haus.Commands.State;
 
-public sealed class StateGetCommand(IAuthService auth, IHassClient client) : HausCommand<StateGetCommand.Settings>(auth)
+public sealed class StateGetCommand(IAuthService auth, IHassClient client)
+    : HausCommand<StateGetCommand.Settings>(auth)
 {
     public sealed class Settings : HausSettings
     {
@@ -18,11 +19,16 @@ public sealed class StateGetCommand(IAuthService auth, IHassClient client) : Hau
         public required string EntityId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var state = await client.States.GetAsync<EntityState>(settings.EntityId, cancellationToken);
 
-        OutputHelper.WriteResult(settings, state,
+        OutputHelper.WriteResult(
+            settings,
+            state,
             () =>
             {
                 var table = new Table()
@@ -32,8 +38,18 @@ public sealed class StateGetCommand(IAuthService auth, IHassClient client) : Hau
 
                 table.AddRow("[bold]Entity ID[/]", state.EntityId.EscapeMarkup());
                 table.AddRow("[bold]State[/]", state.State.EscapeMarkup());
-                table.AddRow("[bold]Last Changed[/]", state.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture).EscapeMarkup());
-                table.AddRow("[bold]Last Updated[/]", state.LastUpdated.LocalDateTime.ToString("g", CultureInfo.CurrentCulture).EscapeMarkup());
+                table.AddRow(
+                    "[bold]Last Changed[/]",
+                    state
+                        .LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
+                        .EscapeMarkup()
+                );
+                table.AddRow(
+                    "[bold]Last Updated[/]",
+                    state
+                        .LastUpdated.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
+                        .EscapeMarkup()
+                );
 
                 foreach (var (key, value) in state.Attributes.OrderBy(a => a.Key))
                 {
@@ -47,20 +63,28 @@ public sealed class StateGetCommand(IAuthService auth, IHassClient client) : Hau
             {
                 OutputHelper.WriteKeyValue("entity_id", state.EntityId);
                 OutputHelper.WriteKeyValue("state", state.State);
-                OutputHelper.WriteKeyValue("last_changed", state.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture));
-                OutputHelper.WriteKeyValue("last_updated", state.LastUpdated.LocalDateTime.ToString("g", CultureInfo.CurrentCulture));
+                OutputHelper.WriteKeyValue(
+                    "last_changed",
+                    state.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
+                );
+                OutputHelper.WriteKeyValue(
+                    "last_updated",
+                    state.LastUpdated.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
+                );
 
                 foreach (var (key, value) in state.Attributes.OrderBy(a => a.Key))
                     OutputHelper.WriteKeyValue(key, FormatAttributeValue(value));
-            });
+            }
+        );
 
         return 0;
     }
 
-    private static string FormatAttributeValue(object? value) => value switch
-    {
-        JsonElement el => el.ToString(),
-        null => "",
-        _ => value.ToString() ?? ""
-    };
+    private static string FormatAttributeValue(object? value) =>
+        value switch
+        {
+            JsonElement el => el.ToString(),
+            null => "",
+            _ => value.ToString() ?? "",
+        };
 }

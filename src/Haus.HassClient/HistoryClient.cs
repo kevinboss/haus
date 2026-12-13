@@ -1,4 +1,3 @@
-
 namespace Haus.HassClient;
 
 public interface IHistoryClient
@@ -8,7 +7,8 @@ public interface IHistoryClient
         IEnumerable<string> entityIds,
         DateTimeOffset? endTime = null,
         bool includeAttributes = true,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 }
 
 internal sealed class HistoryClient(IHassApiClient api) : IHistoryClient
@@ -18,6 +18,6 @@ internal sealed class HistoryClient(IHassApiClient api) : IHistoryClient
         IEnumerable<string> entityIds,
         DateTimeOffset? endTime = null,
         bool includeAttributes = true,
-        CancellationToken cancellationToken = default) =>
-        api.GetHistoryAsync(startTime, entityIds, endTime, includeAttributes, cancellationToken);
+        CancellationToken cancellationToken = default
+    ) => api.GetHistoryAsync(startTime, entityIds, endTime, includeAttributes, cancellationToken);
 }

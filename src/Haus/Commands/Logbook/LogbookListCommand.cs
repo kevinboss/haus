@@ -1,15 +1,16 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using System.Globalization;
 using System.Text.Json;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
 namespace Haus.Commands.Logbook;
 
-public sealed class LogbookListCommand(IAuthService auth, IHassClient client) : HausCommand<LogbookListCommand.Settings>(auth)
+public sealed class LogbookListCommand(IAuthService auth, IHassClient client)
+    : HausCommand<LogbookListCommand.Settings>(auth)
 {
     public sealed class Settings : HausSettings
     {
@@ -27,28 +28,54 @@ public sealed class LogbookListCommand(IAuthService auth, IHassClient client) : 
 
         public override ValidationResult Validate()
         {
-            try { _ = DurationParser.Parse(Since); }
-            catch (FormatException ex) { return ValidationResult.Error(ex.Message); }
+            try
+            {
+                _ = DurationParser.Parse(Since);
+            }
+            catch (FormatException ex)
+            {
+                return ValidationResult.Error(ex.Message);
+            }
 
-            if (Until is not null && !DateTimeOffset.TryParse(Until, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _))
+            if (
+                Until is not null
+                && !DateTimeOffset.TryParse(
+                    Until,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal,
+                    out _
+                )
+            )
                 return ValidationResult.Error("--until must be an ISO 8601 timestamp.");
 
             return ValidationResult.Success();
         }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var endTime = settings.Until is not null
-            ? DateTimeOffset.Parse(settings.Until, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
+            ? DateTimeOffset.Parse(
+                settings.Until,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal
+            )
             : DateTimeOffset.UtcNow;
         var startTime = endTime - DurationParser.Parse(settings.Since);
 
-        var entries = (await client.Logbook.ListAsync(startTime, settings.EntityId, endTime, cancellationToken)).ToList();
+        var entries = (
+            await client.Logbook.ListAsync(startTime, settings.EntityId, endTime, cancellationToken)
+        ).ToList();
 
-        OutputHelper.WriteResult(settings, entries,
+        OutputHelper.WriteResult(
+            settings,
+            entries,
             humanOutput: () => WriteHumanOutput(entries),
-            porcelainOutput: () => WritePorcelainOutput(entries));
+            porcelainOutput: () => WritePorcelainOutput(entries)
+        );
 
         return 0;
     }
@@ -74,7 +101,8 @@ public sealed class LogbookListCommand(IAuthService auth, IHassClient client) : 
                 FormatTimeLocal(entry.When).EscapeMarkup(),
                 (entry.Name ?? "").EscapeMarkup(),
                 (entry.Message ?? entry.State ?? "").EscapeMarkup(),
-                (entry.EntityId ?? "").EscapeMarkup());
+                (entry.EntityId ?? "").EscapeMarkup()
+            );
         }
 
         AnsiConsole.Write(table);
@@ -85,14 +113,17 @@ public sealed class LogbookListCommand(IAuthService auth, IHassClient client) : 
     {
         OutputHelper.WriteColumns(
             ["WHEN", "ENTITY ID", "NAME", "DOMAIN", "MESSAGE"],
-            entries.Select(e => new[]
-            {
-                FormatTimeIso(e.When),
-                e.EntityId ?? "",
-                e.Name ?? "",
-                e.Domain ?? "",
-                e.Message ?? e.State ?? ""
-            }));
+            entries.Select(e =>
+                new[]
+                {
+                    FormatTimeIso(e.When),
+                    e.EntityId ?? "",
+                    e.Name ?? "",
+                    e.Domain ?? "",
+                    e.Message ?? e.State ?? "",
+                }
+            )
+        );
     }
 
     private static string FormatTimeLocal(JsonElement when) =>
@@ -112,11 +143,17 @@ public sealed class LogbookListCommand(IAuthService auth, IHassClient client) : 
             result = DateTimeOffset.FromUnixTimeMilliseconds((long)(when.GetDouble() * 1000));
             return true;
         }
-        if (when.ValueKind == JsonValueKind.String &&
-            DateTimeOffset.TryParse(when.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out result))
+        if (
+            when.ValueKind == JsonValueKind.String
+            && DateTimeOffset.TryParse(
+                when.GetString(),
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal,
+                out result
+            )
+        )
             return true;
         result = default;
         return false;
     }
 }
-

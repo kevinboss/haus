@@ -1,4 +1,3 @@
-
 namespace Haus.HassClient;
 
 public interface ILogbookClient
@@ -7,7 +6,8 @@ public interface ILogbookClient
         DateTimeOffset startTime,
         string? entityId = null,
         DateTimeOffset? endTime = null,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 }
 
 internal sealed class LogbookClient(IHassApiClient api) : ILogbookClient
@@ -16,6 +16,6 @@ internal sealed class LogbookClient(IHassApiClient api) : ILogbookClient
         DateTimeOffset startTime,
         string? entityId = null,
         DateTimeOffset? endTime = null,
-        CancellationToken cancellationToken = default) =>
-        api.ListLogbookEntriesAsync(startTime, entityId, endTime, cancellationToken);
+        CancellationToken cancellationToken = default
+    ) => api.ListLogbookEntriesAsync(startTime, entityId, endTime, cancellationToken);
 }

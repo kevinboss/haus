@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -17,14 +17,23 @@ public sealed class ScriptDeleteCommand(IAuthService auth, IHassClient client)
         public required string ScriptId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var objectId = ScriptGetCommand.StripPrefix(settings.ScriptId);
         await client.ScriptConfig.DeleteAsync(objectId, cancellationToken);
 
-        OutputHelper.WriteResult(settings, new { deleted = settings.ScriptId },
-            () => AnsiConsole.MarkupLine($"[green]Deleted[/] [bold]{settings.ScriptId.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(settings.ScriptId));
+        OutputHelper.WriteResult(
+            settings,
+            new { deleted = settings.ScriptId },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Deleted[/] [bold]{settings.ScriptId.EscapeMarkup()}[/]"
+                ),
+            () => Console.WriteLine(settings.ScriptId)
+        );
 
         return 0;
     }

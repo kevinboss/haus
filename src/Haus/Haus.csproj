@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -22,13 +21,19 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="$(IntermediateOutputPath)haus.SKILL.md" LogicalName="Haus.Resources.SKILL.md" Visible="false" />
+    <EmbeddedResource
+      Include="$(IntermediateOutputPath)haus.SKILL.md"
+      LogicalName="Haus.Resources.SKILL.md"
+      Visible="false"
+    />
   </ItemGroup>
 
-  <Target Name="_GenerateSkillResource"
-          BeforeTargets="PrepareResources"
-          Inputs="$(MSBuildThisFileDirectory)..\..\.claude\skills\haus\SKILL.md;$(MSBuildThisFileFullPath)"
-          Outputs="$(IntermediateOutputPath)haus.SKILL.md">
+  <Target
+    Name="_GenerateSkillResource"
+    BeforeTargets="PrepareResources"
+    Inputs="$(MSBuildThisFileDirectory)..\..\.claude\skills\haus\SKILL.md;$(MSBuildThisFileFullPath)"
+    Outputs="$(IntermediateOutputPath)haus.SKILL.md"
+  >
     <PropertyGroup>
       <_SkillSource>$(MSBuildThisFileDirectory)..\..\.claude\skills\haus\SKILL.md</_SkillSource>
       <_SkillOutput>$(IntermediateOutputPath)haus.SKILL.md</_SkillOutput>
@@ -37,5 +42,4 @@
     <MakeDir Directories="$(IntermediateOutputPath)" />
     <WriteLinesToFile File="$(_SkillOutput)" Lines="$(_SkillContent)" Overwrite="true" />
   </Target>
-
 </Project>

@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using System.Globalization;
 using Haus.Auth;
+using Haus.HassClient;
 using Spectre.Console.Cli;
 
 namespace Haus.Commands.Helper;
@@ -47,12 +47,26 @@ public sealed class HelperCreateCounterCommand(IAuthService auth, IHassClient cl
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
     {
         var body = new Dictionary<string, object?>();
-        if (settings.Initial is not null) body["initial"] = int.Parse(settings.Initial, CultureInfo.InvariantCulture);
-        if (settings.Min is not null) body["minimum"] = settings.Min.Value;
-        if (settings.Max is not null) body["maximum"] = settings.Max.Value;
-        if (settings.Step is not null) body["step"] = settings.Step.Value;
-        if (settings.Restore) body["restore"] = true;
+        if (settings.Initial is not null)
+            body["initial"] = int.Parse(settings.Initial, CultureInfo.InvariantCulture);
+        if (settings.Min is not null)
+            body["minimum"] = settings.Min.Value;
+        if (settings.Max is not null)
+            body["maximum"] = settings.Max.Value;
+        if (settings.Step is not null)
+            body["step"] = settings.Step.Value;
+        if (settings.Restore)
+            body["restore"] = true;
 
-        return HelperCreator.CreateAsync(client, HelperKind.Counter, settings.Name, settings.ObjectId, settings.Icon, body, settings, cancellationToken);
+        return HelperCreator.CreateAsync(
+            client,
+            HelperKind.Counter,
+            settings.Name,
+            settings.ObjectId,
+            settings.Icon,
+            body,
+            settings,
+            cancellationToken
+        );
     }
 }

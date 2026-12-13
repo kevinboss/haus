@@ -1,8 +1,8 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using System.Globalization;
 using System.Text.Json;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -32,9 +32,15 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
                 : ValidationResult.Success();
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
-        var state = await client.States.GetAsync<AutomationState>(settings.AutomationId, cancellationToken);
+        var state = await client.States.GetAsync<AutomationState>(
+            settings.AutomationId,
+            cancellationToken
+        );
         if (state.Attributes.Id is null)
         {
             OutputHelper.WriteError(settings, $"No config ID found for '{settings.AutomationId}'.");
@@ -42,14 +48,23 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
         }
 
         var itemId = state.Attributes.Id;
-        var summaries = (await client.Trace.ListAsync("automation", itemId, cancellationToken)).ToList();
+        var summaries = (
+            await client.Trace.ListAsync("automation", itemId, cancellationToken)
+        ).ToList();
 
         if (summaries.Count == 0)
         {
             if (settings is { Json: false, Porcelain: false })
-                AnsiConsole.MarkupLine($"[dim]No traces recorded yet for {settings.AutomationId.EscapeMarkup()}. The automation may not have fired since HA started, or traces may have been purged.[/]");
+                AnsiConsole.MarkupLine(
+                    $"[dim]No traces recorded yet for {settings.AutomationId.EscapeMarkup()}. The automation may not have fired since HA started, or traces may have been purged.[/]"
+                );
             else
-                OutputHelper.WriteResult(settings, Array.Empty<TraceSummary>(), () => { }, () => { });
+                OutputHelper.WriteResult(
+                    settings,
+                    Array.Empty<TraceSummary>(),
+                    () => { },
+                    () => { }
+                );
             return 0;
         }
 
@@ -60,7 +75,10 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
         var match = summaries.SingleOrDefault(s => s.RunId == runId);
         if (match is null)
         {
-            OutputHelper.WriteError(settings, $"Run '{runId}' not found. Use `automation trace {settings.AutomationId}` to list recent runs.");
+            OutputHelper.WriteError(
+                settings,
+                $"Run '{runId}' not found. Use `automation trace {settings.AutomationId}` to list recent runs."
+            );
             return 1;
         }
 
@@ -74,7 +92,9 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
         // newest last in the API; reverse so newest first in human output
         var ordered = summaries.AsEnumerable().Reverse().Take(10).ToList();
 
-        OutputHelper.WriteResult(settings, ordered,
+        OutputHelper.WriteResult(
+            settings,
+            ordered,
             () =>
             {
                 var table = new Table()
@@ -91,21 +111,29 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
                         FormatLocal(s.Timestamp.Start).EscapeMarkup(),
                         (s.Trigger ?? "[dim]—[/]"),
                         FormatResultMarkup(s.ScriptExecution),
-                        FormatDuration(s.Timestamp.Start, s.Timestamp.Finish));
+                        FormatDuration(s.Timestamp.Start, s.Timestamp.Finish)
+                    );
 
                 AnsiConsole.Write(table);
-                AnsiConsole.MarkupLine($"[dim]Showing {ordered.Count} most recent run(s). Use --run <id> or --last to expand.[/]");
+                AnsiConsole.MarkupLine(
+                    $"[dim]Showing {ordered.Count} most recent run(s). Use --run <id> or --last to expand.[/]"
+                );
             },
-            () => OutputHelper.WriteColumns(
-                ["RUN ID", "STARTED", "TRIGGER", "RESULT", "DURATION"],
-                ordered.Select(s => new[]
-                {
-                    s.RunId,
-                    s.Timestamp.Start ?? "",
-                    s.Trigger ?? "",
-                    s.ScriptExecution ?? "",
-                    FormatDurationPlain(s.Timestamp.Start, s.Timestamp.Finish)
-                })));
+            () =>
+                OutputHelper.WriteColumns(
+                    ["RUN ID", "STARTED", "TRIGGER", "RESULT", "DURATION"],
+                    ordered.Select(s =>
+                        new[]
+                        {
+                            s.RunId,
+                            s.Timestamp.Start ?? "",
+                            s.Trigger ?? "",
+                            s.ScriptExecution ?? "",
+                            FormatDurationPlain(s.Timestamp.Start, s.Timestamp.Finish),
+                        }
+                    )
+                )
+        );
 
         return 0;
     }
@@ -131,13 +159,20 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
     private static void WriteRunHuman(TraceSummary summary, JsonElement trace)
     {
         AnsiConsole.MarkupLine($"[bold]Run {summary.RunId.EscapeMarkup()}[/]");
-        AnsiConsole.MarkupLine($"[dim]Started:[/]  {FormatLocal(summary.Timestamp.Start).EscapeMarkup()}");
+        AnsiConsole.MarkupLine(
+            $"[dim]Started:[/]  {FormatLocal(summary.Timestamp.Start).EscapeMarkup()}"
+        );
         AnsiConsole.MarkupLine($"[dim]Trigger:[/]  {(summary.Trigger ?? "—").EscapeMarkup()}");
         AnsiConsole.MarkupLine($"[dim]Result:[/]   {FormatResultMarkup(summary.ScriptExecution)}");
-        AnsiConsole.MarkupLine($"[dim]Duration:[/] {FormatDuration(summary.Timestamp.Start, summary.Timestamp.Finish)}");
+        AnsiConsole.MarkupLine(
+            $"[dim]Duration:[/] {FormatDuration(summary.Timestamp.Start, summary.Timestamp.Finish)}"
+        );
         AnsiConsole.WriteLine();
 
-        if (!trace.TryGetProperty("trace", out var stepsMap) || stepsMap.ValueKind != JsonValueKind.Object)
+        if (
+            !trace.TryGetProperty("trace", out var stepsMap)
+            || stepsMap.ValueKind != JsonValueKind.Object
+        )
         {
             AnsiConsole.MarkupLine("[dim]No step data.[/]");
             return;
@@ -149,7 +184,8 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
         foreach (var step in stepsMap.EnumerateObject())
         {
             var entries = step.Value;
-            if (entries.ValueKind != JsonValueKind.Array || entries.GetArrayLength() == 0) continue;
+            if (entries.ValueKind != JsonValueKind.Array || entries.GetArrayLength() == 0)
+                continue;
             var first = entries[0];
             var depth = step.Name.Count(c => c == '/');
             var indent = new string(' ', depth * 2);
@@ -158,7 +194,9 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
             var count = entries.GetArrayLength();
             var multi = count > 1 ? $" [dim](×{count})[/]" : "";
 
-            AnsiConsole.MarkupLine($"  {indent}[dim]{elapsed,8}[/]  {step.Name.EscapeMarkup()}{multi}  {summaryText}");
+            AnsiConsole.MarkupLine(
+                $"  {indent}[dim]{elapsed, 8}[/]  {step.Name.EscapeMarkup()}{multi}  {summaryText}"
+            );
         }
     }
 
@@ -169,8 +207,11 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
         var result = new Dictionary<string, string>();
         foreach (var path in allPaths)
         {
-            var firstChild = allPaths.FirstOrDefault(p => p.StartsWith(path + "/", StringComparison.Ordinal));
-            if (firstChild is null) continue;
+            var firstChild = allPaths.FirstOrDefault(p =>
+                p.StartsWith(path + "/", StringComparison.Ordinal)
+            );
+            if (firstChild is null)
+                continue;
             var nextSegment = firstChild[(path.Length + 1)..].Split('/')[0];
             result[path] = nextSegment switch
             {
@@ -180,7 +221,7 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
                 "choose" or "default" => "choose",
                 "sequence" => "sequence",
                 "conditions" => "conditions",
-                _ => nextSegment
+                _ => nextSegment,
             };
         }
         return result;
@@ -188,34 +229,48 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
 
     private static void WriteStepTreePorcelain(TraceSummary summary, JsonElement trace)
     {
-        if (!trace.TryGetProperty("trace", out var stepsMap) || stepsMap.ValueKind != JsonValueKind.Object)
+        if (
+            !trace.TryGetProperty("trace", out var stepsMap)
+            || stepsMap.ValueKind != JsonValueKind.Object
+        )
             return;
         var startUtc = DateTimeOffset.Parse(summary.Timestamp.Start!, CultureInfo.InvariantCulture);
         var containerKinds = DetectContainerKinds(stepsMap);
         OutputHelper.WriteColumns(
             ["ELAPSED", "PATH", "COUNT", "SUMMARY"],
-            stepsMap.EnumerateObject().Select(step =>
-            {
-                var first = step.Value[0];
-                return new[]
+            stepsMap
+                .EnumerateObject()
+                .Select(step =>
                 {
-                    ElapsedFrom(first, startUtc),
-                    step.Name,
-                    step.Value.GetArrayLength().ToString(CultureInfo.InvariantCulture),
-                    StripMarkup(SummarizeStep(step.Name, first, containerKinds))
-                };
-            }));
+                    var first = step.Value[0];
+                    return new[]
+                    {
+                        ElapsedFrom(first, startUtc),
+                        step.Name,
+                        step.Value.GetArrayLength().ToString(CultureInfo.InvariantCulture),
+                        StripMarkup(SummarizeStep(step.Name, first, containerKinds)),
+                    };
+                })
+        );
     }
 
-    private static string SummarizeStep(string path, JsonElement entry, Dictionary<string, string> containerKinds)
+    private static string SummarizeStep(
+        string path,
+        JsonElement entry,
+        Dictionary<string, string> containerKinds
+    )
     {
         var kind = path.Split('/')[0];
 
         if (kind == "trigger")
             return "[green]triggered[/]";
 
-        if (path.Contains("condition") && entry.TryGetProperty("result", out var condR)
-            && condR.TryGetProperty("result", out var b) && b.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        if (
+            path.Contains("condition")
+            && entry.TryGetProperty("result", out var condR)
+            && condR.TryGetProperty("result", out var b)
+            && b.ValueKind is JsonValueKind.True or JsonValueKind.False
+        )
             return b.GetBoolean() ? "[green]pass[/]" : "[red]fail[/]";
 
         if (entry.TryGetProperty("result", out var res))
@@ -223,16 +278,24 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
             if (res.TryGetProperty("delay", out var d))
                 return $"[dim]delay[/] {d.GetDouble().ToString("0.##", CultureInfo.InvariantCulture)}s";
 
-            if (res.TryGetProperty("params", out var p)
+            if (
+                res.TryGetProperty("params", out var p)
                 && p.TryGetProperty("domain", out var dom)
-                && p.TryGetProperty("service", out var svc))
+                && p.TryGetProperty("service", out var svc)
+            )
             {
                 var domStr = dom.GetString() ?? "";
                 var svcStr = svc.GetString() ?? "";
                 var target = "";
-                if (p.TryGetProperty("target", out var t) && t.TryGetProperty("entity_id", out var eid))
+                if (
+                    p.TryGetProperty("target", out var t)
+                    && t.TryGetProperty("entity_id", out var eid)
+                )
                     target = FormatEntityIds(eid);
-                else if (p.TryGetProperty("service_data", out var sd) && sd.TryGetProperty("entity_id", out var seid))
+                else if (
+                    p.TryGetProperty("service_data", out var sd)
+                    && sd.TryGetProperty("entity_id", out var seid)
+                )
                     target = FormatEntityIds(seid);
                 return string.IsNullOrEmpty(target)
                     ? $"[cyan]{domStr}.{svcStr}[/]"
@@ -249,15 +312,17 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
         return "";
     }
 
-    private static string FormatEntityIds(JsonElement value) => value.ValueKind switch
-    {
-        JsonValueKind.String => value.GetString() ?? "",
-        JsonValueKind.Array when value.GetArrayLength() <= 3 =>
-            string.Join(", ", value.EnumerateArray().Select(x => x.GetString())),
-        JsonValueKind.Array =>
-            $"{value[0].GetString()} +{value.GetArrayLength() - 1} more",
-        _ => ""
-    };
+    private static string FormatEntityIds(JsonElement value) =>
+        value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString() ?? "",
+            JsonValueKind.Array when value.GetArrayLength() <= 3 => string.Join(
+                ", ",
+                value.EnumerateArray().Select(x => x.GetString())
+            ),
+            JsonValueKind.Array => $"{value[0].GetString()} +{value.GetArrayLength() - 1} more",
+            _ => "",
+        };
 
     private static string ElapsedFrom(JsonElement entry, DateTimeOffset start)
     {
@@ -271,13 +336,19 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
     }
 
     private static string FormatLocal(string? iso) =>
-        DateTimeOffset.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dt)
+        DateTimeOffset.TryParse(
+            iso,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal,
+            out var dt
+        )
             ? dt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
             : iso ?? "";
 
     private static string FormatDuration(string? start, string? finish)
     {
-        if (start is null || finish is null) return "—";
+        if (start is null || finish is null)
+            return "—";
         var startDt = DateTimeOffset.Parse(start, CultureInfo.InvariantCulture);
         var endDt = DateTimeOffset.Parse(finish, CultureInfo.InvariantCulture);
         var ms = (long)(endDt - startDt).TotalMilliseconds;
@@ -289,23 +360,25 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
     private static string FormatDurationPlain(string? start, string? finish) =>
         FormatDuration(start, finish);
 
-    private static string FormatResultMarkup(string? scriptExecution) => scriptExecution switch
-    {
-        "finished" => "[green]finished[/]",
-        "failed" => "[red]failed[/]",
-        "cancelled" => "[yellow]cancelled[/]",
-        "aborted" => "[yellow]aborted[/]",
-        "condition-skipped" or "condition_skipped" => "[dim]skipped (condition)[/]",
-        null => "—",
-        _ => scriptExecution
-    };
+    private static string FormatResultMarkup(string? scriptExecution) =>
+        scriptExecution switch
+        {
+            "finished" => "[green]finished[/]",
+            "failed" => "[red]failed[/]",
+            "cancelled" => "[yellow]cancelled[/]",
+            "aborted" => "[yellow]aborted[/]",
+            "condition-skipped" or "condition_skipped" => "[dim]skipped (condition)[/]",
+            null => "—",
+            _ => scriptExecution,
+        };
 
     private static string StackRunId(string runId)
     {
         var sb = new System.Text.StringBuilder(runId.Length + runId.Length / 8);
         for (var i = 0; i < runId.Length; i += 8)
         {
-            if (i > 0) sb.Append('\n');
+            if (i > 0)
+                sb.Append('\n');
             sb.Append(runId.AsSpan(i, Math.Min(8, runId.Length - i)));
         }
         return sb.ToString();
@@ -318,11 +391,13 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
         var inTag = false;
         foreach (var c in s)
         {
-            if (c == '[') inTag = true;
-            else if (c == ']') inTag = false;
-            else if (!inTag) sb.Append(c);
+            if (c == '[')
+                inTag = true;
+            else if (c == ']')
+                inTag = false;
+            else if (!inTag)
+                sb.Append(c);
         }
         return sb.ToString();
     }
 }
-

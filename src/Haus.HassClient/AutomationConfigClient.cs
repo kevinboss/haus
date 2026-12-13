@@ -1,4 +1,3 @@
-
 namespace Haus.HassClient;
 
 public interface IAutomationConfigClient
@@ -13,8 +12,11 @@ internal sealed class AutomationConfigClient(IHassApiClient api) : IAutomationCo
     public Task<T> GetAsync<T>(string configId, CancellationToken cancellationToken = default) =>
         api.GetAutomationConfigAsync<T>(configId, cancellationToken);
 
-    public Task SaveAsync(string configId, object config, CancellationToken cancellationToken = default) =>
-        api.SaveAutomationConfigAsync(configId, config, cancellationToken);
+    public Task SaveAsync(
+        string configId,
+        object config,
+        CancellationToken cancellationToken = default
+    ) => api.SaveAutomationConfigAsync(configId, config, cancellationToken);
 
     public Task DeleteAsync(string configId, CancellationToken cancellationToken = default) =>
         api.DeleteAutomationConfigAsync(configId, cancellationToken);

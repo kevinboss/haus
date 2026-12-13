@@ -18,26 +18,37 @@ public sealed class AppGetCommand(IAuthService auth, IHassClient client)
         public required string Slug { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var app = await client.Apps.GetAsync(settings.Slug, cancellationToken);
 
-        OutputHelper.WriteResult(settings, app,
+        OutputHelper.WriteResult(
+            settings,
+            app,
             humanOutput: () => WriteHuman(app),
-            porcelainOutput: () => WritePorcelain(app));
+            porcelainOutput: () => WritePorcelain(app)
+        );
 
         return 0;
     }
 
     private static void WriteHuman(AppInfo app)
     {
-        AnsiConsole.MarkupLine($"[bold]{app.Name.EscapeMarkup()}[/] [dim]({app.Slug.EscapeMarkup()})[/]");
+        AnsiConsole.MarkupLine(
+            $"[bold]{app.Name.EscapeMarkup()}[/] [dim]({app.Slug.EscapeMarkup()})[/]"
+        );
         if (app.Description is not null)
             AnsiConsole.MarkupLine($"[dim]{app.Description.EscapeMarkup()}[/]");
         AnsiConsole.WriteLine();
 
-        var meta = new Table().Border(TableBorder.None).HideHeaders()
-            .AddColumn("Key").AddColumn("Value");
+        var meta = new Table()
+            .Border(TableBorder.None)
+            .HideHeaders()
+            .AddColumn("Key")
+            .AddColumn("Value");
         meta.AddRow("[dim]State[/]", app.State?.EscapeMarkup() ?? "");
         meta.AddRow("[dim]Version[/]", app.Version?.EscapeMarkup() ?? "");
         if (app.UpdateAvailable)
@@ -46,14 +57,17 @@ public sealed class AppGetCommand(IAuthService auth, IHassClient client)
         AnsiConsole.Write(meta);
 
         var options = OptionRows(app).ToList();
-        if (options.Count == 0) return;
+        if (options.Count == 0)
+            return;
 
         AnsiConsole.WriteLine();
         var table = new Table().Border(TableBorder.Rounded).AddColumn("Option").AddColumn("Value");
         foreach (var (name, value) in options)
             table.AddRow(name.EscapeMarkup(), value.EscapeMarkup());
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine($"[dim]Change with: haus app configure {app.Slug} --data '{{...}}'[/]");
+        AnsiConsole.MarkupLine(
+            $"[dim]Change with: haus app configure {app.Slug} --data '{{...}}'[/]"
+        );
     }
 
     private static void WritePorcelain(AppInfo app)
@@ -70,7 +84,15 @@ public sealed class AppGetCommand(IAuthService auth, IHassClient client)
 
     private static IEnumerable<(string Name, string Value)> OptionRows(AppInfo app) =>
         app.Options.ValueKind == JsonValueKind.Object
-            ? app.Options.EnumerateObject().Select(p => (p.Name,
-                p.Value.ValueKind == JsonValueKind.String ? p.Value.GetString() ?? "" : p.Value.GetRawText()))
+            ? app
+                .Options.EnumerateObject()
+                .Select(p =>
+                    (
+                        p.Name,
+                        p.Value.ValueKind == JsonValueKind.String
+                            ? p.Value.GetString() ?? ""
+                            : p.Value.GetRawText()
+                    )
+                )
             : [];
 }

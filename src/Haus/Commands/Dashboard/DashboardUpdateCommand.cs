@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -39,18 +39,33 @@ public sealed class DashboardUpdateCommand(IAuthService auth, IHassClient client
         public override ValidationResult Validate()
         {
             if (ShowInSidebar is true && HideFromSidebar)
-                return ValidationResult.Error("--show-in-sidebar and --hide-from-sidebar are mutually exclusive.");
+                return ValidationResult.Error(
+                    "--show-in-sidebar and --hide-from-sidebar are mutually exclusive."
+                );
             if (RequireAdmin is true && AllowNonAdmin)
-                return ValidationResult.Error("--require-admin and --allow-non-admin are mutually exclusive.");
+                return ValidationResult.Error(
+                    "--require-admin and --allow-non-admin are mutually exclusive."
+                );
 
-            var anySet = Title is not null || Icon is not null || ShowInSidebar is not null || HideFromSidebar || RequireAdmin is not null || AllowNonAdmin;
+            var anySet =
+                Title is not null
+                || Icon is not null
+                || ShowInSidebar is not null
+                || HideFromSidebar
+                || RequireAdmin is not null
+                || AllowNonAdmin;
             return anySet
                 ? ValidationResult.Success()
-                : ValidationResult.Error("At least one field is required (--title, --icon, --show-in-sidebar/--hide-from-sidebar, --require-admin/--allow-non-admin).");
+                : ValidationResult.Error(
+                    "At least one field is required (--title, --icon, --show-in-sidebar/--hide-from-sidebar, --require-admin/--allow-non-admin)."
+                );
         }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var dashboards = await client.Lovelace.ListDashboardsAsync(cancellationToken);
         var entry = dashboards.FirstOrDefault(d => d.UrlPath == settings.UrlPath);
@@ -61,7 +76,10 @@ public sealed class DashboardUpdateCommand(IAuthService auth, IHassClient client
         }
         if (!string.Equals(entry.Mode, "storage", StringComparison.Ordinal))
         {
-            OutputHelper.WriteError(settings, $"Dashboard '{settings.UrlPath}' is in '{entry.Mode}' mode; only storage-mode dashboards are editable.");
+            OutputHelper.WriteError(
+                settings,
+                $"Dashboard '{settings.UrlPath}' is in '{entry.Mode}' mode; only storage-mode dashboards are editable."
+            );
             return 1;
         }
 
@@ -74,12 +92,20 @@ public sealed class DashboardUpdateCommand(IAuthService auth, IHassClient client
                 Title: settings.Title,
                 Icon: settings.Icon,
                 ShowInSidebar: showInSidebar,
-                RequireAdmin: requireAdmin),
-            cancellationToken);
+                RequireAdmin: requireAdmin
+            ),
+            cancellationToken
+        );
 
-        OutputHelper.WriteResult(settings, new { action = "updated", url_path = settings.UrlPath },
-            () => AnsiConsole.MarkupLine($"[green]Updated[/] [bold]{settings.UrlPath.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(settings.UrlPath));
+        OutputHelper.WriteResult(
+            settings,
+            new { action = "updated", url_path = settings.UrlPath },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Updated[/] [bold]{settings.UrlPath.EscapeMarkup()}[/]"
+                ),
+            () => Console.WriteLine(settings.UrlPath)
+        );
 
         return 0;
     }

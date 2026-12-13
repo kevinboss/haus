@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -17,7 +17,10 @@ public sealed class LabelGetCommand(IAuthService auth, IHassClient client)
         public required string LabelId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var entry = await client.Label.GetAsync(settings.LabelId, cancellationToken);
         if (entry is null)
@@ -26,9 +29,12 @@ public sealed class LabelGetCommand(IAuthService auth, IHassClient client)
             return 1;
         }
 
-        OutputHelper.WriteResult(settings, entry,
+        OutputHelper.WriteResult(
+            settings,
+            entry,
             () => WriteHumanOutput(entry),
-            () => WritePorcelainOutput(entry));
+            () => WritePorcelainOutput(entry)
+        );
 
         return 0;
     }
@@ -42,9 +48,12 @@ public sealed class LabelGetCommand(IAuthService auth, IHassClient client)
 
         table.AddRow("[bold]Label ID[/]", entry.LabelId.EscapeMarkup());
         table.AddRow("[bold]Name[/]", entry.Name.EscapeMarkup());
-        if (entry.Color is not null) table.AddRow("[dim]Color[/]", entry.Color.EscapeMarkup());
-        if (entry.Icon is not null) table.AddRow("[dim]Icon[/]", entry.Icon.EscapeMarkup());
-        if (entry.Description is not null) table.AddRow("[dim]Description[/]", entry.Description.EscapeMarkup());
+        if (entry.Color is not null)
+            table.AddRow("[dim]Color[/]", entry.Color.EscapeMarkup());
+        if (entry.Icon is not null)
+            table.AddRow("[dim]Icon[/]", entry.Icon.EscapeMarkup());
+        if (entry.Description is not null)
+            table.AddRow("[dim]Description[/]", entry.Description.EscapeMarkup());
 
         AnsiConsole.Write(table);
     }

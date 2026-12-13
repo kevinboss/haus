@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -17,21 +17,32 @@ public sealed class SceneDeleteCommand(IAuthService auth, IHassClient client)
         public required string SceneId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var state = await client.States.GetAsync<SceneState>(settings.SceneId, cancellationToken);
         if (state.Attributes.Id is null)
         {
-            OutputHelper.WriteError(settings,
-                $"'{settings.SceneId}' is a runtime scene (created via scene.create service) and is not deletable via this command. It disappears on HA restart.");
+            OutputHelper.WriteError(
+                settings,
+                $"'{settings.SceneId}' is a runtime scene (created via scene.create service) and is not deletable via this command. It disappears on HA restart."
+            );
             return 1;
         }
 
         await client.SceneConfig.DeleteAsync(state.Attributes.Id, cancellationToken);
 
-        OutputHelper.WriteResult(settings, new { deleted = settings.SceneId },
-            () => AnsiConsole.MarkupLine($"[green]Deleted[/] [bold]{settings.SceneId.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(settings.SceneId));
+        OutputHelper.WriteResult(
+            settings,
+            new { deleted = settings.SceneId },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Deleted[/] [bold]{settings.SceneId.EscapeMarkup()}[/]"
+                ),
+            () => Console.WriteLine(settings.SceneId)
+        );
 
         return 0;
     }

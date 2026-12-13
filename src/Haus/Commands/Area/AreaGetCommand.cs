@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -17,7 +17,10 @@ public sealed class AreaGetCommand(IAuthService auth, IHassClient client)
         public required string AreaId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var entry = await client.Area.GetAsync(settings.AreaId, cancellationToken);
         if (entry is null)
@@ -26,9 +29,12 @@ public sealed class AreaGetCommand(IAuthService auth, IHassClient client)
             return 1;
         }
 
-        OutputHelper.WriteResult(settings, entry,
+        OutputHelper.WriteResult(
+            settings,
+            entry,
             () => WriteHumanOutput(entry),
-            () => WritePorcelainOutput(entry));
+            () => WritePorcelainOutput(entry)
+        );
 
         return 0;
     }
@@ -42,11 +48,16 @@ public sealed class AreaGetCommand(IAuthService auth, IHassClient client)
 
         table.AddRow("[bold]Area ID[/]", entry.AreaId.EscapeMarkup());
         table.AddRow("[bold]Name[/]", entry.Name.EscapeMarkup());
-        if (entry.FloorId is not null) table.AddRow("[dim]Floor[/]", entry.FloorId.EscapeMarkup());
-        if (entry.Icon is not null) table.AddRow("[dim]Icon[/]", entry.Icon.EscapeMarkup());
-        if (entry.Picture is not null) table.AddRow("[dim]Picture[/]", entry.Picture.EscapeMarkup());
-        if (entry.Aliases is { Count: > 0 }) table.AddRow("[dim]Aliases[/]", string.Join(", ", entry.Aliases).EscapeMarkup());
-        if (entry.Labels is { Count: > 0 }) table.AddRow("[dim]Labels[/]", string.Join(", ", entry.Labels).EscapeMarkup());
+        if (entry.FloorId is not null)
+            table.AddRow("[dim]Floor[/]", entry.FloorId.EscapeMarkup());
+        if (entry.Icon is not null)
+            table.AddRow("[dim]Icon[/]", entry.Icon.EscapeMarkup());
+        if (entry.Picture is not null)
+            table.AddRow("[dim]Picture[/]", entry.Picture.EscapeMarkup());
+        if (entry.Aliases is { Count: > 0 })
+            table.AddRow("[dim]Aliases[/]", string.Join(", ", entry.Aliases).EscapeMarkup());
+        if (entry.Labels is { Count: > 0 })
+            table.AddRow("[dim]Labels[/]", string.Join(", ", entry.Labels).EscapeMarkup());
 
         AnsiConsole.Write(table);
     }
@@ -58,7 +69,13 @@ public sealed class AreaGetCommand(IAuthService auth, IHassClient client)
         OutputHelper.WriteKeyValue("floor_id", entry.FloorId ?? "");
         OutputHelper.WriteKeyValue("icon", entry.Icon ?? "");
         OutputHelper.WriteKeyValue("picture", entry.Picture ?? "");
-        OutputHelper.WriteKeyValue("aliases", entry.Aliases is null ? "" : string.Join(",", entry.Aliases));
-        OutputHelper.WriteKeyValue("labels", entry.Labels is null ? "" : string.Join(",", entry.Labels));
+        OutputHelper.WriteKeyValue(
+            "aliases",
+            entry.Aliases is null ? "" : string.Join(",", entry.Aliases)
+        );
+        OutputHelper.WriteKeyValue(
+            "labels",
+            entry.Labels is null ? "" : string.Join(",", entry.Labels)
+        );
     }
 }

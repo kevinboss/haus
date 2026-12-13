@@ -8,7 +8,8 @@ public sealed record DeviceRegistryUpdate(
     string? NameByUser = null,
     string? AreaId = null,
     bool? Disabled = null,
-    IReadOnlyList<string>? Labels = null);
+    IReadOnlyList<string>? Labels = null
+);
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record DeviceRegistryEntry(
@@ -26,13 +27,15 @@ public sealed record DeviceRegistryEntry(
     [property: JsonPropertyName("entry_type")] string? EntryType,
     [property: JsonPropertyName("disabled_by")] string? DisabledBy,
     [property: JsonPropertyName("configuration_url")] string? ConfigurationUrl,
-    [property: JsonPropertyName("labels")] List<string>? Labels)
+    [property: JsonPropertyName("labels")] List<string>? Labels
+)
 {
     // HA may return name_by_user/name as "" (empty) rather than null, so coalesce on emptiness.
     [JsonIgnore]
     public string DisplayName =>
-        !string.IsNullOrEmpty(NameByUser) ? NameByUser :
-        !string.IsNullOrEmpty(Name) ? Name : Id;
+        !string.IsNullOrEmpty(NameByUser) ? NameByUser
+        : !string.IsNullOrEmpty(Name) ? Name
+        : Id;
 
     [JsonIgnore]
     public string Status => DisabledBy is not null ? "disabled" : "active";

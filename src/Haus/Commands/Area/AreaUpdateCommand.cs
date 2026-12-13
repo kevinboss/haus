@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -33,20 +33,32 @@ public sealed class AreaUpdateCommand(IAuthService auth, IHassClient client)
             var hasAnyChange = Name is not null || Icon is not null || FloorId is not null;
             return hasAnyChange
                 ? ValidationResult.Success()
-                : ValidationResult.Error("No fields to update. Pass at least one option (--name, --icon, --floor).");
+                : ValidationResult.Error(
+                    "No fields to update. Pass at least one option (--name, --icon, --floor)."
+                );
         }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         await client.Area.UpdateAsync(
             settings.AreaId,
             new(Name: settings.Name, Icon: settings.Icon, FloorId: settings.FloorId),
-            cancellationToken);
+            cancellationToken
+        );
 
-        OutputHelper.WriteResult(settings, new { action = "updated", id = settings.AreaId },
-            () => AnsiConsole.MarkupLine($"[green]Updated[/] [bold]{settings.AreaId.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(settings.AreaId));
+        OutputHelper.WriteResult(
+            settings,
+            new { action = "updated", id = settings.AreaId },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Updated[/] [bold]{settings.AreaId.EscapeMarkup()}[/]"
+                ),
+            () => Console.WriteLine(settings.AreaId)
+        );
 
         return 0;
     }

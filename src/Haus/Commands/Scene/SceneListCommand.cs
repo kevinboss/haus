@@ -1,6 +1,6 @@
 using System.Globalization;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 
@@ -11,7 +11,10 @@ public sealed class SceneListCommand(IAuthService auth, IHassClient client)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var states = await client.States.ListAsync<SceneState>(cancellationToken);
         var scenes = states
@@ -19,9 +22,12 @@ public sealed class SceneListCommand(IAuthService auth, IHassClient client)
             .OrderBy(s => s.EntityId)
             .ToList();
 
-        OutputHelper.WriteResult(settings, scenes,
+        OutputHelper.WriteResult(
+            settings,
+            scenes,
             () => WriteHuman(scenes),
-            () => WritePorcelain(scenes));
+            () => WritePorcelain(scenes)
+        );
 
         return 0;
     }
@@ -50,7 +56,8 @@ public sealed class SceneListCommand(IAuthService auth, IHassClient client)
                 (a.FriendlyName ?? "").EscapeMarkup(),
                 a.Id is null ? "[yellow]runtime[/]" : "[green]config[/]",
                 (a.EntityIds?.Count ?? 0).ToString(CultureInfo.InvariantCulture),
-                FormatLastActivated(scene.State).EscapeMarkup());
+                FormatLastActivated(scene.State).EscapeMarkup()
+            );
         }
 
         AnsiConsole.Write(table);
@@ -61,18 +68,26 @@ public sealed class SceneListCommand(IAuthService auth, IHassClient client)
     {
         OutputHelper.WriteColumns(
             ["ENTITY ID", "NAME", "TYPE", "ENTITIES", "LAST ACTIVATED"],
-            scenes.Select(s => new[]
-            {
-                s.EntityId,
-                s.Attributes.FriendlyName ?? "",
-                s.Attributes.Id is null ? "runtime" : "config",
-                (s.Attributes.EntityIds?.Count ?? 0).ToString(CultureInfo.InvariantCulture),
-                s.State
-            }));
+            scenes.Select(s =>
+                new[]
+                {
+                    s.EntityId,
+                    s.Attributes.FriendlyName ?? "",
+                    s.Attributes.Id is null ? "runtime" : "config",
+                    (s.Attributes.EntityIds?.Count ?? 0).ToString(CultureInfo.InvariantCulture),
+                    s.State,
+                }
+            )
+        );
     }
 
     private static string FormatLastActivated(string state) =>
-        DateTimeOffset.TryParse(state, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dt)
+        DateTimeOffset.TryParse(
+            state,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal,
+            out var dt
+        )
             ? dt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
             : state;
 }

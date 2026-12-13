@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -30,23 +30,45 @@ public sealed class LabelAssignCommand(IAuthService auth, IHassClient client)
                 : ValidationResult.Error("Pass at least one target: --entity and/or --area.");
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var label = await client.Label.GetAsync(settings.LabelId, cancellationToken);
         if (label is null)
         {
-            OutputHelper.WriteError(settings, $"Label '{settings.LabelId}' not found. Create it first with `haus label create`.");
+            OutputHelper.WriteError(
+                settings,
+                $"Label '{settings.LabelId}' not found. Create it first with `haus label create`."
+            );
             return 1;
         }
 
         var (changed, total) = await LabelAssignment.ApplyAsync(
-            client, settings.LabelId, settings.Entities, settings.Areas, add: true, cancellationToken);
+            client,
+            settings.LabelId,
+            settings.Entities,
+            settings.Areas,
+            add: true,
+            cancellationToken
+        );
 
-        OutputHelper.WriteResult(settings,
-            new { action = "assigned", label_id = settings.LabelId, changed, total },
-            () => AnsiConsole.MarkupLine(
-                $"[green]Assigned[/] [bold]{settings.LabelId.EscapeMarkup()}[/] to {changed} of {total} target(s) [dim]({total - changed} already had it)[/]"),
-            () => Console.WriteLine(settings.LabelId));
+        OutputHelper.WriteResult(
+            settings,
+            new
+            {
+                action = "assigned",
+                label_id = settings.LabelId,
+                changed,
+                total,
+            },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Assigned[/] [bold]{settings.LabelId.EscapeMarkup()}[/] to {changed} of {total} target(s) [dim]({total - changed} already had it)[/]"
+                ),
+            () => Console.WriteLine(settings.LabelId)
+        );
 
         return 0;
     }

@@ -14,17 +14,22 @@ internal static class HelperCreator
         string? icon,
         Dictionary<string, object?> bodyFields,
         HausSettings settings,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var domain = kind.Domain();
         var fields = new Dictionary<string, object?>(bodyFields) { ["name"] = name };
-        if (icon is not null) fields["icon"] = icon;
+        if (icon is not null)
+            fields["icon"] = icon;
 
         var created = await client.Helper.CreateAsync(domain, fields, cancellationToken);
         var createdId = created.TryGetProperty("id", out var idEl) ? idEl.GetString() : null;
         if (createdId is null)
         {
-            OutputHelper.WriteError(settings, $"Created helper but no ID returned by HA. Response: {created}");
+            OutputHelper.WriteError(
+                settings,
+                $"Created helper but no ID returned by HA. Response: {created}"
+            );
             return 1;
         }
 
@@ -33,14 +38,26 @@ internal static class HelperCreator
         if (objectId is not null && entry is not null)
         {
             var desiredEntityId = $"{domain}.{objectId}";
-            await client.EntityRegistry.UpdateAsync(entry.EntityId, new(NewEntityId: desiredEntityId), cancellationToken);
+            await client.EntityRegistry.UpdateAsync(
+                entry.EntityId,
+                new(NewEntityId: desiredEntityId),
+                cancellationToken
+            );
             entityId = desiredEntityId;
         }
 
         var finalId = entityId ?? $"{domain}.{createdId}";
-        OutputHelper.WriteResult(settings, new { action = "created", kind = kind.ToString().ToLowerInvariant(), entity_id = finalId },
+        OutputHelper.WriteResult(
+            settings,
+            new
+            {
+                action = "created",
+                kind = kind.ToString().ToLowerInvariant(),
+                entity_id = finalId,
+            },
             () => AnsiConsole.MarkupLine($"[green]Created[/] [bold]{finalId.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(finalId));
+            () => Console.WriteLine(finalId)
+        );
 
         return 0;
     }
@@ -51,13 +68,17 @@ internal static class HelperCreator
         string uniqueId,
         CancellationToken cancellationToken,
         int attempts = 10,
-        int delayMs = 200)
+        int delayMs = 200
+    )
     {
         for (var attempt = 0; attempt < attempts; attempt++)
         {
             var entries = await client.EntityRegistry.ListAsync(cancellationToken);
-            var entry = entries.SingleOrDefault(e => e.Platform == platform && e.UniqueId == uniqueId);
-            if (entry is not null) return entry;
+            var entry = entries.SingleOrDefault(e =>
+                e.Platform == platform && e.UniqueId == uniqueId
+            );
+            if (entry is not null)
+                return entry;
             await Task.Delay(delayMs, cancellationToken);
         }
         return null;

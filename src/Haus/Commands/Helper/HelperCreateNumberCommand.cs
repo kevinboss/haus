@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using System.Globalization;
 using Haus.Auth;
+using Haus.HassClient;
 using Spectre.Console.Cli;
 
 namespace Haus.Commands.Helper;
@@ -53,13 +53,26 @@ public sealed class HelperCreateNumberCommand(IAuthService auth, IHassClient cli
         var body = new Dictionary<string, object?>
         {
             ["min"] = settings.Min,
-            ["max"] = settings.Max
+            ["max"] = settings.Max,
         };
-        if (settings.Step is not null) body["step"] = settings.Step.Value;
-        if (settings.Initial is not null) body["initial"] = double.Parse(settings.Initial, CultureInfo.InvariantCulture);
-        if (settings.Mode is not null) body["mode"] = settings.Mode;
-        if (settings.Unit is not null) body["unit_of_measurement"] = settings.Unit;
+        if (settings.Step is not null)
+            body["step"] = settings.Step.Value;
+        if (settings.Initial is not null)
+            body["initial"] = double.Parse(settings.Initial, CultureInfo.InvariantCulture);
+        if (settings.Mode is not null)
+            body["mode"] = settings.Mode;
+        if (settings.Unit is not null)
+            body["unit_of_measurement"] = settings.Unit;
 
-        return HelperCreator.CreateAsync(client, HelperKind.Number, settings.Name, settings.ObjectId, settings.Icon, body, settings, cancellationToken);
+        return HelperCreator.CreateAsync(
+            client,
+            HelperKind.Number,
+            settings.Name,
+            settings.ObjectId,
+            settings.Icon,
+            body,
+            settings,
+            cancellationToken
+        );
     }
 }

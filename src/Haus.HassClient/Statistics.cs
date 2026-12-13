@@ -10,4 +10,5 @@ public sealed record StatisticsRow(
     [property: JsonPropertyName("mean")] double? Mean,
     [property: JsonPropertyName("min")] double? Min,
     [property: JsonPropertyName("max")] double? Max,
-    [property: JsonPropertyName("sum")] double? Sum);
+    [property: JsonPropertyName("sum")] double? Sum
+);

@@ -1,7 +1,7 @@
 using System.Globalization;
 using Haus.Auth;
-using Haus.HassClient;
 using Haus.Commands.State;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 
@@ -12,7 +12,10 @@ public sealed class AutomationListCommand(IAuthService auth, IHassClient client)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var states = await client.States.ListAsync<EntityState>(cancellationToken);
         var automations = states
@@ -20,17 +23,24 @@ public sealed class AutomationListCommand(IAuthService auth, IHassClient client)
             .OrderBy(s => s.EntityId)
             .ToList();
 
-        OutputHelper.WriteResult(settings, automations,
+        OutputHelper.WriteResult(
+            settings,
+            automations,
             () => WriteHumanOutput(automations),
-            () => OutputHelper.WriteColumns(
-                ["ENTITY ID", "ALIAS", "STATE", "LAST CHANGED"],
-                automations.Select(s => new[]
-                {
-                    s.EntityId,
-                    GetFriendlyName(s),
-                    s.State,
-                    s.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
-                })));
+            () =>
+                OutputHelper.WriteColumns(
+                    ["ENTITY ID", "ALIAS", "STATE", "LAST CHANGED"],
+                    automations.Select(s =>
+                        new[]
+                        {
+                            s.EntityId,
+                            GetFriendlyName(s),
+                            s.State,
+                            s.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture),
+                        }
+                    )
+                )
+        );
 
         return 0;
     }
@@ -51,7 +61,8 @@ public sealed class AutomationListCommand(IAuthService auth, IHassClient client)
                 s.EntityId.EscapeMarkup(),
                 GetFriendlyName(s).EscapeMarkup(),
                 stateMarkup,
-                s.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture).EscapeMarkup());
+                s.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture).EscapeMarkup()
+            );
         }
 
         AnsiConsole.Write(table);

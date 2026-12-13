@@ -15,7 +15,8 @@ public sealed record RepairIssue(
     [property: JsonPropertyName("breaks_in_ha_version")] string? BreaksInHaVersion,
     [property: JsonPropertyName("learn_more_url")] string? LearnMoreUrl,
     [property: JsonPropertyName("translation_key")] string? TranslationKey,
-    [property: JsonPropertyName("translation_placeholders")] JsonElement? TranslationPlaceholders)
+    [property: JsonPropertyName("translation_placeholders")] JsonElement? TranslationPlaceholders
+)
 {
     [JsonPropertyName("title")]
     public string? Title { get; init; }

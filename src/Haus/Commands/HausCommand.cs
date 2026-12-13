@@ -25,21 +25,33 @@ public abstract class HausSettings : CommandSettings, IOutputSettings
 public abstract class HausCommand<TSettings>(IAuthService auth) : AsyncCommand<TSettings>
     where TSettings : HausSettings
 {
-    public override async Task<int> ExecuteAsync(CommandContext context, TSettings settings, CancellationToken cancellationToken)
+    public override async Task<int> ExecuteAsync(
+        CommandContext context,
+        TSettings settings,
+        CancellationToken cancellationToken
+    )
     {
         if (!auth.IsLoggedIn)
         {
-            OutputHelper.WriteError(settings, "Not logged in. Run `haus login` or set HASS_URL/HASS_TOKEN.");
+            OutputHelper.WriteError(
+                settings,
+                "Not logged in. Run `haus login` or set HASS_URL/HASS_TOKEN."
+            );
             return 1;
         }
 
         try
         {
-            if (settings.Json || settings.Porcelain || !AnsiConsole.Profile.Capabilities.Interactive)
+            if (
+                settings.Json
+                || settings.Porcelain
+                || !AnsiConsole.Profile.Capabilities.Interactive
+            )
                 return await RunAsync(settings, cancellationToken);
 
             var exitCode = 0;
-            await AnsiConsole.Status()
+            await AnsiConsole
+                .Status()
                 .Spinner(Spinner.Known.Dots)
                 .StartAsync("Running...", async _ =>
                 {
@@ -59,24 +71,37 @@ public abstract class HausCommand<TSettings>(IAuthService auth) : AsyncCommand<T
     protected static Dictionary<string, object>? ParseJsonData(string? json) =>
         json is not null ? JsonSerializer.Deserialize<Dictionary<string, object>>(json) : null;
 
-    protected static T ParseTyped<T>(string json) where T : class
+    protected static T ParseTyped<T>(string json)
+        where T : class
     {
         try
         {
             return JsonSerializer.Deserialize<T>(json, HassJsonOptions.Default)
-                ?? throw new InvalidOperationException($"--data deserialized to null for {typeof(T).Name}.");
+                ?? throw new InvalidOperationException(
+                    $"--data deserialized to null for {typeof(T).Name}."
+                );
         }
         catch (JsonException ex)
         {
             throw new InvalidOperationException(
-                $"--data does not match the expected {typeof(T).Name} shape: {ex.Message}", ex);
+                $"--data does not match the expected {typeof(T).Name} shape: {ex.Message}",
+                ex
+            );
         }
     }
 
     protected static ValidationResult ValidateJsonData(string? json)
     {
-        if (json is null) return ValidationResult.Success();
-        try { JsonDocument.Parse(json); return ValidationResult.Success(); }
-        catch (JsonException) { return ValidationResult.Error("--data must be valid JSON."); }
+        if (json is null)
+            return ValidationResult.Success();
+        try
+        {
+            JsonDocument.Parse(json);
+            return ValidationResult.Success();
+        }
+        catch (JsonException)
+        {
+            return ValidationResult.Error("--data must be valid JSON.");
+        }
     }
 }

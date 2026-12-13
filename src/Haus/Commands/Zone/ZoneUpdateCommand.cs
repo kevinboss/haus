@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using System.Text.Json;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -49,20 +49,30 @@ public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
         [Description("Read configuration JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public bool HasPartialField => Radius is not null || Latitude is not null || Longitude is not null
-            || Icon is not null || Passive || Active;
+        public bool HasPartialField =>
+            Radius is not null
+            || Latitude is not null
+            || Longitude is not null
+            || Icon is not null
+            || Passive
+            || Active;
 
         public override ValidationResult Validate()
         {
             var jsonResult = JsonInput.ValidateOptional(Data, FromFile);
-            if (!jsonResult.Successful) return jsonResult;
+            if (!jsonResult.Successful)
+                return jsonResult;
 
             var hasFullBody = Data is not null || FromFile is not null;
             if (hasFullBody && HasPartialField)
-                return ValidationResult.Error("--data/--from-file cannot be combined with partial flags (--radius, --lat, --lng, --icon, --passive, --active).");
+                return ValidationResult.Error(
+                    "--data/--from-file cannot be combined with partial flags (--radius, --lat, --lng, --icon, --passive, --active)."
+                );
 
             if (!hasFullBody && !HasPartialField)
-                return ValidationResult.Error("Provide at least one field to update (--radius, --lat, --lng, --icon, --passive/--active, --data, --from-file).");
+                return ValidationResult.Error(
+                    "Provide at least one field to update (--radius, --lat, --lng, --icon, --passive/--active, --data, --from-file)."
+                );
 
             if (Passive && Active)
                 return ValidationResult.Error("Cannot pass both --passive and --active.");
@@ -78,7 +88,10 @@ public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
         }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var objectId = StripPrefix(settings.ZoneId);
 
@@ -90,13 +103,23 @@ public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
         return WriteSuccess(settings);
     }
 
-    private async Task<int> UpdateHomeZoneAsync(Settings settings, CancellationToken cancellationToken)
+    private async Task<int> UpdateHomeZoneAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
-        if (settings.Icon is not null || settings.Passive || settings.Active
-            || settings.Data is not null || settings.FromFile is not null)
+        if (
+            settings.Icon is not null
+            || settings.Passive
+            || settings.Active
+            || settings.Data is not null
+            || settings.FromFile is not null
+        )
         {
-            OutputHelper.WriteError(settings,
-                "zone.home is linked to HA's installation config — only --radius, --lat, --lng are supported.");
+            OutputHelper.WriteError(
+                settings,
+                "zone.home is linked to HA's installation config — only --radius, --lat, --lng are supported."
+            );
             return 1;
         }
 
@@ -104,19 +127,29 @@ public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
             latitude: settings.Latitude,
             longitude: settings.Longitude,
             radius: settings.Radius,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken
+        );
         return WriteSuccess(settings);
     }
 
     private static int WriteSuccess(Settings settings)
     {
-        OutputHelper.WriteResult(settings, new { action = "updated", id = settings.ZoneId },
-            () => AnsiConsole.MarkupLine($"[green]Updated[/] [bold]{settings.ZoneId.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(settings.ZoneId));
+        OutputHelper.WriteResult(
+            settings,
+            new { action = "updated", id = settings.ZoneId },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Updated[/] [bold]{settings.ZoneId.EscapeMarkup()}[/]"
+                ),
+            () => Console.WriteLine(settings.ZoneId)
+        );
         return 0;
     }
 
-    private async Task<ZoneUpdate> BuildZoneUpdateAsync(Settings settings, CancellationToken cancellationToken)
+    private async Task<ZoneUpdate> BuildZoneUpdateAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var rawJson = TextInput.Resolve(settings.Data, settings.FromFile);
         if (rawJson is not null)
@@ -134,7 +167,8 @@ public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
             Longitude: settings.Longitude ?? a.Longitude,
             Radius: settings.Radius ?? a.Radius,
             Icon: settings.Icon ?? a.Icon,
-            Passive: settings.Passive || (!settings.Active && a.Passive));
+            Passive: settings.Passive || (!settings.Active && a.Passive)
+        );
     }
 
     private static string StripPrefix(string entityId) =>

@@ -1,6 +1,6 @@
 using System.Globalization;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 
@@ -11,7 +11,10 @@ public sealed class ZoneListCommand(IAuthService auth, IHassClient client)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var states = await client.States.ListAsync<ZoneState>(cancellationToken);
         var zones = states
@@ -19,9 +22,12 @@ public sealed class ZoneListCommand(IAuthService auth, IHassClient client)
             .OrderBy(s => s.EntityId)
             .ToList();
 
-        OutputHelper.WriteResult(settings, zones,
+        OutputHelper.WriteResult(
+            settings,
+            zones,
             humanOutput: () => WriteHuman(zones),
-            porcelainOutput: () => WritePorcelain(zones));
+            porcelainOutput: () => WritePorcelain(zones)
+        );
 
         return 0;
     }
@@ -52,7 +58,8 @@ public sealed class ZoneListCommand(IAuthService auth, IHassClient client)
                 FormatCoords(a.Latitude, a.Longitude),
                 FormatRadius(a.Radius),
                 (a.Persons?.Count ?? 0).ToString(CultureInfo.InvariantCulture),
-                a.Editable ? "[green]yes[/]" : "[dim]no[/]");
+                a.Editable ? "[green]yes[/]" : "[dim]no[/]"
+            );
         }
 
         AnsiConsole.Write(table);
@@ -63,16 +70,19 @@ public sealed class ZoneListCommand(IAuthService auth, IHassClient client)
     {
         OutputHelper.WriteColumns(
             ["ENTITY ID", "NAME", "LAT", "LNG", "RADIUS", "INSIDE", "EDITABLE"],
-            zones.Select(z => new[]
-            {
-                z.EntityId,
-                z.Attributes.FriendlyName ?? "",
-                z.Attributes.Latitude.ToString("F6", CultureInfo.InvariantCulture),
-                z.Attributes.Longitude.ToString("F6", CultureInfo.InvariantCulture),
-                z.Attributes.Radius.ToString("F0", CultureInfo.InvariantCulture),
-                (z.Attributes.Persons?.Count ?? 0).ToString(CultureInfo.InvariantCulture),
-                z.Attributes.Editable ? "yes" : "no"
-            }));
+            zones.Select(z =>
+                new[]
+                {
+                    z.EntityId,
+                    z.Attributes.FriendlyName ?? "",
+                    z.Attributes.Latitude.ToString("F6", CultureInfo.InvariantCulture),
+                    z.Attributes.Longitude.ToString("F6", CultureInfo.InvariantCulture),
+                    z.Attributes.Radius.ToString("F0", CultureInfo.InvariantCulture),
+                    (z.Attributes.Persons?.Count ?? 0).ToString(CultureInfo.InvariantCulture),
+                    z.Attributes.Editable ? "yes" : "no",
+                }
+            )
+        );
     }
 
     private static string FormatCoords(double lat, double lng) =>

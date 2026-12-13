@@ -1,4 +1,3 @@
-
 namespace Haus.HassClient;
 
 public interface ISystemLogClient
@@ -8,6 +7,7 @@ public interface ISystemLogClient
 
 internal sealed class SystemLogClient(IHassWebSocketClient ws) : ISystemLogClient
 {
-    public Task<IReadOnlyList<SystemLogEntry>> ListAsync(CancellationToken cancellationToken = default) =>
-        ws.ListSystemLogAsync(cancellationToken);
+    public Task<IReadOnlyList<SystemLogEntry>> ListAsync(
+        CancellationToken cancellationToken = default
+    ) => ws.ListSystemLogAsync(cancellationToken);
 }

@@ -10,15 +10,21 @@ public sealed class AppListCommand(IAuthService auth, IHassClient client)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var apps = (await client.Apps.ListAsync(cancellationToken))
             .OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        OutputHelper.WriteResult(settings, apps,
+        OutputHelper.WriteResult(
+            settings,
+            apps,
             humanOutput: () => WriteHuman(apps),
-            porcelainOutput: () => WritePorcelain(apps));
+            porcelainOutput: () => WritePorcelain(apps)
+        );
 
         return 0;
     }
@@ -44,7 +50,7 @@ public sealed class AppListCommand(IAuthService auth, IHassClient client)
             {
                 "started" => "[green]started[/]",
                 "error" => "[red]error[/]",
-                _ => $"[dim]{(a.State ?? "").EscapeMarkup()}[/]"
+                _ => $"[dim]{(a.State ?? "").EscapeMarkup()}[/]",
             };
             var version = a.UpdateAvailable
                 ? $"{a.Version?.EscapeMarkup()} [yellow]→ {a.VersionLatest?.EscapeMarkup()}[/]"
@@ -59,5 +65,8 @@ public sealed class AppListCommand(IAuthService auth, IHassClient client)
     private static void WritePorcelain(List<AppSummary> apps) =>
         OutputHelper.WriteColumns(
             ["SLUG", "NAME", "STATE", "VERSION", "LATEST"],
-            apps.Select(a => new[] { a.Slug, a.Name, a.State ?? "", a.Version ?? "", a.VersionLatest ?? "" }));
+            apps.Select(a =>
+                new[] { a.Slug, a.Name, a.State ?? "", a.Version ?? "", a.VersionLatest ?? "" }
+            )
+        );
 }

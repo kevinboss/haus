@@ -17,7 +17,9 @@ public sealed class LoginCommand(IAuthService authService) : AsyncCommand<LoginC
     public sealed class Settings : CommandSettings, IOutputSettings
     {
         [CommandArgument(0, "[url]")]
-        [Description("Home Assistant URL (default: HASS_URL env var or http://homeassistant.local:8123)")]
+        [Description(
+            "Home Assistant URL (default: HASS_URL env var or http://homeassistant.local:8123)"
+        )]
         public string? Url { get; init; }
 
         [CommandOption("--json")]
@@ -29,21 +31,28 @@ public sealed class LoginCommand(IAuthService authService) : AsyncCommand<LoginC
         public bool Porcelain { get; init; }
     }
 
-    public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    public override async Task<int> ExecuteAsync(
+        CommandContext context,
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
-        var url = settings.Url
-            ?? Environment.GetEnvironmentVariable(EnvVarUrl)
-            ?? DefaultUrl;
+        var url = settings.Url ?? Environment.GetEnvironmentVariable(EnvVarUrl) ?? DefaultUrl;
 
         if (!settings.Json)
-            AnsiConsole.MarkupLine($"[dim]Logging in to[/] [blue]{url.EscapeMarkup()}[/][dim]...[/]");
+            AnsiConsole.MarkupLine(
+                $"[dim]Logging in to[/] [blue]{url.EscapeMarkup()}[/][dim]...[/]"
+            );
 
         try
         {
             await authService.LoginAsync(url, cancellationToken);
-            OutputHelper.WriteResult(settings, new { status = "ok", url },
+            OutputHelper.WriteResult(
+                settings,
+                new { status = "ok", url },
                 () => AnsiConsole.MarkupLine("[green]Login successful![/] Token saved."),
-                () => Console.WriteLine("ok"));
+                () => Console.WriteLine("ok")
+            );
             return 0;
         }
         catch (Exception ex)

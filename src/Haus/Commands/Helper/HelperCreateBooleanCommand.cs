@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Spectre.Console.Cli;
 
 namespace Haus.Commands.Helper;
@@ -15,7 +15,9 @@ public sealed class HelperCreateBooleanCommand(IAuthService auth, IHassClient cl
         public required string Name { get; init; }
 
         [CommandOption("--object-id <ID>")]
-        [Description("Object ID — becomes the entity name (e.g. bedtime_lock → input_boolean.bedtime_lock)")]
+        [Description(
+            "Object ID — becomes the entity name (e.g. bedtime_lock → input_boolean.bedtime_lock)"
+        )]
         public string? ObjectId { get; init; }
 
         [CommandOption("--icon <ICON>")]
@@ -30,8 +32,18 @@ public sealed class HelperCreateBooleanCommand(IAuthService auth, IHassClient cl
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
     {
         var body = new Dictionary<string, object?>();
-        if (settings.Initial is not null) body["initial"] = settings.Initial.Value;
+        if (settings.Initial is not null)
+            body["initial"] = settings.Initial.Value;
 
-        return HelperCreator.CreateAsync(client, HelperKind.Boolean, settings.Name, settings.ObjectId, settings.Icon, body, settings, cancellationToken);
+        return HelperCreator.CreateAsync(
+            client,
+            HelperKind.Boolean,
+            settings.Name,
+            settings.ObjectId,
+            settings.Icon,
+            body,
+            settings,
+            cancellationToken
+        );
     }
 }

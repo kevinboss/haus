@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -18,13 +18,22 @@ public sealed class IntegrationDiagnosticsCommand(IAuthService auth, IHassClient
         public required string EntryId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
-        var diagnostics = await client.Integration.GetDiagnosticsAsync(settings.EntryId, cancellationToken);
+        var diagnostics = await client.Integration.GetDiagnosticsAsync(
+            settings.EntryId,
+            cancellationToken
+        );
 
-        OutputHelper.WriteResult(settings, diagnostics,
+        OutputHelper.WriteResult(
+            settings,
+            diagnostics,
             () => WriteHumanOutput(diagnostics),
-            () => Console.WriteLine(diagnostics.GetRawText()));
+            () => Console.WriteLine(diagnostics.GetRawText())
+        );
 
         return 0;
     }
@@ -37,8 +46,11 @@ public sealed class IntegrationDiagnosticsCommand(IAuthService auth, IHassClient
             return;
         }
 
-        var table = new Table().Border(TableBorder.Rounded)
-            .AddColumn("Key").AddColumn("Type").AddColumn(new TableColumn("Size").RightAligned());
+        var table = new Table()
+            .Border(TableBorder.Rounded)
+            .AddColumn("Key")
+            .AddColumn("Type")
+            .AddColumn(new TableColumn("Size").RightAligned());
         foreach (var prop in doc.EnumerateObject())
         {
             var (type, size) = Describe(prop.Value);
@@ -46,16 +58,19 @@ public sealed class IntegrationDiagnosticsCommand(IAuthService auth, IHassClient
         }
 
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine("[dim]Redacted diagnostics. Use --json for the full document (e.g. to attach to a bug report).[/]");
+        AnsiConsole.MarkupLine(
+            "[dim]Redacted diagnostics. Use --json for the full document (e.g. to attach to a bug report).[/]"
+        );
     }
 
-    private static (string type, string size) Describe(JsonElement e) => e.ValueKind switch
-    {
-        JsonValueKind.Object => ("object", $"{e.EnumerateObject().Count()} keys"),
-        JsonValueKind.Array => ("array", $"{e.GetArrayLength()} items"),
-        JsonValueKind.String => ("string", ""),
-        JsonValueKind.Number => ("number", ""),
-        JsonValueKind.True or JsonValueKind.False => ("bool", ""),
-        _ => ("null", "")
-    };
+    private static (string type, string size) Describe(JsonElement e) =>
+        e.ValueKind switch
+        {
+            JsonValueKind.Object => ("object", $"{e.EnumerateObject().Count()} keys"),
+            JsonValueKind.Array => ("array", $"{e.GetArrayLength()} items"),
+            JsonValueKind.String => ("string", ""),
+            JsonValueKind.Number => ("number", ""),
+            JsonValueKind.True or JsonValueKind.False => ("bool", ""),
+            _ => ("null", ""),
+        };
 }

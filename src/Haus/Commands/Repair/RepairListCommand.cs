@@ -10,7 +10,10 @@ public sealed class RepairListCommand(IAuthService auth, IHassClient client)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var issues = await client.Repairs.ListAsync(cancellationToken);
         var ordered = issues
@@ -20,20 +23,24 @@ public sealed class RepairListCommand(IAuthService auth, IHassClient client)
             .ThenBy(i => i.IssueId, StringComparer.Ordinal)
             .ToList();
 
-        OutputHelper.WriteResult(settings, ordered,
+        OutputHelper.WriteResult(
+            settings,
+            ordered,
             humanOutput: () => WriteHuman(ordered),
-            porcelainOutput: () => WritePorcelain(ordered));
+            porcelainOutput: () => WritePorcelain(ordered)
+        );
 
         return 0;
     }
 
-    private static int SeverityRank(string? severity) => severity switch
-    {
-        "critical" => 0,
-        "error" => 1,
-        "warning" => 2,
-        _ => 3
-    };
+    private static int SeverityRank(string? severity) =>
+        severity switch
+        {
+            "critical" => 0,
+            "error" => 1,
+            "warning" => 2,
+            _ => 3,
+        };
 
     private static void WriteHuman(List<RepairIssue> issues)
     {
@@ -52,7 +59,8 @@ public sealed class RepairListCommand(IAuthService auth, IHassClient client)
             .AddColumn("Severity")
             .AddColumn("Fixable")
             .AddColumn("Ignored");
-        if (breaking) table.AddColumn("Breaks In");
+        if (breaking)
+            table.AddColumn("Breaks In");
 
         foreach (var i in issues)
         {
@@ -63,7 +71,7 @@ public sealed class RepairListCommand(IAuthService auth, IHassClient client)
                 SeverityMarkup(i.Severity),
                 i.IsFixable ? "[green]yes[/]" : "[dim]no[/]",
                 i.Ignored ? "[yellow]yes[/]" : "[dim]no[/]",
-                i.BreaksInHaVersion is { } v ? $"[red]{v.EscapeMarkup()}[/]" : "[dim]—[/]"
+                i.BreaksInHaVersion is { } v ? $"[red]{v.EscapeMarkup()}[/]" : "[dim]—[/]",
             ];
             table.AddRow(breaking ? row : row[..^1]);
         }
@@ -71,27 +79,33 @@ public sealed class RepairListCommand(IAuthService auth, IHassClient client)
         AnsiConsole.Write(table);
 
         var fixable = issues.Count(i => i is { IsFixable: true, Ignored: false });
-        AnsiConsole.MarkupLine($"[dim]{issues.Count} issue{(issues.Count == 1 ? "" : "s")}, {fixable} fixable from here (`haus repair fix <domain> <issue_id>`)[/]");
+        AnsiConsole.MarkupLine(
+            $"[dim]{issues.Count} issue{(issues.Count == 1 ? "" : "s")}, {fixable} fixable from here (`haus repair fix <domain> <issue_id>`)[/]"
+        );
     }
 
-    private static string SeverityMarkup(string? severity) => severity switch
-    {
-        "critical" or "error" => $"[red]{severity}[/]",
-        "warning" => "[yellow]warning[/]",
-        _ => $"[dim]{(severity ?? "").EscapeMarkup()}[/]"
-    };
+    private static string SeverityMarkup(string? severity) =>
+        severity switch
+        {
+            "critical" or "error" => $"[red]{severity}[/]",
+            "warning" => "[yellow]warning[/]",
+            _ => $"[dim]{(severity ?? "").EscapeMarkup()}[/]",
+        };
 
     private static void WritePorcelain(List<RepairIssue> issues) =>
         OutputHelper.WriteColumns(
             ["DOMAIN", "ISSUE ID", "TITLE", "SEVERITY", "FIXABLE", "IGNORED", "BREAKS IN"],
-            issues.Select(i => new[]
-            {
-                i.Domain,
-                i.IssueId,
-                i.Title ?? i.LocalizationKey,
-                i.Severity ?? "",
-                i.IsFixable ? "yes" : "no",
-                i.Ignored ? "yes" : "no",
-                i.BreaksInHaVersion ?? ""
-            }));
+            issues.Select(i =>
+                new[]
+                {
+                    i.Domain,
+                    i.IssueId,
+                    i.Title ?? i.LocalizationKey,
+                    i.Severity ?? "",
+                    i.IsFixable ? "yes" : "no",
+                    i.Ignored ? "yes" : "no",
+                    i.BreaksInHaVersion ?? "",
+                }
+            )
+        );
 }

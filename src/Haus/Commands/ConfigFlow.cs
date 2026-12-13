@@ -11,13 +11,18 @@ namespace Haus.Commands;
 internal static class ConfigFlow
 {
     public static bool IsSuccess(OptionsFlowStep step) =>
-        step.Type == "create_entry" ||
-        (step is { Type: "abort", Reason: { } r } && r.EndsWith("_successful", StringComparison.Ordinal));
+        step.Type == "create_entry"
+        || (
+            step is { Type: "abort", Reason: { } r }
+            && r.EndsWith("_successful", StringComparison.Ordinal)
+        );
 
     public static bool IsConfirmation(OptionsFlowStep step)
     {
-        if (step.Type != "form") return false;
-        return step.DataSchema is not { ValueKind: JsonValueKind.Array } fields || fields.GetArrayLength() == 0;
+        if (step.Type != "form")
+            return false;
+        return step.DataSchema is not { ValueKind: JsonValueKind.Array } fields
+            || fields.GetArrayLength() == 0;
     }
 
     // Human-readable view of what a not-yet-submitted step needs.
@@ -30,7 +35,9 @@ internal static class ConfigFlow
                 WriteHint(submitHint);
                 break;
             case "external_step":
-                AnsiConsole.MarkupLine("[yellow]Browser-based (OAuth) step[/] — open this URL to complete, then re-run:");
+                AnsiConsole.MarkupLine(
+                    "[yellow]Browser-based (OAuth) step[/] — open this URL to complete, then re-run:"
+                );
                 AnsiConsole.WriteLine(step.Url ?? "(no URL provided)");
                 break;
             case "menu":
@@ -54,7 +61,10 @@ internal static class ConfigFlow
         {
             var options = MenuOptions(step).ToList();
             if (options.Any(o => o.Label.Length > 0))
-                OutputHelper.WriteColumns(["OPTION", "LABEL"], options.Select(o => new[] { o.Id, o.Label }));
+                OutputHelper.WriteColumns(
+                    ["OPTION", "LABEL"],
+                    options.Select(o => new[] { o.Id, o.Label })
+                );
             else
                 OutputHelper.WriteColumns(["OPTION"], options.Select(o => new[] { o.Id }));
             return;
@@ -69,7 +79,7 @@ internal static class ConfigFlow
                 .Select(o => (o.GetString() ?? "", "")),
             { ValueKind: JsonValueKind.Object } o => o.EnumerateObject()
                 .Select(p => (p.Name, p.Value.GetString() ?? "")),
-            _ => []
+            _ => [],
         };
 
     private static void WriteMenuOptions(OptionsFlowStep step)
@@ -83,12 +93,15 @@ internal static class ConfigFlow
 
         var labelled = options.Any(o => o.Label.Length > 0);
         var table = new Table().Border(TableBorder.Rounded).AddColumn("Option");
-        if (labelled) table.AddColumn("Label");
+        if (labelled)
+            table.AddColumn("Label");
 
         foreach (var (id, label) in options)
         {
-            if (labelled) table.AddRow(id.EscapeMarkup(), label.EscapeMarkup());
-            else table.AddRow(id.EscapeMarkup());
+            if (labelled)
+                table.AddRow(id.EscapeMarkup(), label.EscapeMarkup());
+            else
+                table.AddRow(id.EscapeMarkup());
         }
         AnsiConsole.Write(table);
     }
@@ -96,24 +109,34 @@ internal static class ConfigFlow
     private static void WriteHint(string hint) => Console.WriteLine(hint);
 
     // Result of submitting input to a flow. Returns the process exit code.
-    public static int WriteResult(IOutputSettings settings, OptionsFlowStep result, string entryId, string verb)
+    public static int WriteResult(
+        IOutputSettings settings,
+        OptionsFlowStep result,
+        string entryId,
+        string verb
+    )
     {
         if (IsSuccess(result))
         {
-            OutputHelper.WriteResult(settings, result,
+            OutputHelper.WriteResult(
+                settings,
+                result,
                 () => AnsiConsole.MarkupLine($"[green]{verb}[/] [bold]{entryId.EscapeMarkup()}[/]"),
-                () => Console.WriteLine(entryId));
+                () => Console.WriteLine(entryId)
+            );
             return 0;
         }
 
         return result.Type switch
         {
             "form" => Fail(settings, FormMessage(result)),
-            "external_step" => Fail(settings,
-                "This integration uses a browser-based (OAuth) step that can't be completed from the CLI. " +
-                $"Open this URL to finish, then re-run:\n{result.Url ?? "(no URL provided)"}"),
+            "external_step" => Fail(
+                settings,
+                "This integration uses a browser-based (OAuth) step that can't be completed from the CLI. "
+                    + $"Open this URL to finish, then re-run:\n{result.Url ?? "(no URL provided)"}"
+            ),
             "abort" => Fail(settings, $"Flow ended: {result.Reason ?? "unknown reason"}"),
-            _ => Fail(settings, $"Unexpected flow result type: {result.Type}")
+            _ => Fail(settings, $"Unexpected flow result type: {result.Type}"),
         };
     }
 
@@ -126,37 +149,51 @@ internal static class ConfigFlow
     {
         if (step.DataSchema is not { ValueKind: JsonValueKind.Array } fields)
         {
-            AnsiConsole.MarkupLine("[dim]This step takes no fields — submit an empty object: --data '{}'[/]");
+            AnsiConsole.MarkupLine(
+                "[dim]This step takes no fields — submit an empty object: --data '{}'[/]"
+            );
             return;
         }
 
-        var table = new Table().Border(TableBorder.Rounded)
-            .AddColumn("Field").AddColumn("Type").AddColumn("Default").AddColumn("Required");
+        var table = new Table()
+            .Border(TableBorder.Rounded)
+            .AddColumn("Field")
+            .AddColumn("Type")
+            .AddColumn("Default")
+            .AddColumn("Required");
         foreach (var f in fields.EnumerateArray())
         {
             var name = f.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
             var type = f.TryGetProperty("type", out var t) ? t.GetString() ?? "" : "";
             var def = f.TryGetProperty("default", out var d) ? d.ToString() : "";
             var required = f.TryGetProperty("required", out var r) && r.GetBoolean();
-            table.AddRow(name.EscapeMarkup(), type.EscapeMarkup(), def.EscapeMarkup(),
-                required ? "[yellow]yes[/]" : "[dim]no[/]");
+            table.AddRow(
+                name.EscapeMarkup(),
+                type.EscapeMarkup(),
+                def.EscapeMarkup(),
+                required ? "[yellow]yes[/]" : "[dim]no[/]"
+            );
         }
         AnsiConsole.Write(table);
     }
 
     private static void WritePorcelainSchema(OptionsFlowStep step)
     {
-        if (step.DataSchema is not { ValueKind: JsonValueKind.Array } fields) return;
+        if (step.DataSchema is not { ValueKind: JsonValueKind.Array } fields)
+            return;
         OutputHelper.WriteColumns(
             ["FIELD", "TYPE", "DEFAULT", "REQUIRED"],
-            fields.EnumerateArray().Select(f =>
-            {
-                var name = f.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                var type = f.TryGetProperty("type", out var t) ? t.GetString() ?? "" : "";
-                var def = f.TryGetProperty("default", out var d) ? d.ToString() : "";
-                var required = f.TryGetProperty("required", out var r) && r.GetBoolean();
-                return new[] { name, type, def, required ? "yes" : "no" };
-            }));
+            fields
+                .EnumerateArray()
+                .Select(f =>
+                {
+                    var name = f.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+                    var type = f.TryGetProperty("type", out var t) ? t.GetString() ?? "" : "";
+                    var def = f.TryGetProperty("default", out var d) ? d.ToString() : "";
+                    var required = f.TryGetProperty("required", out var r) && r.GetBoolean();
+                    return new[] { name, type, def, required ? "yes" : "no" };
+                })
+        );
     }
 
     private static int Fail(IOutputSettings settings, string message)

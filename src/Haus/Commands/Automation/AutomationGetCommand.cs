@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using System.Text.Json;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -18,33 +18,55 @@ public sealed class AutomationGetCommand(IAuthService auth, IHassClient client)
         public required string AutomationId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
-        var state = await client.States.GetAsync<AutomationState>(settings.AutomationId, cancellationToken);
+        var state = await client.States.GetAsync<AutomationState>(
+            settings.AutomationId,
+            cancellationToken
+        );
         if (state.Attributes.Id is null)
         {
-            OutputHelper.WriteError(settings, $"No config ID found for '{settings.AutomationId}'. Is it a valid automation?");
+            OutputHelper.WriteError(
+                settings,
+                $"No config ID found for '{settings.AutomationId}'. Is it a valid automation?"
+            );
             return 1;
         }
 
-        var config = await client.AutomationConfig.GetAsync<AutomationConfig>(state.Attributes.Id, cancellationToken);
+        var config = await client.AutomationConfig.GetAsync<AutomationConfig>(
+            state.Attributes.Id,
+            cancellationToken
+        );
 
-        OutputHelper.WriteResult(settings, config,
+        OutputHelper.WriteResult(
+            settings,
+            config,
             () => WriteHumanOutput(settings.AutomationId, state, config),
-            () => Console.WriteLine(JsonSerializer.Serialize(config, HassJsonOptions.Default)));
+            () => Console.WriteLine(JsonSerializer.Serialize(config, HassJsonOptions.Default))
+        );
 
         return 0;
     }
 
-    private static void WriteHumanOutput(string entityId, AutomationState state, AutomationConfig config)
+    private static void WriteHumanOutput(
+        string entityId,
+        AutomationState state,
+        AutomationConfig config
+    )
     {
         AnsiConsole.MarkupLine($"[bold]{config.Alias.EscapeMarkup()}[/]");
         if (!string.IsNullOrEmpty(config.Description))
             AnsiConsole.MarkupLine($"[dim]{config.Description.EscapeMarkup()}[/]");
         AnsiConsole.WriteLine();
 
-        var table = new Table().Border(TableBorder.None).HideHeaders()
-            .AddColumn("Key").AddColumn("Value");
+        var table = new Table()
+            .Border(TableBorder.None)
+            .HideHeaders()
+            .AddColumn("Key")
+            .AddColumn("Value");
         table.AddRow("[dim]Entity ID[/]", entityId.EscapeMarkup());
         table.AddRow("[dim]State[/]", state.State == "on" ? "[green]on[/]" : "[red]off[/]");
         table.AddRow("[dim]Mode[/]", config.Mode.ToString().ToLowerInvariant());
@@ -56,9 +78,14 @@ public sealed class AutomationGetCommand(IAuthService auth, IHassClient client)
         WriteList("Actions", config.Actions, AutomationSummarizer.SummarizeAction);
     }
 
-    private static void WriteList(string heading, JsonElement[]? items, Func<JsonElement, string> summarize)
+    private static void WriteList(
+        string heading,
+        JsonElement[]? items,
+        Func<JsonElement, string> summarize
+    )
     {
-        if (items is null || items.Length == 0) return;
+        if (items is null || items.Length == 0)
+            return;
         AnsiConsole.MarkupLine($"[bold]{heading}[/]");
         for (var i = 0; i < items.Length; i++)
             AnsiConsole.MarkupLine($"  [dim]{i + 1}.[/] {summarize(items[i]).EscapeMarkup()}");

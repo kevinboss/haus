@@ -12,10 +12,20 @@ public interface IOutputSettings
 
 public static class OutputHelper
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(HassJsonOptions.Default) { WriteIndented = true };
-    private static readonly IAnsiConsole StdErr = AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(Console.Error) });
+    private static readonly JsonSerializerOptions JsonOptions = new(HassJsonOptions.Default)
+    {
+        WriteIndented = true,
+    };
+    private static readonly IAnsiConsole StdErr = AnsiConsole.Create(
+        new AnsiConsoleSettings { Out = new AnsiConsoleOutput(Console.Error) }
+    );
 
-    public static void WriteResult<T>(IOutputSettings settings, T data, Action humanOutput, Action porcelainOutput)
+    public static void WriteResult<T>(
+        IOutputSettings settings,
+        T data,
+        Action humanOutput,
+        Action porcelainOutput
+    )
     {
         if (settings.Json)
             Console.WriteLine(JsonSerializer.Serialize(data, JsonOptions));
@@ -54,7 +64,9 @@ public static class OutputHelper
     public static void WriteWarning(IOutputSettings settings, string message)
     {
         if (settings.Json)
-            Console.Error.WriteLine(JsonSerializer.Serialize(new { warning = message }, JsonOptions));
+            Console.Error.WriteLine(
+                JsonSerializer.Serialize(new { warning = message }, JsonOptions)
+            );
         else
             StdErr.MarkupLine($"[yellow]Warning:[/] {message.EscapeMarkup()}");
     }

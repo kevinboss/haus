@@ -12,9 +12,19 @@ public static class DurationParser
         var trimmed = input.Trim();
         var unit = trimmed[^1];
         if (!char.IsLetter(unit))
-            throw new FormatException($"Duration '{input}' must end with s/m/h/d (e.g. 30m, 2h, 1d).");
+            throw new FormatException(
+                $"Duration '{input}' must end with s/m/h/d (e.g. 30m, 2h, 1d)."
+            );
 
-        if (!double.TryParse(trimmed[..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || value < 0)
+        if (
+            !double.TryParse(
+                trimmed[..^1],
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out var value
+            )
+            || value < 0
+        )
             throw new FormatException($"Duration '{input}' has an invalid number.");
 
         return char.ToLowerInvariant(unit) switch
@@ -23,7 +33,7 @@ public static class DurationParser
             'm' => TimeSpan.FromMinutes(value),
             'h' => TimeSpan.FromHours(value),
             'd' => TimeSpan.FromDays(value),
-            _ => throw new FormatException($"Unknown duration unit '{unit}'. Use s/m/h/d.")
+            _ => throw new FormatException($"Unknown duration unit '{unit}'. Use s/m/h/d."),
         };
     }
 }

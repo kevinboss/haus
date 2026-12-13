@@ -6,7 +6,8 @@ public static class TokenStore
 {
     private static readonly string Dir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "haus");
+        "haus"
+    );
 
     private static readonly string FilePath = Path.Combine(Dir, "tokens.json");
 
@@ -23,7 +24,10 @@ public static class TokenStore
         return JsonSerializer.Deserialize<TokenData>(json);
     }
 
-    public static async Task SaveAsync(TokenData tokenData, CancellationToken cancellationToken = default)
+    public static async Task SaveAsync(
+        TokenData tokenData,
+        CancellationToken cancellationToken = default
+    )
     {
         Directory.CreateDirectory(Dir);
         var json = JsonSerializer.Serialize(tokenData, JsonOptions);

@@ -16,10 +16,14 @@ public sealed class SkillInstallCommand : AsyncCommand<SkillInstallCommand.Setti
         public bool Force { get; init; }
     }
 
-    public override Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    public override Task<int> ExecuteAsync(
+        CommandContext context,
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var home = Environment.GetEnvironmentVariable("HOME")
-                   ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (string.IsNullOrEmpty(home))
         {
             OutputHelper.WriteError(settings, "Could not resolve home directory.");
@@ -31,20 +35,30 @@ public sealed class SkillInstallCommand : AsyncCommand<SkillInstallCommand.Setti
 
         if (File.Exists(targetFile) && !settings.Force)
         {
-            OutputHelper.WriteError(settings, $"{targetFile} already exists. Use --force to overwrite.");
+            OutputHelper.WriteError(
+                settings,
+                $"{targetFile} already exists. Use --force to overwrite."
+            );
             return Task.FromResult(1);
         }
 
-        using var stream = typeof(SkillInstallCommand).Assembly.GetManifestResourceStream(ResourceName)
-            ?? throw new InvalidOperationException($"Embedded resource '{ResourceName}' not found.");
+        using var stream = typeof(SkillInstallCommand).Assembly.GetManifestResourceStream(
+            ResourceName
+        ) ?? throw new InvalidOperationException($"Embedded resource '{ResourceName}' not found.");
 
         Directory.CreateDirectory(targetDir);
         using (var output = File.Create(targetFile))
             stream.CopyTo(output);
 
-        OutputHelper.WriteResult(settings, new { path = targetFile },
-            humanOutput: () => AnsiConsole.MarkupLine($"[green]Installed[/] skill to [bold]{targetFile.EscapeMarkup()}[/]"),
-            porcelainOutput: () => Console.WriteLine(targetFile));
+        OutputHelper.WriteResult(
+            settings,
+            new { path = targetFile },
+            humanOutput: () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Installed[/] skill to [bold]{targetFile.EscapeMarkup()}[/]"
+                ),
+            porcelainOutput: () => Console.WriteLine(targetFile)
+        );
 
         return Task.FromResult(0);
     }

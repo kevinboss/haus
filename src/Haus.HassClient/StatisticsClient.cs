@@ -1,4 +1,3 @@
-
 namespace Haus.HassClient;
 
 public interface IStatisticsClient
@@ -8,7 +7,8 @@ public interface IStatisticsClient
         DateTimeOffset endTime,
         IEnumerable<string> statisticIds,
         string period,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 }
 
 internal sealed class StatisticsClient(IHassWebSocketClient ws) : IStatisticsClient
@@ -18,6 +18,13 @@ internal sealed class StatisticsClient(IHassWebSocketClient ws) : IStatisticsCli
         DateTimeOffset endTime,
         IEnumerable<string> statisticIds,
         string period,
-        CancellationToken cancellationToken = default) =>
-        ws.GetStatisticsDuringPeriodAsync(startTime, endTime, statisticIds, period, cancellationToken);
+        CancellationToken cancellationToken = default
+    ) =>
+        ws.GetStatisticsDuringPeriodAsync(
+            startTime,
+            endTime,
+            statisticIds,
+            period,
+            cancellationToken
+        );
 }

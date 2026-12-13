@@ -1,5 +1,5 @@
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 
@@ -10,7 +10,10 @@ public sealed class IntegrationListCommand(IAuthService auth, IHassClient client
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var entries = await client.Integration.ListAsync(cancellationToken);
         var ordered = entries
@@ -18,9 +21,12 @@ public sealed class IntegrationListCommand(IAuthService auth, IHassClient client
             .ThenBy(e => e.Title, StringComparer.Ordinal)
             .ToList();
 
-        OutputHelper.WriteResult(settings, ordered,
+        OutputHelper.WriteResult(
+            settings,
+            ordered,
             humanOutput: () => WriteHuman(ordered),
-            porcelainOutput: () => WritePorcelain(ordered));
+            porcelainOutput: () => WritePorcelain(ordered)
+        );
 
         return 0;
     }
@@ -48,14 +54,15 @@ public sealed class IntegrationListCommand(IAuthService auth, IHassClient client
                 "loaded" => "[green]loaded[/]",
                 "not_loaded" => "[yellow]not_loaded[/]",
                 "setup_error" or "setup_retry" => $"[red]{e.State}[/]",
-                _ => (e.State ?? "").EscapeMarkup()
+                _ => (e.State ?? "").EscapeMarkup(),
             };
             table.AddRow(
                 e.EntryId.EscapeMarkup(),
                 e.Domain.EscapeMarkup(),
                 e.Title.EscapeMarkup(),
                 stateMarkup,
-                e.SupportsOptions ? "[green]yes[/]" : "[dim]no[/]");
+                e.SupportsOptions ? "[green]yes[/]" : "[dim]no[/]"
+            );
         }
 
         AnsiConsole.Write(table);
@@ -65,12 +72,15 @@ public sealed class IntegrationListCommand(IAuthService auth, IHassClient client
     private static void WritePorcelain(List<ConfigEntry> entries) =>
         OutputHelper.WriteColumns(
             ["ENTRY ID", "DOMAIN", "TITLE", "STATE", "OPTIONS"],
-            entries.Select(e => new[]
-            {
-                e.EntryId,
-                e.Domain,
-                e.Title,
-                e.State ?? "",
-                e.SupportsOptions ? "yes" : "no"
-            }));
+            entries.Select(e =>
+                new[]
+                {
+                    e.EntryId,
+                    e.Domain,
+                    e.Title,
+                    e.State ?? "",
+                    e.SupportsOptions ? "yes" : "no",
+                }
+            )
+        );
 }

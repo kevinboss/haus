@@ -1,8 +1,8 @@
-using System.Globalization;
 using System.ComponentModel;
+using System.Globalization;
 using System.Text.Json;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -19,20 +19,29 @@ public sealed class BackupGetCommand(IAuthService auth, IHassClient client)
         public required string BackupId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var doc = await client.Backup.GetAsync(settings.BackupId, cancellationToken);
 
-        OutputHelper.WriteResult(settings, doc,
+        OutputHelper.WriteResult(
+            settings,
+            doc,
             () => WriteHumanOutput(doc),
-            () => WritePorcelainOutput(doc));
+            () => WritePorcelainOutput(doc)
+        );
 
         return 0;
     }
 
     private static void WriteHumanOutput(JsonElement doc)
     {
-        var table = new Table().Border(TableBorder.Rounded).AddColumn("Property").AddColumn("Value");
+        var table = new Table()
+            .Border(TableBorder.Rounded)
+            .AddColumn("Property")
+            .AddColumn("Value");
         void Row(string label, string key)
         {
             if (doc.TryGetProperty(key, out var v) && v.ValueKind is not JsonValueKind.Null)
@@ -46,11 +55,20 @@ public sealed class BackupGetCommand(IAuthService auth, IHassClient client)
         Row("HA Included", "homeassistant_included");
         Row("Database Included", "database_included");
         if (doc.TryGetProperty("addons", out var a) && a.ValueKind == JsonValueKind.Array)
-            table.AddRow("[dim]Add-ons[/]", a.GetArrayLength().ToString(CultureInfo.CurrentCulture));
+            table.AddRow(
+                "[dim]Add-ons[/]",
+                a.GetArrayLength().ToString(CultureInfo.CurrentCulture)
+            );
         if (doc.TryGetProperty("folders", out var f) && f.ValueKind == JsonValueKind.Array)
-            table.AddRow("[dim]Folders[/]", string.Join(", ", f.EnumerateArray().Select(x => x.GetString())).EscapeMarkup());
+            table.AddRow(
+                "[dim]Folders[/]",
+                string.Join(", ", f.EnumerateArray().Select(x => x.GetString())).EscapeMarkup()
+            );
         if (doc.TryGetProperty("agents", out var ag) && ag.ValueKind == JsonValueKind.Object)
-            table.AddRow("[dim]Agents[/]", string.Join(", ", ag.EnumerateObject().Select(p => p.Name)).EscapeMarkup());
+            table.AddRow(
+                "[dim]Agents[/]",
+                string.Join(", ", ag.EnumerateObject().Select(p => p.Name)).EscapeMarkup()
+            );
 
         AnsiConsole.Write(table);
         AnsiConsole.MarkupLine("[dim]Use --json for the full manifest.[/]");
@@ -64,7 +82,17 @@ public sealed class BackupGetCommand(IAuthService auth, IHassClient client)
                 OutputHelper.WriteKeyValue(key, v.ToString());
         }
 
-        foreach (var key in new[] { "backup_id", "name", "date", "homeassistant_version", "homeassistant_included", "database_included" })
+        foreach (
+            var key in new[]
+            {
+                "backup_id",
+                "name",
+                "date",
+                "homeassistant_version",
+                "homeassistant_included",
+                "database_included",
+            }
+        )
             Kv(key);
     }
 }

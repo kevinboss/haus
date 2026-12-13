@@ -4,17 +4,15 @@ using JetBrains.Annotations;
 namespace Haus.HassClient;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed record NewArea(
-    string Name,
-    string? Icon = null,
-    string? FloorId = null);
+public sealed record NewArea(string Name, string? Icon = null, string? FloorId = null);
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record AreaRegistryUpdate(
     string? Name = null,
     string? Icon = null,
     string? FloorId = null,
-    IReadOnlyList<string>? Labels = null);
+    IReadOnlyList<string>? Labels = null
+);
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record AreaRegistryEntry(
@@ -24,4 +22,5 @@ public sealed record AreaRegistryEntry(
     [property: JsonPropertyName("icon")] string? Icon,
     [property: JsonPropertyName("picture")] string? Picture,
     [property: JsonPropertyName("aliases")] List<string>? Aliases,
-    [property: JsonPropertyName("labels")] List<string>? Labels);
+    [property: JsonPropertyName("labels")] List<string>? Labels
+);

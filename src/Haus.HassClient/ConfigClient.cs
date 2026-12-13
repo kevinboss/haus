@@ -1,4 +1,3 @@
-
 namespace Haus.HassClient;
 
 public interface IConfigClient

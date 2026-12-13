@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using System.Text.RegularExpressions;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -31,27 +31,45 @@ public sealed partial class EntityRenameIdCommand(IAuthService auth, IHassClient
         {
             if (!EntityIdRegex.IsMatch(NewEntityId))
                 return ValidationResult.Error(
-                    $"'{NewEntityId}' is not a valid entity ID. Expected <domain>.<object_id> with lowercase letters, digits, and underscores only.");
+                    $"'{NewEntityId}' is not a valid entity ID. Expected <domain>.<object_id> with lowercase letters, digits, and underscores only."
+                );
 
             var oldDomain = OldEntityId.Split('.', 2)[0];
             var newDomain = NewEntityId.Split('.', 2)[0];
             if (oldDomain != newDomain)
                 return ValidationResult.Error(
-                    $"Domain prefix must match: cannot rename {oldDomain}.* to {newDomain}.*.");
+                    $"Domain prefix must match: cannot rename {oldDomain}.* to {newDomain}.*."
+                );
 
             return ValidationResult.Success();
         }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
-        await client.EntityRegistry.UpdateAsync(settings.OldEntityId, new(NewEntityId: settings.NewEntityId), cancellationToken);
+        await client.EntityRegistry.UpdateAsync(
+            settings.OldEntityId,
+            new(NewEntityId: settings.NewEntityId),
+            cancellationToken
+        );
 
-        OutputHelper.WriteResult(settings,
-            new { action = "renamed", from = settings.OldEntityId, to = settings.NewEntityId },
-            () => AnsiConsole.MarkupLine(
-                $"[green]Renamed[/] [bold]{settings.OldEntityId.EscapeMarkup()}[/] → [bold]{settings.NewEntityId.EscapeMarkup()}[/]"),
-            () => Console.WriteLine($"{settings.OldEntityId}\t{settings.NewEntityId}"));
+        OutputHelper.WriteResult(
+            settings,
+            new
+            {
+                action = "renamed",
+                from = settings.OldEntityId,
+                to = settings.NewEntityId,
+            },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Renamed[/] [bold]{settings.OldEntityId.EscapeMarkup()}[/] → [bold]{settings.NewEntityId.EscapeMarkup()}[/]"
+                ),
+            () => Console.WriteLine($"{settings.OldEntityId}\t{settings.NewEntityId}")
+        );
         OutputHelper.WriteWarning(settings, StaleReferencesWarning(settings.OldEntityId));
 
         return 0;

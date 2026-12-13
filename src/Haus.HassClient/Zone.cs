@@ -6,4 +6,5 @@ public sealed record ZoneUpdate(
     double? Longitude = null,
     double? Radius = null,
     bool? Passive = null,
-    string? Icon = null);
+    string? Icon = null
+);

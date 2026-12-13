@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using System.Text.Json;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -18,16 +18,33 @@ public sealed class AutomationEnableCommand(IAuthService auth, IHassClient clien
         public required string AutomationId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
-        await client.Services.CallAsync("automation", "turn_on", new { entity_id = settings.AutomationId }, cancellationToken);
+        await client.Services.CallAsync(
+            "automation",
+            "turn_on",
+            new { entity_id = settings.AutomationId },
+            cancellationToken
+        );
 
-        var state = await client.States.GetAsync<JsonElement>(settings.AutomationId, cancellationToken);
+        var state = await client.States.GetAsync<JsonElement>(
+            settings.AutomationId,
+            cancellationToken
+        );
         var newState = state.GetProperty("state").GetString() ?? "unknown";
 
-        OutputHelper.WriteResult(settings, new { entity_id = settings.AutomationId, state = newState },
-            () => AnsiConsole.MarkupLine($"[green]Enabled[/] [bold]{settings.AutomationId.EscapeMarkup()}[/] → [bold]{newState}[/]"),
-            () => Console.WriteLine($"{settings.AutomationId}\t{newState}"));
+        OutputHelper.WriteResult(
+            settings,
+            new { entity_id = settings.AutomationId, state = newState },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Enabled[/] [bold]{settings.AutomationId.EscapeMarkup()}[/] → [bold]{newState}[/]"
+                ),
+            () => Console.WriteLine($"{settings.AutomationId}\t{newState}")
+        );
 
         return 0;
     }

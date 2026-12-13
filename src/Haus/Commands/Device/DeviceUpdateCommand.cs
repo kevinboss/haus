@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -40,22 +40,37 @@ public sealed class DeviceUpdateCommand(IAuthService auth, IHassClient client)
             var hasAnyChange = Name is not null || AreaId is not null || Disable || Enable;
             return hasAnyChange
                 ? ValidationResult.Success()
-                : ValidationResult.Error("No fields to update. Pass at least one option (--name, --area, --disable, --enable).");
+                : ValidationResult.Error(
+                    "No fields to update. Pass at least one option (--name, --area, --disable, --enable)."
+                );
         }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
-        bool? disabled = settings.Disable ? true : settings.Enable ? false : null;
+        bool? disabled =
+            settings.Disable ? true
+            : settings.Enable ? false
+            : null;
 
         await client.Device.UpdateAsync(
             settings.DeviceId,
             new(NameByUser: settings.Name, AreaId: settings.AreaId, Disabled: disabled),
-            cancellationToken);
+            cancellationToken
+        );
 
-        OutputHelper.WriteResult(settings, new { action = "updated", id = settings.DeviceId },
-            () => AnsiConsole.MarkupLine($"[green]Updated[/] [bold]{settings.DeviceId.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(settings.DeviceId));
+        OutputHelper.WriteResult(
+            settings,
+            new { action = "updated", id = settings.DeviceId },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Updated[/] [bold]{settings.DeviceId.EscapeMarkup()}[/]"
+                ),
+            () => Console.WriteLine(settings.DeviceId)
+        );
 
         return 0;
     }

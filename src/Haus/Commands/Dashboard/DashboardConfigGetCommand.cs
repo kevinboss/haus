@@ -1,8 +1,8 @@
-using System.Globalization;
 using System.ComponentModel;
-using Haus.HassClient;
+using System.Globalization;
 using System.Text.Json;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -19,23 +19,32 @@ public sealed class DashboardConfigGetCommand(IAuthService auth, IHassClient cli
         public required string UrlPath { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
-        var configUrlPath = string.Equals(settings.UrlPath, "lovelace", StringComparison.Ordinal) ? null : settings.UrlPath;
+        var configUrlPath = string.Equals(settings.UrlPath, "lovelace", StringComparison.Ordinal)
+            ? null
+            : settings.UrlPath;
         var config = await client.Lovelace.GetConfigAsync(configUrlPath, cancellationToken);
 
-        OutputHelper.WriteResult(settings, config,
+        OutputHelper.WriteResult(
+            settings,
+            config,
             () => WriteHumanOutput(config, settings.UrlPath),
-            () => WritePorcelainOutput(config));
+            () => WritePorcelainOutput(config)
+        );
 
         return 0;
     }
 
     private static void WriteHumanOutput(JsonElement config, string urlPath)
     {
-        var views = config.TryGetProperty("views", out var v) && v.ValueKind == JsonValueKind.Array
-            ? v.EnumerateArray().ToList()
-            : [];
+        var views =
+            config.TryGetProperty("views", out var v) && v.ValueKind == JsonValueKind.Array
+                ? v.EnumerateArray().ToList()
+                : [];
 
         AnsiConsole.MarkupLine($"[bold]{urlPath.EscapeMarkup()}[/]");
         if (config.TryGetProperty("title", out var t) && t.ValueKind == JsonValueKind.String)
@@ -63,15 +72,18 @@ public sealed class DashboardConfigGetCommand(IAuthService auth, IHassClient cli
             var title = view.TryGetProperty("title", out var vt) ? vt.GetString() ?? "" : "";
             var path = view.TryGetProperty("path", out var vp) ? vp.GetString() ?? "" : "";
             var icon = view.TryGetProperty("icon", out var vi) ? vi.GetString() ?? "" : "";
-            var cards = view.TryGetProperty("cards", out var vc) && vc.ValueKind == JsonValueKind.Array
-                ? vc.GetArrayLength() : 0;
+            var cards =
+                view.TryGetProperty("cards", out var vc) && vc.ValueKind == JsonValueKind.Array
+                    ? vc.GetArrayLength()
+                    : 0;
 
             table.AddRow(
                 (i++).ToString(CultureInfo.CurrentCulture),
                 title.EscapeMarkup(),
                 path.EscapeMarkup(),
                 icon.EscapeMarkup(),
-                cards.ToString(CultureInfo.CurrentCulture));
+                cards.ToString(CultureInfo.CurrentCulture)
+            );
         }
 
         AnsiConsole.Write(table);
@@ -80,20 +92,29 @@ public sealed class DashboardConfigGetCommand(IAuthService auth, IHassClient cli
 
     private static void WritePorcelainOutput(JsonElement config)
     {
-        var views = config.TryGetProperty("views", out var v) && v.ValueKind == JsonValueKind.Array
-            ? v.EnumerateArray().ToList()
-            : [];
+        var views =
+            config.TryGetProperty("views", out var v) && v.ValueKind == JsonValueKind.Array
+                ? v.EnumerateArray().ToList()
+                : [];
 
         var i = 0;
         OutputHelper.WriteColumns(
             ["INDEX", "TITLE", "PATH", "ICON", "CARDS"],
-            views.Select(view => new[]
-            {
-                (i++).ToString(CultureInfo.InvariantCulture),
-                view.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "",
-                view.TryGetProperty("path", out var p) ? p.GetString() ?? "" : "",
-                view.TryGetProperty("icon", out var ic) ? ic.GetString() ?? "" : "",
-                (view.TryGetProperty("cards", out var c) && c.ValueKind == JsonValueKind.Array ? c.GetArrayLength() : 0).ToString(CultureInfo.InvariantCulture)
-            }));
+            views.Select(view =>
+                new[]
+                {
+                    (i++).ToString(CultureInfo.InvariantCulture),
+                    view.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "",
+                    view.TryGetProperty("path", out var p) ? p.GetString() ?? "" : "",
+                    view.TryGetProperty("icon", out var ic) ? ic.GetString() ?? "" : "",
+                    (
+                        view.TryGetProperty("cards", out var c)
+                        && c.ValueKind == JsonValueKind.Array
+                            ? c.GetArrayLength()
+                            : 0
+                    ).ToString(CultureInfo.InvariantCulture),
+                }
+            )
+        );
     }
 }

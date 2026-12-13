@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using System.Text.Json;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -25,11 +25,13 @@ public sealed class DashboardConfigSaveCommand(IAuthService auth, IHassClient cl
         [Description("Read config JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public override ValidationResult Validate() =>
-            JsonInput.ValidateRequired(Data, FromFile);
+        public override ValidationResult Validate() => JsonInput.ValidateRequired(Data, FromFile);
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var json = TextInput.Resolve(settings.Data, settings.FromFile)!;
         JsonElement config;
@@ -45,7 +47,10 @@ public sealed class DashboardConfigSaveCommand(IAuthService auth, IHassClient cl
         }
         if (config.ValueKind != JsonValueKind.Object || !config.TryGetProperty("views", out _))
         {
-            OutputHelper.WriteError(settings, "Config must be a JSON object containing a 'views' array.");
+            OutputHelper.WriteError(
+                settings,
+                "Config must be a JSON object containing a 'views' array."
+            );
             return 1;
         }
 
@@ -58,16 +63,27 @@ public sealed class DashboardConfigSaveCommand(IAuthService auth, IHassClient cl
         }
         if (!string.Equals(entry.Mode, "storage", StringComparison.Ordinal))
         {
-            OutputHelper.WriteError(settings, $"Dashboard '{settings.UrlPath}' is in '{entry.Mode}' mode; only storage-mode dashboards are editable.");
+            OutputHelper.WriteError(
+                settings,
+                $"Dashboard '{settings.UrlPath}' is in '{entry.Mode}' mode; only storage-mode dashboards are editable."
+            );
             return 1;
         }
 
-        var configUrlPath = string.Equals(settings.UrlPath, "lovelace", StringComparison.Ordinal) ? null : settings.UrlPath;
+        var configUrlPath = string.Equals(settings.UrlPath, "lovelace", StringComparison.Ordinal)
+            ? null
+            : settings.UrlPath;
         await client.Lovelace.SaveConfigAsync(configUrlPath, config, cancellationToken);
 
-        OutputHelper.WriteResult(settings, new { action = "saved", url_path = settings.UrlPath },
-            () => AnsiConsole.MarkupLine($"[green]Saved[/] config for [bold]{settings.UrlPath.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(settings.UrlPath));
+        OutputHelper.WriteResult(
+            settings,
+            new { action = "saved", url_path = settings.UrlPath },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Saved[/] config for [bold]{settings.UrlPath.EscapeMarkup()}[/]"
+                ),
+            () => Console.WriteLine(settings.UrlPath)
+        );
 
         return 0;
     }

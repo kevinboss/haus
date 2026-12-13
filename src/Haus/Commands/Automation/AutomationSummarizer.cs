@@ -6,26 +6,34 @@ internal static class AutomationSummarizer
 {
     public static string SummarizeTrigger(JsonElement trigger)
     {
-        var type = trigger.TryGetProperty("trigger", out var t) ? t.GetString() ?? "unknown" : "unknown";
+        var type = trigger.TryGetProperty("trigger", out var t)
+            ? t.GetString() ?? "unknown"
+            : "unknown";
 
         return type switch
         {
             "time" => FormatTimeTrigger(trigger),
             "state" => FormatStateTrigger(trigger),
             "numeric_state" => FormatEntityTarget(trigger, "entity_id", "numeric state"),
-            "event" => trigger.TryGetProperty("event_type", out var e) ? $"event: {e.GetString()}" : "event",
+            "event" => trigger.TryGetProperty("event_type", out var e)
+                ? $"event: {e.GetString()}"
+                : "event",
             "sun" => trigger.TryGetProperty("event", out var s) ? $"sun {s.GetString()}" : "sun",
             "zone" => "zone",
             "device" => "device trigger",
             "template" => "template",
-            "webhook" => trigger.TryGetProperty("webhook_id", out var w) ? $"webhook: {w.GetString()}" : "webhook",
-            _ => type
+            "webhook" => trigger.TryGetProperty("webhook_id", out var w)
+                ? $"webhook: {w.GetString()}"
+                : "webhook",
+            _ => type,
         };
     }
 
     public static string SummarizeCondition(JsonElement condition)
     {
-        var type = condition.TryGetProperty("condition", out var c) ? c.GetString() ?? "unknown" : "unknown";
+        var type = condition.TryGetProperty("condition", out var c)
+            ? c.GetString() ?? "unknown"
+            : "unknown";
 
         return type switch
         {
@@ -37,7 +45,7 @@ internal static class AutomationSummarizer
             "template" => "template",
             "time" => "time",
             "zone" => "zone",
-            _ => type
+            _ => type,
         };
     }
 
@@ -45,8 +53,9 @@ internal static class AutomationSummarizer
     {
         var actionName = action.TryGetProperty("action", out var a) ? a.GetString() ?? "" : "";
         var target = "";
-        if (action.TryGetProperty("target", out var t) &&
-            t.TryGetProperty("entity_id", out var eid))
+        if (
+            action.TryGetProperty("target", out var t) && t.TryGetProperty("entity_id", out var eid)
+        )
             target = eid.GetString() ?? "";
 
         if (!string.IsNullOrEmpty(actionName) && !string.IsNullOrEmpty(target))
@@ -96,15 +105,22 @@ internal static class AutomationSummarizer
     {
         var conditionSummary = ifBlock.ValueKind switch
         {
-            JsonValueKind.Array => string.Join(", ", ifBlock.EnumerateArray().Select(SummarizeCondition)),
+            JsonValueKind.Array => string.Join(
+                ", ",
+                ifBlock.EnumerateArray().Select(SummarizeCondition)
+            ),
             JsonValueKind.Object => SummarizeCondition(ifBlock),
-            _ => ""
+            _ => "",
         };
 
-        var thenCount = action.TryGetProperty("then", out var then) && then.ValueKind == JsonValueKind.Array
-            ? then.GetArrayLength() : 0;
-        var elseCount = action.TryGetProperty("else", out var elseEl) && elseEl.ValueKind == JsonValueKind.Array
-            ? elseEl.GetArrayLength() : 0;
+        var thenCount =
+            action.TryGetProperty("then", out var then) && then.ValueKind == JsonValueKind.Array
+                ? then.GetArrayLength()
+                : 0;
+        var elseCount =
+            action.TryGetProperty("else", out var elseEl) && elseEl.ValueKind == JsonValueKind.Array
+                ? elseEl.GetArrayLength()
+                : 0;
 
         var result = $"if ({conditionSummary}) → {thenCount} {Pluralize("then-step", thenCount)}";
         if (elseCount > 0)
@@ -138,9 +154,11 @@ internal static class AutomationSummarizer
     private static string FormatStateCondition(JsonElement condition)
     {
         var entity = condition.TryGetProperty("entity_id", out var e)
-            ? (e.ValueKind == JsonValueKind.Array
-                ? string.Join(", ", e.EnumerateArray().Select(x => x.GetString()))
-                : e.GetString() ?? "")
+            ? (
+                e.ValueKind == JsonValueKind.Array
+                    ? string.Join(", ", e.EnumerateArray().Select(x => x.GetString()))
+                    : e.GetString() ?? ""
+            )
             : "";
         return $"state: {entity}";
     }
@@ -156,7 +174,10 @@ internal static class AutomationSummarizer
     private static string FormatTimeTrigger(JsonElement trigger)
     {
         var at = trigger.TryGetProperty("at", out var a) ? a.GetString() ?? "" : "";
-        if (trigger.TryGetProperty("weekday", out var days) && days.ValueKind == JsonValueKind.Array)
+        if (
+            trigger.TryGetProperty("weekday", out var days)
+            && days.ValueKind == JsonValueKind.Array
+        )
         {
             var dayList = string.Join(", ", days.EnumerateArray().Select(d => d.GetString()));
             return $"time at {at} ({dayList})";
@@ -181,9 +202,10 @@ internal static class AutomationSummarizer
         if (!element.TryGetProperty(entityProp, out var e))
             return label;
 
-        var entities = e.ValueKind == JsonValueKind.Array
-            ? string.Join(", ", e.EnumerateArray().Select(x => x.GetString()))
-            : e.GetString() ?? "";
+        var entities =
+            e.ValueKind == JsonValueKind.Array
+                ? string.Join(", ", e.EnumerateArray().Select(x => x.GetString()))
+                : e.GetString() ?? "";
         return $"{label}: {entities}";
     }
 

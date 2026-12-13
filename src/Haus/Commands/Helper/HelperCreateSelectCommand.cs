@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Spectre.Console.Cli;
 
 namespace Haus.Commands.Helper;
@@ -33,13 +33,23 @@ public sealed class HelperCreateSelectCommand(IAuthService auth, IHassClient cli
 
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
     {
-        var options = settings.Options.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        var body = new Dictionary<string, object?>
-        {
-            ["options"] = options
-        };
-        if (settings.Initial is not null) body["initial"] = settings.Initial;
+        var options = settings.Options.Split(
+            ',',
+            StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries
+        );
+        var body = new Dictionary<string, object?> { ["options"] = options };
+        if (settings.Initial is not null)
+            body["initial"] = settings.Initial;
 
-        return HelperCreator.CreateAsync(client, HelperKind.Select, settings.Name, settings.ObjectId, settings.Icon, body, settings, cancellationToken);
+        return HelperCreator.CreateAsync(
+            client,
+            HelperKind.Select,
+            settings.Name,
+            settings.ObjectId,
+            settings.Icon,
+            body,
+            settings,
+            cancellationToken
+        );
     }
 }

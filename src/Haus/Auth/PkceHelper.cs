@@ -11,12 +11,8 @@ public static class PkceHelper
     public static string ComputeCodeChallenge(string codeVerifier) =>
         Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(codeVerifier)));
 
-    public static string GenerateState() =>
-        Base64UrlEncode(RandomNumberGenerator.GetBytes(16));
+    public static string GenerateState() => Base64UrlEncode(RandomNumberGenerator.GetBytes(16));
 
     private static string Base64UrlEncode(byte[] bytes) =>
-        Convert.ToBase64String(bytes)
-            .TrimEnd('=')
-            .Replace('+', '-')
-            .Replace('/', '_');
+        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }

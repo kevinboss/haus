@@ -7,8 +7,13 @@ namespace Haus.Commands.Label;
 internal static class LabelAssignment
 {
     public static async Task<(int changed, int total)> ApplyAsync(
-        IHassClient client, string labelId, IReadOnlyList<string> entities, IReadOnlyList<string> areas,
-        bool add, CancellationToken cancellationToken)
+        IHassClient client,
+        string labelId,
+        IReadOnlyList<string> entities,
+        IReadOnlyList<string> areas,
+        bool add,
+        CancellationToken cancellationToken
+    )
     {
         var changed = 0;
         var total = 0;
@@ -21,7 +26,11 @@ internal static class LabelAssignment
             var labels = new HashSet<string>(entry.Labels ?? []);
             if (add ? labels.Add(labelId) : labels.Remove(labelId))
             {
-                await client.EntityRegistry.UpdateAsync(entityId, new(Labels: labels.ToList()), cancellationToken);
+                await client.EntityRegistry.UpdateAsync(
+                    entityId,
+                    new(Labels: labels.ToList()),
+                    cancellationToken
+                );
                 changed++;
             }
         }
@@ -34,7 +43,11 @@ internal static class LabelAssignment
             var labels = new HashSet<string>(entry.Labels ?? []);
             if (add ? labels.Add(labelId) : labels.Remove(labelId))
             {
-                await client.Area.UpdateAsync(areaId, new(Labels: labels.ToList()), cancellationToken);
+                await client.Area.UpdateAsync(
+                    areaId,
+                    new(Labels: labels.ToList()),
+                    cancellationToken
+                );
                 changed++;
             }
         }

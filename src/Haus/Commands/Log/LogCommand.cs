@@ -1,14 +1,15 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using System.Globalization;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
 namespace Haus.Commands.Log;
 
-public sealed class LogCommand(IAuthService auth, IHassClient client) : HausCommand<LogCommand.Settings>(auth)
+public sealed class LogCommand(IAuthService auth, IHassClient client)
+    : HausCommand<LogCommand.Settings>(auth)
 {
     public sealed class Settings : HausSettings
     {
@@ -25,20 +26,28 @@ public sealed class LogCommand(IAuthService auth, IHassClient client) : HausComm
         public bool WithTrace { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var entries = (await client.SystemLog.ListAsync(cancellationToken)).ToList();
         entries.Sort((a, b) => b.Timestamp.CompareTo(a.Timestamp));
 
         if (settings.Level is { } level)
-            entries = entries.Where(e => string.Equals(e.Level, level, StringComparison.OrdinalIgnoreCase)).ToList();
+            entries = entries
+                .Where(e => string.Equals(e.Level, level, StringComparison.OrdinalIgnoreCase))
+                .ToList();
 
         if (settings.Limit is { } n and > 0)
             entries = entries.Take(n).ToList();
 
-        OutputHelper.WriteResult(settings, entries,
+        OutputHelper.WriteResult(
+            settings,
+            entries,
             humanOutput: () => WriteHumanOutput(entries, settings.WithTrace),
-            porcelainOutput: () => WritePorcelainOutput(entries));
+            porcelainOutput: () => WritePorcelainOutput(entries)
+        );
 
         return 0;
     }
@@ -61,7 +70,8 @@ public sealed class LogCommand(IAuthService auth, IHassClient client) : HausComm
         foreach (var entry in entries)
         {
             var msg = entry.Message.EscapeMarkup();
-            if (entry.Count > 1) msg = $"{msg} [dim](×{entry.Count})[/]";
+            if (entry.Count > 1)
+                msg = $"{msg} [dim](×{entry.Count})[/]";
             if (withTrace && !string.IsNullOrWhiteSpace(entry.Exception))
                 msg += $"\n[dim]{entry.Exception.EscapeMarkup()}[/]";
 
@@ -69,7 +79,8 @@ public sealed class LogCommand(IAuthService auth, IHassClient client) : HausComm
                 FormatTimeLocal(entry.Timestamp).EscapeMarkup(),
                 LevelMarkup(entry.Level),
                 entry.Name.EscapeMarkup(),
-                msg);
+                msg
+            );
         }
 
         AnsiConsole.Write(table);
@@ -80,31 +91,36 @@ public sealed class LogCommand(IAuthService auth, IHassClient client) : HausComm
     {
         OutputHelper.WriteColumns(
             ["WHEN", "LEVEL", "LOGGER", "COUNT", "MESSAGE"],
-            entries.Select(e => new[]
-            {
-                FormatTimeIso(e.Timestamp),
-                e.Level,
-                e.Name,
-                e.Count.ToString(CultureInfo.InvariantCulture),
-                e.Message.ReplaceLineEndings(" ")
-            }));
+            entries.Select(e =>
+                new[]
+                {
+                    FormatTimeIso(e.Timestamp),
+                    e.Level,
+                    e.Name,
+                    e.Count.ToString(CultureInfo.InvariantCulture),
+                    e.Message.ReplaceLineEndings(" "),
+                }
+            )
+        );
     }
 
-    private static string LevelMarkup(string level) => level.ToUpperInvariant() switch
-    {
-        "ERROR" or "CRITICAL" or "FATAL" => $"[red]{level.EscapeMarkup()}[/]",
-        "WARNING" or "WARN" => $"[yellow]{level.EscapeMarkup()}[/]",
-        "INFO" => $"[cyan]{level.EscapeMarkup()}[/]",
-        _ => level.EscapeMarkup()
-    };
+    private static string LevelMarkup(string level) =>
+        level.ToUpperInvariant() switch
+        {
+            "ERROR" or "CRITICAL" or "FATAL" => $"[red]{level.EscapeMarkup()}[/]",
+            "WARNING" or "WARN" => $"[yellow]{level.EscapeMarkup()}[/]",
+            "INFO" => $"[cyan]{level.EscapeMarkup()}[/]",
+            _ => level.EscapeMarkup(),
+        };
 
     private static string FormatTimeLocal(double unix) =>
-        DateTimeOffset.FromUnixTimeMilliseconds((long)(unix * 1000))
+        DateTimeOffset
+            .FromUnixTimeMilliseconds((long)(unix * 1000))
             .ToLocalTime()
             .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 
     private static string FormatTimeIso(double unix) =>
-        DateTimeOffset.FromUnixTimeMilliseconds((long)(unix * 1000))
+        DateTimeOffset
+            .FromUnixTimeMilliseconds((long)(unix * 1000))
             .ToString("o", CultureInfo.InvariantCulture);
 }
-

@@ -10,12 +10,17 @@ public sealed class LabelListCommand(IAuthService auth, IHassClient client)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var entries = await client.Label.ListAsync(cancellationToken);
         var sorted = entries.OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
-        OutputHelper.WriteResult(settings, sorted,
+        OutputHelper.WriteResult(
+            settings,
+            sorted,
             () =>
             {
                 var table = new Table()
@@ -33,18 +38,28 @@ public sealed class LabelListCommand(IAuthService auth, IHassClient client)
                         entry.Name.EscapeMarkup(),
                         (entry.Color ?? "").EscapeMarkup(),
                         (entry.Icon ?? "").EscapeMarkup(),
-                        (entry.Description ?? "").EscapeMarkup());
+                        (entry.Description ?? "").EscapeMarkup()
+                    );
                 }
 
                 AnsiConsole.Write(table);
                 AnsiConsole.MarkupLine($"[dim]{sorted.Count} labels[/]");
             },
-            () => OutputHelper.WriteColumns(
-                ["LABEL ID", "NAME", "COLOR", "ICON", "DESCRIPTION"],
-                sorted.Select(l => new[]
-                {
-                    l.LabelId, l.Name, l.Color ?? "", l.Icon ?? "", l.Description ?? ""
-                })));
+            () =>
+                OutputHelper.WriteColumns(
+                    ["LABEL ID", "NAME", "COLOR", "ICON", "DESCRIPTION"],
+                    sorted.Select(l =>
+                        new[]
+                        {
+                            l.LabelId,
+                            l.Name,
+                            l.Color ?? "",
+                            l.Icon ?? "",
+                            l.Description ?? "",
+                        }
+                    )
+                )
+        );
 
         return 0;
     }

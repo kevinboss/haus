@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -28,7 +28,10 @@ public sealed class IntegrationReconfigureCommand(IAuthService auth, IHassClient
         public override ValidationResult Validate() => ValidateJsonData(Data);
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         // Reconfigure is user-startable, but needs the integration domain (handler) to begin.
         var entries = await client.Integration.ListAsync(cancellationToken);
@@ -39,34 +42,56 @@ public sealed class IntegrationReconfigureCommand(IAuthService auth, IHassClient
             return 1;
         }
 
-        var step = await client.Integration.StartReconfigureAsync(entry.Domain, settings.EntryId, cancellationToken);
+        var step = await client.Integration.StartReconfigureAsync(
+            entry.Domain,
+            settings.EntryId,
+            cancellationToken
+        );
         if (step.Type == "abort")
         {
-            OutputHelper.WriteError(settings, $"Reconfigure not available: {step.Reason ?? "unknown reason"}");
+            OutputHelper.WriteError(
+                settings,
+                $"Reconfigure not available: {step.Reason ?? "unknown reason"}"
+            );
             return 1;
         }
 
         var raw = TextInput.Resolve(settings.Data, settings.FromFile);
         if (raw is null)
         {
-            OutputHelper.WriteResult(settings, step,
+            OutputHelper.WriteResult(
+                settings,
+                step,
                 () =>
                 {
                     AnsiConsole.MarkupLine(
-                        $"[bold]Reconfigure[/] [bold]{entry.Domain.EscapeMarkup()}[/] [dim](step: {step.StepId ?? "?"})[/]");
-                    ConfigFlow.WriteInspectBody(step,
-                        $"Submit with: haus integration reconfigure {settings.EntryId} --data '{{...}}'");
+                        $"[bold]Reconfigure[/] [bold]{entry.Domain.EscapeMarkup()}[/] [dim](step: {step.StepId ?? "?"})[/]"
+                    );
+                    ConfigFlow.WriteInspectBody(
+                        step,
+                        $"Submit with: haus integration reconfigure {settings.EntryId} --data '{{...}}'"
+                    );
                 },
-                () => ConfigFlow.WritePorcelainInspect(step));
+                () => ConfigFlow.WritePorcelainInspect(step)
+            );
 
             // We started this flow just to look — don't leave it dangling in HA.
-            try { await client.Integration.AbortFlowAsync(step.FlowId, cancellationToken); }
-            catch { /* best-effort cleanup */ }
+            try
+            {
+                await client.Integration.AbortFlowAsync(step.FlowId, cancellationToken);
+            }
+            catch
+            { /* best-effort cleanup */
+            }
             return 0;
         }
 
         var userInput = JsonSerializer.Deserialize<JsonElement>(raw);
-        var result = await client.Integration.SubmitFlowAsync(step.FlowId, userInput, cancellationToken);
+        var result = await client.Integration.SubmitFlowAsync(
+            step.FlowId,
+            userInput,
+            cancellationToken
+        );
         return ConfigFlow.WriteResult(settings, result, settings.EntryId, "Reconfigured");
     }
 }

@@ -1,23 +1,29 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
-using Spectre.Console;
 using JetBrains.Annotations;
+using Spectre.Console;
 
 namespace Haus.Commands.State;
 
-public sealed class StateListCommand(IAuthService auth, IHassClient client) : HausCommand<StateListCommand.Settings>(auth)
+public sealed class StateListCommand(IAuthService auth, IHassClient client)
+    : HausCommand<StateListCommand.Settings>(auth)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var states = await client.States.ListAsync<EntityState>(cancellationToken);
         var sorted = states.OrderBy(s => s.EntityId).ToList();
 
-        OutputHelper.WriteResult(settings, states,
+        OutputHelper.WriteResult(
+            settings,
+            states,
             () =>
             {
                 var table = new Table()
@@ -31,7 +37,10 @@ public sealed class StateListCommand(IAuthService auth, IHassClient client) : Ha
                     table.AddRow(
                         state.EntityId.EscapeMarkup(),
                         state.State.EscapeMarkup(),
-                        state.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture).EscapeMarkup());
+                        state
+                            .LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
+                            .EscapeMarkup()
+                    );
                 }
 
                 AnsiConsole.Write(table);
@@ -41,11 +50,17 @@ public sealed class StateListCommand(IAuthService auth, IHassClient client) : Ha
             {
                 OutputHelper.WriteColumns(
                     ["ENTITY ID", "STATE", "LAST CHANGED"],
-                    sorted.Select(s => new[]
-                    {
-                        s.EntityId, s.State, s.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
-                    }));
-            });
+                    sorted.Select(s =>
+                        new[]
+                        {
+                            s.EntityId,
+                            s.State,
+                            s.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture),
+                        }
+                    )
+                );
+            }
+        );
 
         return 0;
     }
@@ -57,4 +72,5 @@ internal sealed record EntityState(
     [property: JsonPropertyName("state")] string State,
     [property: JsonPropertyName("attributes")] Dictionary<string, object?> Attributes,
     [property: JsonPropertyName("last_changed")] DateTimeOffset LastChanged,
-    [property: JsonPropertyName("last_updated")] DateTimeOffset LastUpdated);
+    [property: JsonPropertyName("last_updated")] DateTimeOffset LastUpdated
+);

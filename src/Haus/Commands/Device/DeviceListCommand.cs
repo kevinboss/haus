@@ -10,12 +10,17 @@ public sealed class DeviceListCommand(IAuthService auth, IHassClient client)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var entries = await client.Device.ListAsync(cancellationToken);
         var sorted = entries.OrderBy(d => d.DisplayName, StringComparer.OrdinalIgnoreCase).ToList();
 
-        OutputHelper.WriteResult(settings, sorted,
+        OutputHelper.WriteResult(
+            settings,
+            sorted,
             () =>
             {
                 var table = new Table()
@@ -35,18 +40,29 @@ public sealed class DeviceListCommand(IAuthService auth, IHassClient client)
                         (entry.Manufacturer ?? "").EscapeMarkup(),
                         (entry.Model ?? "").EscapeMarkup(),
                         (entry.AreaId ?? "").EscapeMarkup(),
-                        entry.Status == "disabled" ? "[red]disabled[/]" : "[green]active[/]");
+                        entry.Status == "disabled" ? "[red]disabled[/]" : "[green]active[/]"
+                    );
                 }
 
                 AnsiConsole.Write(table);
                 AnsiConsole.MarkupLine($"[dim]{sorted.Count} devices[/]");
             },
-            () => OutputHelper.WriteColumns(
-                ["DEVICE ID", "NAME", "MANUFACTURER", "MODEL", "AREA", "STATUS"],
-                sorted.Select(d => new[]
-                {
-                    d.Id, d.DisplayName, d.Manufacturer ?? "", d.Model ?? "", d.AreaId ?? "", d.Status
-                })));
+            () =>
+                OutputHelper.WriteColumns(
+                    ["DEVICE ID", "NAME", "MANUFACTURER", "MODEL", "AREA", "STATUS"],
+                    sorted.Select(d =>
+                        new[]
+                        {
+                            d.Id,
+                            d.DisplayName,
+                            d.Manufacturer ?? "",
+                            d.Model ?? "",
+                            d.AreaId ?? "",
+                            d.Status,
+                        }
+                    )
+                )
+        );
 
         return 0;
     }

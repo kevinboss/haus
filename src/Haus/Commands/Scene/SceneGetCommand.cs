@@ -1,8 +1,8 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using System.Globalization;
 using System.Text.Json;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -19,24 +19,36 @@ public sealed class SceneGetCommand(IAuthService auth, IHassClient client)
         public required string SceneId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var state = await client.States.GetAsync<SceneState>(settings.SceneId, cancellationToken);
 
         // Runtime scenes have no config endpoint — render from state only
         if (state.Attributes.Id is null)
         {
-            OutputHelper.WriteResult(settings, state,
+            OutputHelper.WriteResult(
+                settings,
+                state,
                 () => WriteRuntimeHuman(state),
-                () => WriteRuntimePorcelain(state));
+                () => WriteRuntimePorcelain(state)
+            );
             return 0;
         }
 
-        var config = await client.SceneConfig.GetAsync<SceneConfig>(state.Attributes.Id, cancellationToken);
+        var config = await client.SceneConfig.GetAsync<SceneConfig>(
+            state.Attributes.Id,
+            cancellationToken
+        );
 
-        OutputHelper.WriteResult(settings, config,
+        OutputHelper.WriteResult(
+            settings,
+            config,
             () => WriteConfigHuman(state, config),
-            () => WriteConfigPorcelain(state, config));
+            () => WriteConfigPorcelain(state, config)
+        );
 
         return 0;
     }
@@ -44,7 +56,9 @@ public sealed class SceneGetCommand(IAuthService auth, IHassClient client)
     private static void WriteRuntimeHuman(SceneState state)
     {
         var a = state.Attributes;
-        AnsiConsole.MarkupLine($"[bold]{(a.FriendlyName ?? state.EntityId).EscapeMarkup()}[/] [yellow](runtime scene)[/]");
+        AnsiConsole.MarkupLine(
+            $"[bold]{(a.FriendlyName ?? state.EntityId).EscapeMarkup()}[/] [yellow](runtime scene)[/]"
+        );
         AnsiConsole.MarkupLine("[dim]Created via scene.create service — not editable.[/]");
         AnsiConsole.WriteLine();
 
@@ -62,9 +76,10 @@ public sealed class SceneGetCommand(IAuthService auth, IHassClient client)
         OutputHelper.WriteKeyValue("type", "runtime");
         OutputHelper.WriteKeyValue("name", state.Attributes.FriendlyName ?? "");
         OutputHelper.WriteKeyValue("last_activated", state.State);
-        OutputHelper.WriteKeyValue("entities", state.Attributes.EntityIds is null
-            ? ""
-            : string.Join(",", state.Attributes.EntityIds));
+        OutputHelper.WriteKeyValue(
+            "entities",
+            state.Attributes.EntityIds is null ? "" : string.Join(",", state.Attributes.EntityIds)
+        );
     }
 
     private static void WriteConfigHuman(SceneState state, SceneConfig config)
@@ -72,18 +87,24 @@ public sealed class SceneGetCommand(IAuthService auth, IHassClient client)
         AnsiConsole.MarkupLine($"[bold]{config.Name.EscapeMarkup()}[/]");
         AnsiConsole.WriteLine();
 
-        var table = new Table().Border(TableBorder.None).HideHeaders()
-            .AddColumn("Key").AddColumn("Value");
+        var table = new Table()
+            .Border(TableBorder.None)
+            .HideHeaders()
+            .AddColumn("Key")
+            .AddColumn("Value");
         table.AddRow("[dim]Entity ID[/]", state.EntityId.EscapeMarkup());
         table.AddRow("[dim]Type[/]", "[green]config[/]");
-        if (config.Icon is not null) table.AddRow("[dim]Icon[/]", config.Icon.EscapeMarkup());
+        if (config.Icon is not null)
+            table.AddRow("[dim]Icon[/]", config.Icon.EscapeMarkup());
         table.AddRow("[dim]Last Activated[/]", FormatLastActivated(state.State).EscapeMarkup());
         AnsiConsole.Write(table);
         AnsiConsole.WriteLine();
 
         AnsiConsole.MarkupLine("[bold]Entities[/]");
         foreach (var (entityId, target) in config.Entities)
-            AnsiConsole.MarkupLine($"  [dim]•[/] {entityId.EscapeMarkup()} → {SummarizeTarget(target).EscapeMarkup()}");
+            AnsiConsole.MarkupLine(
+                $"  [dim]•[/] {entityId.EscapeMarkup()} → {SummarizeTarget(target).EscapeMarkup()}"
+            );
     }
 
     private static void WriteConfigPorcelain(SceneState state, SceneConfig config)
@@ -101,46 +122,63 @@ public sealed class SceneGetCommand(IAuthService auth, IHassClient client)
     private static readonly HashSet<string> NoisyAttrs =
     [
         "state",
-        "icon", "friendly_name", "entity_id",
-        "supported_features", "supported_color_modes",
-        "min_mireds", "max_mireds", "min_color_temp_kelvin", "max_color_temp_kelvin",
-        "color_mode"
+        "icon",
+        "friendly_name",
+        "entity_id",
+        "supported_features",
+        "supported_color_modes",
+        "min_mireds",
+        "max_mireds",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "color_mode",
     ];
 
-    private static string SummarizeTarget(JsonElement target) => target.ValueKind switch
-    {
-        JsonValueKind.String => target.GetString() ?? "",
-        JsonValueKind.Object => SummarizeObjectTarget(target),
-        _ => target.ToString()
-    };
+    private static string SummarizeTarget(JsonElement target) =>
+        target.ValueKind switch
+        {
+            JsonValueKind.String => target.GetString() ?? "",
+            JsonValueKind.Object => SummarizeObjectTarget(target),
+            _ => target.ToString(),
+        };
 
     private static string SummarizeObjectTarget(JsonElement target)
     {
         var state = target.TryGetProperty("state", out var s) ? s.GetString() ?? "" : "";
-        var extras = target.EnumerateObject()
+        var extras = target
+            .EnumerateObject()
             .Where(p => !NoisyAttrs.Contains(p.Name) && !IsEmptyValue(p.Value))
             .Select(p => $"{p.Name}={FormatAttrValue(p.Value)}")
             .ToList();
         return extras.Count == 0 ? state : $"{state} ({string.Join(", ", extras)})";
     }
 
-    private static bool IsEmptyValue(JsonElement v) => v.ValueKind switch
-    {
-        JsonValueKind.Null => true,
-        JsonValueKind.String => string.IsNullOrEmpty(v.GetString()),
-        JsonValueKind.Array => v.GetArrayLength() == 0,
-        _ => false
-    };
+    private static bool IsEmptyValue(JsonElement v) =>
+        v.ValueKind switch
+        {
+            JsonValueKind.Null => true,
+            JsonValueKind.String => string.IsNullOrEmpty(v.GetString()),
+            JsonValueKind.Array => v.GetArrayLength() == 0,
+            _ => false,
+        };
 
-    private static string FormatAttrValue(JsonElement v) => v.ValueKind switch
-    {
-        JsonValueKind.String => v.GetString() ?? "",
-        JsonValueKind.Array => "[" + string.Join(",", v.EnumerateArray().Select(FormatAttrValue)) + "]",
-        _ => v.ToString()
-    };
+    private static string FormatAttrValue(JsonElement v) =>
+        v.ValueKind switch
+        {
+            JsonValueKind.String => v.GetString() ?? "",
+            JsonValueKind.Array => "["
+                + string.Join(",", v.EnumerateArray().Select(FormatAttrValue))
+                + "]",
+            _ => v.ToString(),
+        };
 
     private static string FormatLastActivated(string state) =>
-        DateTimeOffset.TryParse(state, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dt)
+        DateTimeOffset.TryParse(
+            state,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal,
+            out var dt
+        )
             ? dt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
             : state;
 }

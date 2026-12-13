@@ -1,13 +1,14 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
 namespace Haus.Commands.Service;
 
-public sealed class ServiceCallCommand(IAuthService auth, IHassClient client) : HausCommand<ServiceCallCommand.Settings>(auth)
+public sealed class ServiceCallCommand(IAuthService auth, IHassClient client)
+    : HausCommand<ServiceCallCommand.Settings>(auth)
 {
     public sealed class Settings : HausSettings
     {
@@ -34,13 +35,18 @@ public sealed class ServiceCallCommand(IAuthService auth, IHassClient client) : 
         {
             var dot = Service.IndexOf('.');
             if (dot <= 0 || dot >= Service.Length - 1)
-                return ValidationResult.Error("Service must be in domain.service format (e.g. light.turn_on).");
+                return ValidationResult.Error(
+                    "Service must be in domain.service format (e.g. light.turn_on)."
+                );
 
             return JsonInput.ValidateOptional(Data, FromFile);
         }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var domain = settings.Domain;
         var service = settings.ServiceName;
@@ -54,9 +60,17 @@ public sealed class ServiceCallCommand(IAuthService auth, IHassClient client) : 
 
         var result = await client.Services.CallAsync(domain, service, data, cancellationToken);
 
-        OutputHelper.WriteResult(settings, new { domain, service, result },
+        OutputHelper.WriteResult(
+            settings,
+            new
+            {
+                domain,
+                service,
+                result,
+            },
             () => AnsiConsole.MarkupLine($"[green]Called[/] [bold]{domain}.{service}[/]"),
-            () => Console.WriteLine($"{domain}.{service}"));
+            () => Console.WriteLine($"{domain}.{service}")
+        );
 
         return 0;
     }

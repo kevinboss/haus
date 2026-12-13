@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -34,23 +34,44 @@ public sealed class LabelUpdateCommand(IAuthService auth, IHassClient client)
 
         public override ValidationResult Validate()
         {
-            var hasAnyChange = Name is not null || Color is not null || Icon is not null || Description is not null;
+            var hasAnyChange =
+                Name is not null
+                || Color is not null
+                || Icon is not null
+                || Description is not null;
             return hasAnyChange
                 ? ValidationResult.Success()
-                : ValidationResult.Error("No fields to update. Pass at least one option (--name, --color, --icon, --description).");
+                : ValidationResult.Error(
+                    "No fields to update. Pass at least one option (--name, --color, --icon, --description)."
+                );
         }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         await client.Label.UpdateAsync(
             settings.LabelId,
-            new(Name: settings.Name, Color: settings.Color, Icon: settings.Icon, Description: settings.Description),
-            cancellationToken);
+            new(
+                Name: settings.Name,
+                Color: settings.Color,
+                Icon: settings.Icon,
+                Description: settings.Description
+            ),
+            cancellationToken
+        );
 
-        OutputHelper.WriteResult(settings, new { action = "updated", id = settings.LabelId },
-            () => AnsiConsole.MarkupLine($"[green]Updated[/] [bold]{settings.LabelId.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(settings.LabelId));
+        OutputHelper.WriteResult(
+            settings,
+            new { action = "updated", id = settings.LabelId },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Updated[/] [bold]{settings.LabelId.EscapeMarkup()}[/]"
+                ),
+            () => Console.WriteLine(settings.LabelId)
+        );
 
         return 0;
     }

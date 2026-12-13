@@ -5,15 +5,21 @@ using Spectre.Console;
 
 namespace Haus.Commands.Service;
 
-public sealed class ServiceListCommand(IAuthService auth, IHassClient client) : HausCommand<ServiceListCommand.Settings>(auth)
+public sealed class ServiceListCommand(IAuthService auth, IHassClient client)
+    : HausCommand<ServiceListCommand.Settings>(auth)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var domains = await client.Services.ListAsync(cancellationToken);
 
-        OutputHelper.WriteResult(settings, domains,
+        OutputHelper.WriteResult(
+            settings,
+            domains,
             () =>
             {
                 var table = new Table()
@@ -24,23 +30,24 @@ public sealed class ServiceListCommand(IAuthService auth, IHassClient client) : 
                 foreach (var domain in domains.OrderBy(d => d.Domain))
                 {
                     var serviceNames = string.Join(", ", domain.Services.Keys.Order());
-                    table.AddRow(
-                        domain.Domain.EscapeMarkup(),
-                        serviceNames.EscapeMarkup());
+                    table.AddRow(domain.Domain.EscapeMarkup(), serviceNames.EscapeMarkup());
                 }
 
                 AnsiConsole.Write(table);
-                AnsiConsole.MarkupLine($"[dim]{domains.Sum(d => d.Services.Count)} services across {domains.Count} domains[/]");
+                AnsiConsole.MarkupLine(
+                    $"[dim]{domains.Sum(d => d.Services.Count)} services across {domains.Count} domains[/]"
+                );
             },
             () =>
             {
                 OutputHelper.WriteColumns(
                     ["DOMAIN", "SERVICES"],
-                    domains.OrderBy(d => d.Domain).Select(d => new[]
-                    {
-                        d.Domain, string.Join(", ", d.Services.Keys.Order())
-                    }));
-            });
+                    domains
+                        .OrderBy(d => d.Domain)
+                        .Select(d => new[] { d.Domain, string.Join(", ", d.Services.Keys.Order()) })
+                );
+            }
+        );
 
         return 0;
     }

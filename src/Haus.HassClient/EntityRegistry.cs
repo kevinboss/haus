@@ -9,7 +9,8 @@ public sealed record EntityRegistryUpdate(
     string? Icon = null,
     string? AreaId = null,
     string? NewEntityId = null,
-    IReadOnlyList<string>? Labels = null);
+    IReadOnlyList<string>? Labels = null
+);
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record EntityRegistryEntry(
@@ -25,13 +26,15 @@ public sealed record EntityRegistryEntry(
     [property: JsonPropertyName("hidden_by")] string? HiddenBy,
     [property: JsonPropertyName("entity_category")] string? EntityCategory,
     [property: JsonPropertyName("device_class")] string? DeviceClass,
-    [property: JsonPropertyName("labels")] List<string>? Labels)
+    [property: JsonPropertyName("labels")] List<string>? Labels
+)
 {
     [JsonIgnore]
     public string DisplayName => Name ?? OriginalName ?? EntityId;
 
     [JsonIgnore]
     public string Status =>
-        DisabledBy is not null ? "disabled" :
-        HiddenBy is not null ? "hidden" : "active";
+        DisabledBy is not null ? "disabled"
+        : HiddenBy is not null ? "hidden"
+        : "active";
 }

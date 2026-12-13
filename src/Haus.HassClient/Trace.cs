@@ -9,9 +9,11 @@ public sealed record TraceSummary(
     [property: JsonPropertyName("state")] string? State,
     [property: JsonPropertyName("script_execution")] string? ScriptExecution,
     [property: JsonPropertyName("trigger")] string? Trigger,
-    [property: JsonPropertyName("timestamp")] TraceTimestamp Timestamp);
+    [property: JsonPropertyName("timestamp")] TraceTimestamp Timestamp
+);
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record TraceTimestamp(
     [property: JsonPropertyName("start")] string? Start,
-    [property: JsonPropertyName("finish")] string? Finish);
+    [property: JsonPropertyName("finish")] string? Finish
+);

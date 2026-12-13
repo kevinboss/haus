@@ -1,7 +1,7 @@
 using System.Globalization;
 using Haus.Auth;
-using Haus.HassClient;
 using Haus.Commands.State;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 
@@ -12,7 +12,10 @@ public sealed class ScriptListCommand(IAuthService auth, IHassClient client)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var states = await client.States.ListAsync<EntityState>(cancellationToken);
         var scripts = states
@@ -20,16 +23,18 @@ public sealed class ScriptListCommand(IAuthService auth, IHassClient client)
             .OrderBy(s => s.EntityId)
             .ToList();
 
-        OutputHelper.WriteResult(settings, scripts,
+        OutputHelper.WriteResult(
+            settings,
+            scripts,
             () => WriteHumanOutput(scripts),
-            () => OutputHelper.WriteColumns(
-                ["ENTITY ID", "ALIAS", "LAST TRIGGERED"],
-                scripts.Select(s => new[]
-                {
-                    s.EntityId,
-                    GetFriendlyName(s),
-                    GetLastTriggered(s)
-                })));
+            () =>
+                OutputHelper.WriteColumns(
+                    ["ENTITY ID", "ALIAS", "LAST TRIGGERED"],
+                    scripts.Select(s =>
+                        new[] { s.EntityId, GetFriendlyName(s), GetLastTriggered(s) }
+                    )
+                )
+        );
 
         return 0;
     }
@@ -47,7 +52,8 @@ public sealed class ScriptListCommand(IAuthService auth, IHassClient client)
             table.AddRow(
                 s.EntityId.EscapeMarkup(),
                 GetFriendlyName(s).EscapeMarkup(),
-                GetLastTriggered(s).EscapeMarkup());
+                GetLastTriggered(s).EscapeMarkup()
+            );
         }
 
         AnsiConsole.Write(table);
@@ -65,7 +71,8 @@ public sealed class ScriptListCommand(IAuthService auth, IHassClient client)
             return "never";
 
         var text = lt.ToString();
-        if (string.IsNullOrEmpty(text)) return "never";
+        if (string.IsNullOrEmpty(text))
+            return "never";
 
         return DateTimeOffset.TryParse(text, out var dt)
             ? dt.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)

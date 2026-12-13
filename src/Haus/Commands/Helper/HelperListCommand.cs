@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 
@@ -11,16 +11,24 @@ public sealed class HelperListCommand(IAuthService auth, IHassClient client)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var states = await client.States.ListAsync<JsonElement>(cancellationToken);
         var helpers = states
-            .Where(s => HelperKinds.FromDomain(s.GetProperty("entity_id").GetString()!.Split('.', 2)[0]) is not null)
+            .Where(s =>
+                HelperKinds.FromDomain(s.GetProperty("entity_id").GetString()!.Split('.', 2)[0])
+                    is not null
+            )
             .Select(HelperRow.From)
             .OrderBy(r => r.EntityId)
             .ToList();
 
-        OutputHelper.WriteResult(settings, helpers,
+        OutputHelper.WriteResult(
+            settings,
+            helpers,
             () =>
             {
                 var table = new Table()
@@ -35,14 +43,18 @@ public sealed class HelperListCommand(IAuthService auth, IHassClient client)
                         h.EntityId.EscapeMarkup(),
                         h.Kind.EscapeMarkup(),
                         h.Name.EscapeMarkup(),
-                        h.State.EscapeMarkup());
+                        h.State.EscapeMarkup()
+                    );
 
                 AnsiConsole.Write(table);
                 AnsiConsole.MarkupLine($"[dim]{helpers.Count} helper(s)[/]");
             },
-            () => OutputHelper.WriteColumns(
-                ["ENTITY ID", "KIND", "NAME", "STATE"],
-                helpers.Select(h => new[] { h.EntityId, h.Kind, h.Name, h.State })));
+            () =>
+                OutputHelper.WriteColumns(
+                    ["ENTITY ID", "KIND", "NAME", "STATE"],
+                    helpers.Select(h => new[] { h.EntityId, h.Kind, h.Name, h.State })
+                )
+        );
 
         return 0;
     }
@@ -55,11 +67,12 @@ internal sealed record HelperRow(string EntityId, string Kind, string Name, stri
         var entityId = state.GetProperty("entity_id").GetString()!;
         var domain = entityId.Split('.', 2)[0];
         var kind = HelperKinds.FromDomain(domain)!.Value.ToString().ToLowerInvariant();
-        var name = state.TryGetProperty("attributes", out var attrs)
-                   && attrs.TryGetProperty("friendly_name", out var fn)
-                   && fn.GetString() is { } fnStr
-            ? fnStr
-            : entityId;
+        var name =
+            state.TryGetProperty("attributes", out var attrs)
+            && attrs.TryGetProperty("friendly_name", out var fn)
+            && fn.GetString() is { } fnStr
+                ? fnStr
+                : entityId;
         var stateValue = state.GetProperty("state").GetString() ?? "";
         return new HelperRow(entityId, kind, name, stateValue);
     }

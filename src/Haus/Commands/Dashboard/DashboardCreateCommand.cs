@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -33,7 +33,10 @@ public sealed class DashboardCreateCommand(IAuthService auth, IHassClient client
         public bool RequireAdmin { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var created = await client.Lovelace.CreateDashboardAsync(
             new NewDashboard(
@@ -41,13 +44,20 @@ public sealed class DashboardCreateCommand(IAuthService auth, IHassClient client
                 Title: settings.Title,
                 Icon: settings.Icon,
                 ShowInSidebar: settings.ShowInSidebar ?? true,
-                RequireAdmin: settings.RequireAdmin),
-            cancellationToken);
+                RequireAdmin: settings.RequireAdmin
+            ),
+            cancellationToken
+        );
 
-        OutputHelper.WriteResult(settings, created,
-            () => AnsiConsole.MarkupLine(
-                $"[green]Created[/] [bold]{settings.UrlPath.EscapeMarkup()}[/] — \"{settings.Title.EscapeMarkup()}\""),
-            () => Console.WriteLine(settings.UrlPath));
+        OutputHelper.WriteResult(
+            settings,
+            created,
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Created[/] [bold]{settings.UrlPath.EscapeMarkup()}[/] — \"{settings.Title.EscapeMarkup()}\""
+                ),
+            () => Console.WriteLine(settings.UrlPath)
+        );
 
         return 0;
     }

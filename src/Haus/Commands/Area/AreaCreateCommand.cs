@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -25,16 +25,25 @@ public sealed class AreaCreateCommand(IAuthService auth, IHassClient client)
         public string? FloorId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var created = await client.Area.CreateAsync(
             new NewArea(Name: settings.Name, Icon: settings.Icon, FloorId: settings.FloorId),
-            cancellationToken);
+            cancellationToken
+        );
 
-        OutputHelper.WriteResult(settings, created,
-            () => AnsiConsole.MarkupLine(
-                $"[green]Created[/] [bold]{created.AreaId.EscapeMarkup()}[/] — \"{created.Name.EscapeMarkup()}\""),
-            () => Console.WriteLine(created.AreaId));
+        OutputHelper.WriteResult(
+            settings,
+            created,
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Created[/] [bold]{created.AreaId.EscapeMarkup()}[/] — \"{created.Name.EscapeMarkup()}\""
+                ),
+            () => Console.WriteLine(created.AreaId)
+        );
 
         return 0;
     }

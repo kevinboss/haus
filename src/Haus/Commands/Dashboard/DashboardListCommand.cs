@@ -5,17 +5,24 @@ using Spectre.Console;
 
 namespace Haus.Commands.Dashboard;
 
-public sealed class DashboardListCommand(IAuthService auth, IHassClient client) : HausCommand<DashboardListCommand.Settings>(auth)
+public sealed class DashboardListCommand(IAuthService auth, IHassClient client)
+    : HausCommand<DashboardListCommand.Settings>(auth)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var entries = await client.Lovelace.ListDashboardsAsync(cancellationToken);
 
-        OutputHelper.WriteResult(settings, entries,
+        OutputHelper.WriteResult(
+            settings,
+            entries,
             () => WriteHumanOutput(entries),
-            () => WritePorcelainOutput(entries));
+            () => WritePorcelainOutput(entries)
+        );
 
         return 0;
     }
@@ -45,25 +52,31 @@ public sealed class DashboardListCommand(IAuthService auth, IHassClient client) 
                 (e.Icon ?? "").EscapeMarkup(),
                 e.Mode.EscapeMarkup(),
                 e.ShowInSidebar ? "[green]yes[/]" : "[dim]no[/]",
-                e.RequireAdmin ? "[yellow]yes[/]" : "[dim]no[/]");
+                e.RequireAdmin ? "[yellow]yes[/]" : "[dim]no[/]"
+            );
         }
 
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine($"[dim]{entries.Count} dashboard{(entries.Count == 1 ? "" : "s")}[/]");
+        AnsiConsole.MarkupLine(
+            $"[dim]{entries.Count} dashboard{(entries.Count == 1 ? "" : "s")}[/]"
+        );
     }
 
     private static void WritePorcelainOutput(IReadOnlyList<DashboardRegistryEntry> entries)
     {
         OutputHelper.WriteColumns(
             ["URL_PATH", "TITLE", "ICON", "MODE", "SIDEBAR", "ADMIN_ONLY"],
-            entries.Select(e => new[]
-            {
-                e.UrlPath,
-                e.Title,
-                e.Icon ?? "",
-                e.Mode,
-                e.ShowInSidebar ? "yes" : "no",
-                e.RequireAdmin ? "yes" : "no"
-            }));
+            entries.Select(e =>
+                new[]
+                {
+                    e.UrlPath,
+                    e.Title,
+                    e.Icon ?? "",
+                    e.Mode,
+                    e.ShowInSidebar ? "yes" : "no",
+                    e.RequireAdmin ? "yes" : "no",
+                }
+            )
+        );
     }
 }

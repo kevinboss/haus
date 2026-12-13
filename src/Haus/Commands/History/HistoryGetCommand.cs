@@ -1,8 +1,8 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using System.Globalization;
 using System.Text.Json;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -12,7 +12,14 @@ namespace Haus.Commands.History;
 public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
     : HausCommand<HistoryGetCommand.Settings>(auth)
 {
-    private static readonly string[] StatisticsPeriods = ["5minute", "hour", "day", "week", "month"];
+    private static readonly string[] StatisticsPeriods =
+    [
+        "5minute",
+        "hour",
+        "day",
+        "week",
+        "month",
+    ];
 
     public sealed class Settings : HausSettings
     {
@@ -33,28 +40,53 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
         public bool WithAttributes { get; init; }
 
         [CommandOption("--statistics <PERIOD>")]
-        [Description("Use recorder statistics instead of raw state changes. Period: 5minute, hour, day, week, month.")]
+        [Description(
+            "Use recorder statistics instead of raw state changes. Period: 5minute, hour, day, week, month."
+        )]
         public string? Statistics { get; init; }
 
         public override ValidationResult Validate()
         {
-            try { _ = DurationParser.Parse(Since); }
-            catch (FormatException ex) { return ValidationResult.Error(ex.Message); }
+            try
+            {
+                _ = DurationParser.Parse(Since);
+            }
+            catch (FormatException ex)
+            {
+                return ValidationResult.Error(ex.Message);
+            }
 
-            if (Until is not null && !DateTimeOffset.TryParse(Until, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _))
+            if (
+                Until is not null
+                && !DateTimeOffset.TryParse(
+                    Until,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal,
+                    out _
+                )
+            )
                 return ValidationResult.Error("--until must be an ISO 8601 timestamp.");
 
             if (Statistics is not null && !StatisticsPeriods.Contains(Statistics))
-                return ValidationResult.Error($"--statistics must be one of: {string.Join(", ", StatisticsPeriods)}.");
+                return ValidationResult.Error(
+                    $"--statistics must be one of: {string.Join(", ", StatisticsPeriods)}."
+                );
 
             return ValidationResult.Success();
         }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var endTime = settings.Until is not null
-            ? DateTimeOffset.Parse(settings.Until, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
+            ? DateTimeOffset.Parse(
+                settings.Until,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal
+            )
             : DateTimeOffset.UtcNow;
         var startTime = endTime - DurationParser.Parse(settings.Since);
 
@@ -63,26 +95,54 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
             : await RunStateHistoryAsync(settings, startTime, endTime, cancellationToken);
     }
 
-    private async Task<int> RunStateHistoryAsync(Settings settings, DateTimeOffset startTime, DateTimeOffset endTime, CancellationToken cancellationToken)
+    private async Task<int> RunStateHistoryAsync(
+        Settings settings,
+        DateTimeOffset startTime,
+        DateTimeOffset endTime,
+        CancellationToken cancellationToken
+    )
     {
-        var groups = await client.History.GetAsync(startTime, [settings.EntityId], endTime, settings.WithAttributes, cancellationToken);
+        var groups = await client.History.GetAsync(
+            startTime,
+            [settings.EntityId],
+            endTime,
+            settings.WithAttributes,
+            cancellationToken
+        );
         var states = groups.Count > 0 ? groups[0].ToList() : new List<HistoryState>();
 
-        OutputHelper.WriteResult(settings, states,
+        OutputHelper.WriteResult(
+            settings,
+            states,
             humanOutput: () => WriteHistoryHuman(states, settings.EntityId),
-            porcelainOutput: () => WriteHistoryPorcelain(states));
+            porcelainOutput: () => WriteHistoryPorcelain(states)
+        );
 
         return 0;
     }
 
-    private async Task<int> RunStatisticsAsync(Settings settings, DateTimeOffset startTime, DateTimeOffset endTime, CancellationToken cancellationToken)
+    private async Task<int> RunStatisticsAsync(
+        Settings settings,
+        DateTimeOffset startTime,
+        DateTimeOffset endTime,
+        CancellationToken cancellationToken
+    )
     {
-        var byEntity = await client.Statistics.GetDuringPeriodAsync(startTime, endTime, [settings.EntityId], settings.Statistics!, cancellationToken);
+        var byEntity = await client.Statistics.GetDuringPeriodAsync(
+            startTime,
+            endTime,
+            [settings.EntityId],
+            settings.Statistics!,
+            cancellationToken
+        );
         var rows = byEntity.TryGetValue(settings.EntityId, out var r) ? r.ToList() : [];
 
-        OutputHelper.WriteResult(settings, rows,
+        OutputHelper.WriteResult(
+            settings,
+            rows,
             humanOutput: () => WriteStatisticsHuman(rows, settings.EntityId, settings.Statistics!),
-            porcelainOutput: () => WriteStatisticsPorcelain(rows));
+            porcelainOutput: () => WriteStatisticsPorcelain(rows)
+        );
 
         return 0;
     }
@@ -95,38 +155,43 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
             return;
         }
 
-        var table = new Table()
-            .Border(TableBorder.Rounded)
-            .AddColumn("Time")
-            .AddColumn("State");
+        var table = new Table().Border(TableBorder.Rounded).AddColumn("Time").AddColumn("State");
 
         foreach (var state in states)
         {
             table.AddRow(
                 FormatTimeLocal(state.LastChanged ?? state.LastUpdated).EscapeMarkup(),
-                (state.State ?? "").EscapeMarkup());
+                (state.State ?? "").EscapeMarkup()
+            );
         }
 
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine($"[dim]{states.Count} state change{(states.Count == 1 ? "" : "s")} for {entityId.EscapeMarkup()}[/]");
+        AnsiConsole.MarkupLine(
+            $"[dim]{states.Count} state change{(states.Count == 1 ? "" : "s")} for {entityId.EscapeMarkup()}[/]"
+        );
     }
 
     private static void WriteHistoryPorcelain(List<HistoryState> states)
     {
         OutputHelper.WriteColumns(
             ["WHEN", "STATE"],
-            states.Select(s => new[]
-            {
-                FormatTimeIso(s.LastChanged ?? s.LastUpdated),
-                s.State ?? ""
-            }));
+            states.Select(s =>
+                new[] { FormatTimeIso(s.LastChanged ?? s.LastUpdated), s.State ?? "" }
+            )
+        );
     }
 
-    private static void WriteStatisticsHuman(List<StatisticsRow> rows, string entityId, string period)
+    private static void WriteStatisticsHuman(
+        List<StatisticsRow> rows,
+        string entityId,
+        string period
+    )
     {
         if (rows.Count == 0)
         {
-            AnsiConsole.MarkupLine($"[dim]No statistics recorded for {entityId.EscapeMarkup()}. (Sensor needs state_class: measurement to be aggregated.)[/]");
+            AnsiConsole.MarkupLine(
+                $"[dim]No statistics recorded for {entityId.EscapeMarkup()}. (Sensor needs state_class: measurement to be aggregated.)[/]"
+            );
             return;
         }
 
@@ -145,54 +210,74 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
                 FormatNumber(row.Mean),
                 FormatNumber(row.Min),
                 FormatNumber(row.Max),
-                FormatNumber(row.Sum));
+                FormatNumber(row.Sum)
+            );
         }
 
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine($"[dim]{rows.Count} {period} period{(rows.Count == 1 ? "" : "s")} for {entityId.EscapeMarkup()}[/]");
+        AnsiConsole.MarkupLine(
+            $"[dim]{rows.Count} {period} period{(rows.Count == 1 ? "" : "s")} for {entityId.EscapeMarkup()}[/]"
+        );
     }
 
     private static void WriteStatisticsPorcelain(List<StatisticsRow> rows)
     {
         OutputHelper.WriteColumns(
             ["START", "MEAN", "MIN", "MAX", "SUM"],
-            rows.Select(r => new[]
-            {
-                FormatStartIso(r.Start),
-                FormatNumber(r.Mean),
-                FormatNumber(r.Min),
-                FormatNumber(r.Max),
-                FormatNumber(r.Sum)
-            }));
+            rows.Select(r =>
+                new[]
+                {
+                    FormatStartIso(r.Start),
+                    FormatNumber(r.Mean),
+                    FormatNumber(r.Min),
+                    FormatNumber(r.Max),
+                    FormatNumber(r.Sum),
+                }
+            )
+        );
     }
 
     private static string FormatNumber(double? value) =>
         value is null ? "" : value.Value.ToString("0.##", CultureInfo.InvariantCulture);
 
-    private static string FormatStart(JsonElement start) => start.ValueKind switch
-    {
-        JsonValueKind.Number => DateTimeOffset.FromUnixTimeMilliseconds(start.GetInt64())
-            .ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
-        JsonValueKind.String => FormatTimeLocal(start.GetString()),
-        _ => start.ToString()
-    };
+    private static string FormatStart(JsonElement start) =>
+        start.ValueKind switch
+        {
+            JsonValueKind.Number => DateTimeOffset
+                .FromUnixTimeMilliseconds(start.GetInt64())
+                .ToLocalTime()
+                .ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+            JsonValueKind.String => FormatTimeLocal(start.GetString()),
+            _ => start.ToString(),
+        };
 
-    private static string FormatStartIso(JsonElement start) => start.ValueKind switch
-    {
-        JsonValueKind.Number => DateTimeOffset.FromUnixTimeMilliseconds(start.GetInt64())
-            .ToString("o", CultureInfo.InvariantCulture),
-        JsonValueKind.String => FormatTimeIso(start.GetString()),
-        _ => start.ToString()
-    };
+    private static string FormatStartIso(JsonElement start) =>
+        start.ValueKind switch
+        {
+            JsonValueKind.Number => DateTimeOffset
+                .FromUnixTimeMilliseconds(start.GetInt64())
+                .ToString("o", CultureInfo.InvariantCulture),
+            JsonValueKind.String => FormatTimeIso(start.GetString()),
+            _ => start.ToString(),
+        };
 
     private static string FormatTimeLocal(string? iso) =>
-        DateTimeOffset.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dt)
+        DateTimeOffset.TryParse(
+            iso,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal,
+            out var dt
+        )
             ? dt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
             : iso ?? "";
 
     private static string FormatTimeIso(string? iso) =>
-        DateTimeOffset.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dt)
+        DateTimeOffset.TryParse(
+            iso,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal,
+            out var dt
+        )
             ? dt.ToString("o", CultureInfo.InvariantCulture)
             : iso ?? "";
 }
-

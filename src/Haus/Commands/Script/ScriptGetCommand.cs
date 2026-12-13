@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using System.Text.Json;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -18,14 +18,20 @@ public sealed class ScriptGetCommand(IAuthService auth, IHassClient client)
         public required string ScriptId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var objectId = StripPrefix(settings.ScriptId);
         var config = await client.ScriptConfig.GetAsync<ScriptConfig>(objectId, cancellationToken);
 
-        OutputHelper.WriteResult(settings, config,
+        OutputHelper.WriteResult(
+            settings,
+            config,
             () => WriteHumanOutput(settings.ScriptId, config),
-            () => Console.WriteLine(JsonSerializer.Serialize(config, HassJsonOptions.Default)));
+            () => Console.WriteLine(JsonSerializer.Serialize(config, HassJsonOptions.Default))
+        );
 
         return 0;
     }
@@ -40,8 +46,11 @@ public sealed class ScriptGetCommand(IAuthService auth, IHassClient client)
             AnsiConsole.MarkupLine($"[dim]{config.Description.EscapeMarkup()}[/]");
         AnsiConsole.WriteLine();
 
-        var table = new Table().Border(TableBorder.None).HideHeaders()
-            .AddColumn("Key").AddColumn("Value");
+        var table = new Table()
+            .Border(TableBorder.None)
+            .HideHeaders()
+            .AddColumn("Key")
+            .AddColumn("Value");
         table.AddRow("[dim]Entity ID[/]", entityId.EscapeMarkup());
         table.AddRow("[dim]Mode[/]", config.Mode.ToString().ToLowerInvariant());
         AnsiConsole.Write(table);
@@ -53,12 +62,14 @@ public sealed class ScriptGetCommand(IAuthService auth, IHassClient client)
 
     private static void WriteFields(Dictionary<string, JsonElement>? fields)
     {
-        if (fields is null || fields.Count == 0) return;
+        if (fields is null || fields.Count == 0)
+            return;
 
         AnsiConsole.MarkupLine("[bold]Fields[/]");
         foreach (var (name, value) in fields)
         {
-            var required = value.TryGetProperty("required", out var r) && r.ValueKind == JsonValueKind.True;
+            var required =
+                value.TryGetProperty("required", out var r) && r.ValueKind == JsonValueKind.True;
             var marker = required ? " [dim](required)[/]" : "";
             AnsiConsole.MarkupLine($"  [dim]•[/] {name.EscapeMarkup()}{marker}");
         }
@@ -67,11 +78,14 @@ public sealed class ScriptGetCommand(IAuthService auth, IHassClient client)
 
     private static void WriteSequence(JsonElement[] sequence)
     {
-        if (sequence.Length == 0) return;
+        if (sequence.Length == 0)
+            return;
 
         AnsiConsole.MarkupLine("[bold]Actions[/]");
         for (var i = 0; i < sequence.Length; i++)
-            AnsiConsole.MarkupLine($"  [dim]{i + 1}.[/] {SummarizeAction(sequence[i]).EscapeMarkup()}");
+            AnsiConsole.MarkupLine(
+                $"  [dim]{i + 1}.[/] {SummarizeAction(sequence[i]).EscapeMarkup()}"
+            );
         AnsiConsole.WriteLine();
     }
 
@@ -79,23 +93,31 @@ public sealed class ScriptGetCommand(IAuthService auth, IHassClient client)
     {
         var actionName = action.TryGetProperty("action", out var a) ? a.GetString() ?? "" : "";
         var target = "";
-        if (action.TryGetProperty("target", out var t) &&
-            t.TryGetProperty("entity_id", out var eid))
-            target = eid.ValueKind == JsonValueKind.Array
-                ? string.Join(", ", eid.EnumerateArray().Select(x => x.GetString()))
-                : eid.GetString() ?? "";
+        if (
+            action.TryGetProperty("target", out var t) && t.TryGetProperty("entity_id", out var eid)
+        )
+            target =
+                eid.ValueKind == JsonValueKind.Array
+                    ? string.Join(", ", eid.EnumerateArray().Select(x => x.GetString()))
+                    : eid.GetString() ?? "";
 
         if (!string.IsNullOrEmpty(actionName) && !string.IsNullOrEmpty(target))
             return $"{actionName} → {target}";
         if (!string.IsNullOrEmpty(actionName))
             return actionName;
 
-        if (action.TryGetProperty("delay", out var delay)) return $"delay: {delay}";
-        if (action.TryGetProperty("choose", out _)) return "choose";
-        if (action.TryGetProperty("repeat", out _)) return "repeat";
-        if (action.TryGetProperty("if", out _)) return "if/then";
-        if (action.TryGetProperty("variables", out _)) return "variables";
-        if (action.TryGetProperty("parallel", out _)) return "parallel";
+        if (action.TryGetProperty("delay", out var delay))
+            return $"delay: {delay}";
+        if (action.TryGetProperty("choose", out _))
+            return "choose";
+        if (action.TryGetProperty("repeat", out _))
+            return "repeat";
+        if (action.TryGetProperty("if", out _))
+            return "if/then";
+        if (action.TryGetProperty("variables", out _))
+            return "variables";
+        if (action.TryGetProperty("parallel", out _))
+            return "parallel";
         return "unknown action";
     }
 }

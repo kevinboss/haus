@@ -7,8 +7,12 @@ using Spectre.Console.Cli;
 
 namespace Haus.Commands.App;
 
-public abstract class AppLifecycleCommand(IAuthService auth, IHassClient client, AppAction action, string pastTense)
-    : HausCommand<AppLifecycleCommand.Settings>(auth)
+public abstract class AppLifecycleCommand(
+    IAuthService auth,
+    IHassClient client,
+    AppAction action,
+    string pastTense
+) : HausCommand<AppLifecycleCommand.Settings>(auth)
 {
     public sealed class Settings : HausSettings
     {
@@ -17,15 +21,22 @@ public abstract class AppLifecycleCommand(IAuthService auth, IHassClient client,
         public required string Slug { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         await client.Apps.RunAsync(settings.Slug, action, cancellationToken);
 
-        OutputHelper.WriteResult(settings,
+        OutputHelper.WriteResult(
+            settings,
             new { action = pastTense, slug = settings.Slug },
-            () => AnsiConsole.MarkupLine(
-                $"[green]{char.ToUpperInvariant(pastTense[0])}{pastTense[1..]}[/] [bold]{settings.Slug.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(settings.Slug));
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]{char.ToUpperInvariant(pastTense[0])}{pastTense[1..]}[/] [bold]{settings.Slug.EscapeMarkup()}[/]"
+                ),
+            () => Console.WriteLine(settings.Slug)
+        );
 
         return 0;
     }

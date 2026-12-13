@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -17,20 +17,35 @@ public sealed class AutomationDeleteCommand(IAuthService auth, IHassClient clien
         public required string AutomationId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
-        var state = await client.States.GetAsync<AutomationState>(settings.AutomationId, cancellationToken);
+        var state = await client.States.GetAsync<AutomationState>(
+            settings.AutomationId,
+            cancellationToken
+        );
         if (state.Attributes.Id is null)
         {
-            OutputHelper.WriteError(settings, $"No config ID found for '{settings.AutomationId}'. Is it a valid automation?");
+            OutputHelper.WriteError(
+                settings,
+                $"No config ID found for '{settings.AutomationId}'. Is it a valid automation?"
+            );
             return 1;
         }
 
         await client.AutomationConfig.DeleteAsync(state.Attributes.Id, cancellationToken);
 
-        OutputHelper.WriteResult(settings, new { deleted = settings.AutomationId },
-            () => AnsiConsole.MarkupLine($"[green]Deleted[/] [bold]{settings.AutomationId.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(settings.AutomationId));
+        OutputHelper.WriteResult(
+            settings,
+            new { deleted = settings.AutomationId },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Deleted[/] [bold]{settings.AutomationId.EscapeMarkup()}[/]"
+                ),
+            () => Console.WriteLine(settings.AutomationId)
+        );
 
         return 0;
     }

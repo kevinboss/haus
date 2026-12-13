@@ -10,19 +10,26 @@ using Spectre.Console;
     "CA1716:Identifiers should not match keywords",
     Justification = "Mirrors the haus event command, like the other command namespaces. Nothing outside this repository references it.",
     Scope = "namespace",
-    Target = "~N:Haus.Commands.Event")]
+    Target = "~N:Haus.Commands.Event"
+)]
 
 namespace Haus.Commands.Event;
 
-public sealed class EventListCommand(IAuthService auth, IHassClient client) : HausCommand<EventListCommand.Settings>(auth)
+public sealed class EventListCommand(IAuthService auth, IHassClient client)
+    : HausCommand<EventListCommand.Settings>(auth)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var events = await client.Events.ListTypesAsync(cancellationToken);
 
-        OutputHelper.WriteResult(settings, events,
+        OutputHelper.WriteResult(
+            settings,
+            events,
             () =>
             {
                 var table = new Table()
@@ -34,7 +41,8 @@ public sealed class EventListCommand(IAuthService auth, IHassClient client) : Ha
                 {
                     table.AddRow(
                         evt.Event.EscapeMarkup(),
-                        evt.ListenerCount.ToString(CultureInfo.CurrentCulture));
+                        evt.ListenerCount.ToString(CultureInfo.CurrentCulture)
+                    );
                 }
 
                 AnsiConsole.Write(table);
@@ -44,11 +52,18 @@ public sealed class EventListCommand(IAuthService auth, IHassClient client) : Ha
             {
                 OutputHelper.WriteColumns(
                     ["EVENT TYPE", "LISTENER COUNT"],
-                    events.OrderBy(e => e.Event).Select(e => new[]
-                    {
-                        e.Event, e.ListenerCount.ToString(CultureInfo.InvariantCulture)
-                    }));
-            });
+                    events
+                        .OrderBy(e => e.Event)
+                        .Select(e =>
+                            new[]
+                            {
+                                e.Event,
+                                e.ListenerCount.ToString(CultureInfo.InvariantCulture),
+                            }
+                        )
+                );
+            }
+        );
 
         return 0;
     }

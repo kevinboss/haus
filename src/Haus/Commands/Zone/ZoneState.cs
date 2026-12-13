@@ -12,10 +12,12 @@ internal sealed record ZoneAttributes(
     [property: JsonPropertyName("persons")] List<string>? Persons,
     [property: JsonPropertyName("editable")] bool Editable,
     [property: JsonPropertyName("icon")] string? Icon,
-    [property: JsonPropertyName("friendly_name")] string? FriendlyName);
+    [property: JsonPropertyName("friendly_name")] string? FriendlyName
+);
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record ZoneState(
     [property: JsonPropertyName("entity_id")] string EntityId,
     [property: JsonPropertyName("state")] string State,
-    [property: JsonPropertyName("attributes")] ZoneAttributes Attributes);
+    [property: JsonPropertyName("attributes")] ZoneAttributes Attributes
+);

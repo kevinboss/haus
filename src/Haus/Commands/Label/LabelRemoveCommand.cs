@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -30,17 +30,36 @@ public sealed class LabelRemoveCommand(IAuthService auth, IHassClient client)
                 : ValidationResult.Error("Pass at least one target: --entity and/or --area.");
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         // No label-existence check here: removing a stale/deleted label id from entries is valid cleanup.
         var (changed, total) = await LabelAssignment.ApplyAsync(
-            client, settings.LabelId, settings.Entities, settings.Areas, add: false, cancellationToken);
+            client,
+            settings.LabelId,
+            settings.Entities,
+            settings.Areas,
+            add: false,
+            cancellationToken
+        );
 
-        OutputHelper.WriteResult(settings,
-            new { action = "removed", label_id = settings.LabelId, changed, total },
-            () => AnsiConsole.MarkupLine(
-                $"[green]Removed[/] [bold]{settings.LabelId.EscapeMarkup()}[/] from {changed} of {total} target(s) [dim]({total - changed} didn't have it)[/]"),
-            () => Console.WriteLine(settings.LabelId));
+        OutputHelper.WriteResult(
+            settings,
+            new
+            {
+                action = "removed",
+                label_id = settings.LabelId,
+                changed,
+                total,
+            },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Removed[/] [bold]{settings.LabelId.EscapeMarkup()}[/] from {changed} of {total} target(s) [dim]({total - changed} didn't have it)[/]"
+                ),
+            () => Console.WriteLine(settings.LabelId)
+        );
 
         return 0;
     }

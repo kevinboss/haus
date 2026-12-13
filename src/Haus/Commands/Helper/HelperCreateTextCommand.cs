@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Spectre.Console.Cli;
 
 namespace Haus.Commands.Helper;
@@ -46,12 +46,26 @@ public sealed class HelperCreateTextCommand(IAuthService auth, IHassClient clien
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
     {
         var body = new Dictionary<string, object?>();
-        if (settings.Initial is not null) body["initial"] = settings.Initial;
-        if (settings.Min is not null) body["min"] = settings.Min.Value;
-        if (settings.Max is not null) body["max"] = settings.Max.Value;
-        if (settings.Mode is not null) body["mode"] = settings.Mode;
-        if (settings.Pattern is not null) body["pattern"] = settings.Pattern;
+        if (settings.Initial is not null)
+            body["initial"] = settings.Initial;
+        if (settings.Min is not null)
+            body["min"] = settings.Min.Value;
+        if (settings.Max is not null)
+            body["max"] = settings.Max.Value;
+        if (settings.Mode is not null)
+            body["mode"] = settings.Mode;
+        if (settings.Pattern is not null)
+            body["pattern"] = settings.Pattern;
 
-        return HelperCreator.CreateAsync(client, HelperKind.Text, settings.Name, settings.ObjectId, settings.Icon, body, settings, cancellationToken);
+        return HelperCreator.CreateAsync(
+            client,
+            HelperKind.Text,
+            settings.Name,
+            settings.ObjectId,
+            settings.Icon,
+            body,
+            settings,
+            cancellationToken
+        );
     }
 }

@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -18,11 +18,15 @@ public sealed class IntegrationGetCommand(IAuthService auth, IHassClient client)
         public required string EntryId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
         var entries = await client.Integration.ListAsync(cancellationToken);
         var entry = entries.FirstOrDefault(e =>
-            string.Equals(e.EntryId, settings.EntryId, StringComparison.Ordinal));
+            string.Equals(e.EntryId, settings.EntryId, StringComparison.Ordinal)
+        );
         if (entry is null)
         {
             OutputHelper.WriteError(settings, $"Config entry not found: {settings.EntryId}");
@@ -34,11 +38,19 @@ public sealed class IntegrationGetCommand(IAuthService auth, IHassClient client)
         {
             try
             {
-                schema = await client.Integration.InitOptionsAsync(settings.EntryId, cancellationToken);
+                schema = await client.Integration.InitOptionsAsync(
+                    settings.EntryId,
+                    cancellationToken
+                );
                 if (schema.FlowId is { Length: > 0 } flowId)
                 {
-                    try { await client.Integration.AbortOptionsAsync(flowId, cancellationToken); }
-                    catch { /* best-effort cleanup */ }
+                    try
+                    {
+                        await client.Integration.AbortOptionsAsync(flowId, cancellationToken);
+                    }
+                    catch
+                    { /* best-effort cleanup */
+                    }
                 }
             }
             catch
@@ -47,29 +59,45 @@ public sealed class IntegrationGetCommand(IAuthService auth, IHassClient client)
             }
         }
 
-        OutputHelper.WriteResult(settings, new { entry, schema },
+        OutputHelper.WriteResult(
+            settings,
+            new { entry, schema },
             humanOutput: () => WriteHuman(entry, schema),
-            porcelainOutput: () => WritePorcelain(entry, schema));
+            porcelainOutput: () => WritePorcelain(entry, schema)
+        );
 
         return 0;
     }
 
     private static void WriteHuman(ConfigEntry e, OptionsFlowStep? schema)
     {
-        AnsiConsole.MarkupLine($"[bold]{e.Title.EscapeMarkup()}[/] [dim]({e.Domain.EscapeMarkup()})[/]");
+        AnsiConsole.MarkupLine(
+            $"[bold]{e.Title.EscapeMarkup()}[/] [dim]({e.Domain.EscapeMarkup()})[/]"
+        );
         AnsiConsole.WriteLine();
 
-        var meta = new Table().Border(TableBorder.None).HideHeaders()
-            .AddColumn("Key").AddColumn("Value");
+        var meta = new Table()
+            .Border(TableBorder.None)
+            .HideHeaders()
+            .AddColumn("Key")
+            .AddColumn("Value");
         meta.AddRow("[dim]Entry ID[/]", e.EntryId.EscapeMarkup());
         meta.AddRow("[dim]State[/]", e.State?.EscapeMarkup() ?? "");
         meta.AddRow("[dim]Source[/]", e.Source?.EscapeMarkup() ?? "");
         meta.AddRow("[dim]Supports options[/]", e.SupportsOptions ? "yes" : "no");
-        meta.AddRow("[dim]Disabled[/]", e.DisabledBy is null ? "no" : $"yes ({e.DisabledBy.EscapeMarkup()})");
-        if (e.Reason is not null) meta.AddRow("[dim]Reason[/]", e.Reason.EscapeMarkup());
+        meta.AddRow(
+            "[dim]Disabled[/]",
+            e.DisabledBy is null ? "no" : $"yes ({e.DisabledBy.EscapeMarkup()})"
+        );
+        if (e.Reason is not null)
+            meta.AddRow("[dim]Reason[/]", e.Reason.EscapeMarkup());
         AnsiConsole.Write(meta);
 
-        if (schema is null || schema.Type != "form" || schema.DataSchema is not { ValueKind: JsonValueKind.Array } fields)
+        if (
+            schema is null
+            || schema.Type != "form"
+            || schema.DataSchema is not { ValueKind: JsonValueKind.Array } fields
+        )
         {
             if (e.SupportsOptions)
                 AnsiConsole.MarkupLine("\n[dim]No options schema returned.[/]");
@@ -77,9 +105,15 @@ public sealed class IntegrationGetCommand(IAuthService auth, IHassClient client)
         }
 
         AnsiConsole.WriteLine();
-        AnsiConsole.MarkupLine($"[bold]Options[/] [dim](step: {schema.StepId?.EscapeMarkup() ?? "init"})[/]");
-        var table = new Table().Border(TableBorder.Rounded)
-            .AddColumn("Field").AddColumn("Type").AddColumn("Default").AddColumn("Required");
+        AnsiConsole.MarkupLine(
+            $"[bold]Options[/] [dim](step: {schema.StepId?.EscapeMarkup() ?? "init"})[/]"
+        );
+        var table = new Table()
+            .Border(TableBorder.Rounded)
+            .AddColumn("Field")
+            .AddColumn("Type")
+            .AddColumn("Default")
+            .AddColumn("Required");
 
         foreach (var f in fields.EnumerateArray())
         {
@@ -91,10 +125,13 @@ public sealed class IntegrationGetCommand(IAuthService auth, IHassClient client)
                 name.EscapeMarkup(),
                 type.EscapeMarkup(),
                 def.EscapeMarkup(),
-                required ? "[yellow]yes[/]" : "[dim]no[/]");
+                required ? "[yellow]yes[/]" : "[dim]no[/]"
+            );
         }
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine($"[dim]Submit with: haus integration configure {e.EntryId} --data '{{...}}'[/]");
+        AnsiConsole.MarkupLine(
+            $"[dim]Submit with: haus integration configure {e.EntryId} --data '{{...}}'[/]"
+        );
     }
 
     private static void WritePorcelain(ConfigEntry e, OptionsFlowStep? schema)
@@ -107,19 +144,26 @@ public sealed class IntegrationGetCommand(IAuthService auth, IHassClient client)
         OutputHelper.WriteKeyValue("supports_options", e.SupportsOptions ? "yes" : "no");
         OutputHelper.WriteKeyValue("disabled_by", e.DisabledBy ?? "");
 
-        if (schema is null || schema.Type != "form" || schema.DataSchema is not { ValueKind: JsonValueKind.Array } fields)
+        if (
+            schema is null
+            || schema.Type != "form"
+            || schema.DataSchema is not { ValueKind: JsonValueKind.Array } fields
+        )
             return;
 
         Console.WriteLine();
         OutputHelper.WriteColumns(
             ["FIELD", "TYPE", "DEFAULT", "REQUIRED"],
-            fields.EnumerateArray().Select(f =>
-            {
-                var name = f.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                var type = f.TryGetProperty("type", out var t) ? t.GetString() ?? "" : "";
-                var def = f.TryGetProperty("default", out var d) ? d.ToString() : "";
-                var required = f.TryGetProperty("required", out var r) && r.GetBoolean();
-                return new[] { name, type, def, required ? "yes" : "no" };
-            }));
+            fields
+                .EnumerateArray()
+                .Select(f =>
+                {
+                    var name = f.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+                    var type = f.TryGetProperty("type", out var t) ? t.GetString() ?? "" : "";
+                    var def = f.TryGetProperty("default", out var d) ? d.ToString() : "";
+                    var required = f.TryGetProperty("required", out var r) && r.GetBoolean();
+                    return new[] { name, type, def, required ? "yes" : "no" };
+                })
+        );
     }
 }

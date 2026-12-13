@@ -21,15 +21,32 @@ public sealed class RepairIgnoreCommand(IAuthService auth, IHassClient client)
         public required string IssueId { get; init; }
     }
 
-    protected override async Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
     {
-        await client.Repairs.SetIgnoredAsync(settings.Domain, settings.IssueId, true, cancellationToken);
+        await client.Repairs.SetIgnoredAsync(
+            settings.Domain,
+            settings.IssueId,
+            true,
+            cancellationToken
+        );
 
-        OutputHelper.WriteResult(settings,
-            new { action = "ignored", domain = settings.Domain, issue_id = settings.IssueId },
-            () => AnsiConsole.MarkupLine(
-                $"[green]Ignored[/] [bold]{settings.Domain.EscapeMarkup()}/{settings.IssueId.EscapeMarkup()}[/]"),
-            () => OutputHelper.WriteKeyValue(settings.Domain, settings.IssueId));
+        OutputHelper.WriteResult(
+            settings,
+            new
+            {
+                action = "ignored",
+                domain = settings.Domain,
+                issue_id = settings.IssueId,
+            },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Ignored[/] [bold]{settings.Domain.EscapeMarkup()}/{settings.IssueId.EscapeMarkup()}[/]"
+                ),
+            () => OutputHelper.WriteKeyValue(settings.Domain, settings.IssueId)
+        );
 
         return 0;
     }

@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Haus.HassClient;
 using Haus.Auth;
+using Haus.HassClient;
 using Spectre.Console.Cli;
 
 namespace Haus.Commands.Helper;
@@ -35,10 +35,20 @@ public sealed class HelperCreateTimerCommand(IAuthService auth, IHassClient clie
     {
         var body = new Dictionary<string, object?>
         {
-            ["duration"] = (int)DurationParser.Parse(settings.Duration).TotalSeconds
+            ["duration"] = (int)DurationParser.Parse(settings.Duration).TotalSeconds,
         };
-        if (settings.Restore) body["restore"] = true;
+        if (settings.Restore)
+            body["restore"] = true;
 
-        return HelperCreator.CreateAsync(client, HelperKind.Timer, settings.Name, settings.ObjectId, settings.Icon, body, settings, cancellationToken);
+        return HelperCreator.CreateAsync(
+            client,
+            HelperKind.Timer,
+            settings.Name,
+            settings.ObjectId,
+            settings.Icon,
+            body,
+            settings,
+            cancellationToken
+        );
     }
 }
