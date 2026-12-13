@@ -9,8 +9,7 @@ Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 ```bash
 dotnet build
 dotnet run --project src/Haus -- <command> [options]
-dotnet test
-dotnet format
+dotnet csharpier format .
 ```
 
 ## Repository layout
@@ -52,5 +51,5 @@ attaches them to the release.
 
 ## Pull requests
 
-Fork the repository, make your changes on a branch, verify `dotnet build`,
-`dotnet test`, and `dotnet format`, then open a pull request.
+Fork the repository, make your changes on a branch, verify `dotnet build`
+and `dotnet csharpier format .`, then open a pull request.

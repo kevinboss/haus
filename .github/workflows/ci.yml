@@ -17,5 +17,10 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Check formatting
+        run: |
+          dotnet tool restore
+          dotnet csharpier check .
+
       - name: Build
         run: dotnet build Haus.slnx -c Release

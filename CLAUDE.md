@@ -7,7 +7,7 @@ A command-line interface for Home Assistant built on .NET 10. Licensed GPL-3.0.
 ```bash
 dotnet build
 dotnet run --project src/Haus -- <command> [options]
-dotnet format
+dotnet csharpier format .
 ```
 
 ## Tech Stack
@@ -99,6 +99,7 @@ Dependency direction: `Haus → Haus.HassClient`. `Haus.HassClient` takes an `IT
   - `app`: app list/get/configure/start/stop/restart commands (Supervisor apps).
   - `matter`: matter commission command.
   - `skill`: skill install command.
+- `.githooks/pre-commit` formats the staged C#, project and XAML files with CSharpier and only checks those with unstaged changes. CI fails on unformatted files. Enable the hook once per clone with `git config core.hooksPath .githooks`.
 
 ## Releases
 
