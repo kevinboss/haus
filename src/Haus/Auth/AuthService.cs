@@ -115,7 +115,7 @@ public sealed class AuthService : IAuthService, ITokenProvider
             ?? throw new InvalidOperationException("Empty token response.");
     }
 
-    private async Task<(string Url, string AccessToken)> RefreshTokenAsync(
+    private static async Task<(string Url, string AccessToken)> RefreshTokenAsync(
         TokenData tokenData, CancellationToken cancellationToken)
     {
         var response = await SharedHttpClient.PostAsync(

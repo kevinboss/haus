@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.ComponentModel;
 using Haus.HassClient;
 using System.Net;
@@ -35,7 +36,7 @@ public sealed class SceneCreateCommand(IAuthService auth, IHassClient client)
         var json = TextInput.Resolve(settings.Data, settings.FromFile)!;
         var config = ParseTyped<SceneConfig>(json);
 
-        var configId = settings.ConfigId ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString();
+        var configId = settings.ConfigId ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
 
         if (await ConfigIdExists(configId, cancellationToken))
         {

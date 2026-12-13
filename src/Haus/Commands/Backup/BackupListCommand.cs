@@ -1,3 +1,4 @@
+using System.Globalization;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -34,7 +35,7 @@ public sealed class BackupListCommand(IAuthService auth, IHassClient client)
                         (b.Name ?? "").EscapeMarkup(),
                         (b.Date ?? "").EscapeMarkup(),
                         (b.HomeassistantVersion ?? "").EscapeMarkup(),
-                        b.SizeMb?.ToString("0.0") ?? "",
+                        b.SizeMb?.ToString("0.0", CultureInfo.CurrentCulture) ?? "",
                         b.Protected ? "[yellow]yes[/]" : "[dim]no[/]");
                 }
 
@@ -45,7 +46,7 @@ public sealed class BackupListCommand(IAuthService auth, IHassClient client)
                 ["BACKUP ID", "NAME", "DATE", "HA_VERSION", "SIZE_MB", "PROTECTED"],
                 sorted.Select(b => new[]
                 {
-                    b.BackupId, b.Name ?? "", b.Date ?? "", b.HomeassistantVersion ?? "", b.SizeMb?.ToString("0.0") ?? "", b.Protected ? "yes" : "no"
+                    b.BackupId, b.Name ?? "", b.Date ?? "", b.HomeassistantVersion ?? "", b.SizeMb?.ToString("0.0", CultureInfo.CurrentCulture) ?? "", b.Protected ? "yes" : "no"
                 })));
 
         return 0;

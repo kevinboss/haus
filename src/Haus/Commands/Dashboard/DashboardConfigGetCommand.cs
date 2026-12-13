@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.ComponentModel;
 using Haus.HassClient;
 using System.Text.Json;
@@ -66,11 +67,11 @@ public sealed class DashboardConfigGetCommand(IAuthService auth, IHassClient cli
                 ? vc.GetArrayLength() : 0;
 
             table.AddRow(
-                (i++).ToString(),
+                (i++).ToString(CultureInfo.CurrentCulture),
                 title.EscapeMarkup(),
                 path.EscapeMarkup(),
                 icon.EscapeMarkup(),
-                cards.ToString());
+                cards.ToString(CultureInfo.CurrentCulture));
         }
 
         AnsiConsole.Write(table);
@@ -88,11 +89,11 @@ public sealed class DashboardConfigGetCommand(IAuthService auth, IHassClient cli
             ["INDEX", "TITLE", "PATH", "ICON", "CARDS"],
             views.Select(view => new[]
             {
-                (i++).ToString(),
+                (i++).ToString(CultureInfo.InvariantCulture),
                 view.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "",
                 view.TryGetProperty("path", out var p) ? p.GetString() ?? "" : "",
                 view.TryGetProperty("icon", out var ic) ? ic.GetString() ?? "" : "",
-                (view.TryGetProperty("cards", out var c) && c.ValueKind == JsonValueKind.Array ? c.GetArrayLength() : 0).ToString()
+                (view.TryGetProperty("cards", out var c) && c.ValueKind == JsonValueKind.Array ? c.GetArrayLength() : 0).ToString(CultureInfo.InvariantCulture)
             }));
     }
 }

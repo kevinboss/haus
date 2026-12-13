@@ -141,6 +141,6 @@ public sealed class SceneGetCommand(IAuthService auth, IHassClient client)
 
     private static string FormatLastActivated(string state) =>
         DateTimeOffset.TryParse(state, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dt)
-            ? dt.ToLocalTime().ToString("g", CultureInfo.InvariantCulture)
+            ? dt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
             : state;
 }

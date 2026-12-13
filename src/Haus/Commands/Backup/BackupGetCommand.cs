@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.ComponentModel;
 using System.Text.Json;
 using Haus.HassClient;
@@ -45,7 +46,7 @@ public sealed class BackupGetCommand(IAuthService auth, IHassClient client)
         Row("HA Included", "homeassistant_included");
         Row("Database Included", "database_included");
         if (doc.TryGetProperty("addons", out var a) && a.ValueKind == JsonValueKind.Array)
-            table.AddRow("[dim]Add-ons[/]", a.GetArrayLength().ToString());
+            table.AddRow("[dim]Add-ons[/]", a.GetArrayLength().ToString(CultureInfo.CurrentCulture));
         if (doc.TryGetProperty("folders", out var f) && f.ValueKind == JsonValueKind.Array)
             table.AddRow("[dim]Folders[/]", string.Join(", ", f.EnumerateArray().Select(x => x.GetString())).EscapeMarkup());
         if (doc.TryGetProperty("agents", out var ag) && ag.ValueKind == JsonValueKind.Object)

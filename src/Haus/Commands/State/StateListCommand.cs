@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using Haus.HassClient;
 using Haus.Auth;
@@ -30,7 +31,7 @@ public sealed class StateListCommand(IAuthService auth, IHassClient client) : Ha
                     table.AddRow(
                         state.EntityId.EscapeMarkup(),
                         state.State.EscapeMarkup(),
-                        state.LastChanged.LocalDateTime.ToString("g").EscapeMarkup());
+                        state.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture).EscapeMarkup());
                 }
 
                 AnsiConsole.Write(table);
@@ -42,7 +43,7 @@ public sealed class StateListCommand(IAuthService auth, IHassClient client) : Ha
                     ["ENTITY ID", "STATE", "LAST CHANGED"],
                     sorted.Select(s => new[]
                     {
-                        s.EntityId, s.State, s.LastChanged.LocalDateTime.ToString("g")
+                        s.EntityId, s.State, s.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
                     }));
             });
 

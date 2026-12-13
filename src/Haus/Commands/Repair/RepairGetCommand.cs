@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.ComponentModel;
 using System.Text.Json;
 using Haus.Auth;
@@ -57,7 +58,7 @@ public sealed class RepairGetCommand(IAuthService auth, IHassClient client)
         table.AddRow("Fixable", issue.IsFixable ? "[green]yes[/]" : "[dim]no[/]");
         table.AddRow("Ignored", issue.Ignored ? "[yellow]yes[/]" : "[dim]no[/]");
         if (issue.Created is { } created)
-            table.AddRow("Created", created.ToLocalTime().ToString("yyyy-MM-dd HH:mm"));
+            table.AddRow("Created", created.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture));
         if (issue.IssueDomain is { } issueDomain)
             table.AddRow("Issue domain", issueDomain.EscapeMarkup());
         if (issue.BreaksInHaVersion is { } breaks)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Commands.State;
@@ -28,13 +29,13 @@ public sealed class AutomationListCommand(IAuthService auth, IHassClient client)
                     s.EntityId,
                     GetFriendlyName(s),
                     s.State,
-                    s.LastChanged.LocalDateTime.ToString("g")
+                    s.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
                 })));
 
         return 0;
     }
 
-    private static void WriteHumanOutput(IReadOnlyList<EntityState> automations)
+    private static void WriteHumanOutput(List<EntityState> automations)
     {
         var table = new Table()
             .Border(TableBorder.Rounded)
@@ -50,7 +51,7 @@ public sealed class AutomationListCommand(IAuthService auth, IHassClient client)
                 s.EntityId.EscapeMarkup(),
                 GetFriendlyName(s).EscapeMarkup(),
                 stateMarkup,
-                s.LastChanged.LocalDateTime.ToString("g").EscapeMarkup());
+                s.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture).EscapeMarkup());
         }
 
         AnsiConsole.Write(table);

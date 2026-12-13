@@ -1,3 +1,4 @@
+using System.Globalization;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Commands.State;
@@ -33,7 +34,7 @@ public sealed class ScriptListCommand(IAuthService auth, IHassClient client)
         return 0;
     }
 
-    private static void WriteHumanOutput(IReadOnlyList<EntityState> scripts)
+    private static void WriteHumanOutput(List<EntityState> scripts)
     {
         var table = new Table()
             .Border(TableBorder.Rounded)
@@ -67,7 +68,7 @@ public sealed class ScriptListCommand(IAuthService auth, IHassClient client)
         if (string.IsNullOrEmpty(text)) return "never";
 
         return DateTimeOffset.TryParse(text, out var dt)
-            ? dt.LocalDateTime.ToString("g")
+            ? dt.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
             : text;
     }
 }

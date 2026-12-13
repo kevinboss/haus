@@ -1,3 +1,4 @@
+using System.Globalization;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -25,7 +26,7 @@ public sealed class EventListCommand(IAuthService auth, IHassClient client) : Ha
                 {
                     table.AddRow(
                         evt.Event.EscapeMarkup(),
-                        evt.ListenerCount.ToString());
+                        evt.ListenerCount.ToString(CultureInfo.CurrentCulture));
                 }
 
                 AnsiConsole.Write(table);
@@ -37,7 +38,7 @@ public sealed class EventListCommand(IAuthService auth, IHassClient client) : Ha
                     ["EVENT TYPE", "LISTENER COUNT"],
                     events.OrderBy(e => e.Event).Select(e => new[]
                     {
-                        e.Event, e.ListenerCount.ToString()
+                        e.Event, e.ListenerCount.ToString(CultureInfo.InvariantCulture)
                     }));
             });
 

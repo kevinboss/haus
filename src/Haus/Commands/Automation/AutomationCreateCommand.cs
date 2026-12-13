@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.ComponentModel;
 using Haus.HassClient;
 using System.Net;
@@ -36,7 +37,7 @@ public sealed class AutomationCreateCommand(IAuthService auth, IHassClient clien
         var config = ParseTyped<AutomationConfig>(json);
 
         var configIdProvided = settings.ConfigId is not null;
-        var configId = settings.ConfigId ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString();
+        var configId = settings.ConfigId ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
 
         if (await ConfigIdExists(configId, cancellationToken))
         {
