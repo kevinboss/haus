@@ -68,10 +68,47 @@ Dependency direction: `Haus → Haus.HassClient`. `Haus.HassClient` takes an `IT
 - Constants over magic strings/numbers
 - C# 14 `field` keyword where it reduces boilerplate
 
+## Commits
+
+- Commit messages follow the `commit` skill (Conventional Commits).
+- Scopes (omit the scope when a change spans many areas):
+  - `auth`: OAuth2 PKCE, token storage, browser helper.
+  - `connection`: HassWSApi wrapper, REST client, connection state.
+  - `state`: state list/get/set/delete commands.
+  - `service`: service list/call commands.
+  - `event`: event list/fire commands.
+  - `device`: device registry list/get/update commands.
+  - `entity`: entity registry list/get/rename/rename-id/update/delete commands.
+  - `area`: area registry list/get/create/update/delete commands.
+  - `label`: label registry list/get/create/update/delete + assign/remove commands.
+  - `automation`: automation get/toggle/create/update/delete commands.
+  - `script`: script get/create/update/delete commands.
+  - `scene`: scene list/get/create/update/delete/activate commands.
+  - `zone`: zone list/get/update commands.
+  - `integration`: integration list/get/configure/reload/enable/disable/remove/reauth/reconfigure commands (config-entry lifecycle + flows).
+  - `dashboard`: Lovelace dashboard list/get/create/update/delete + config get/save commands.
+  - `update`: update list command (Home Assistant update entities).
+  - `log`: error log command.
+  - `logbook`: logbook list command.
+  - `history`: state history command.
+  - `config`: DI registration, hosting setup, config check command.
+  - `hass`: hass lifecycle commands (restart/stop/reload).
+  - `backup`: backup list/get/create/delete commands (core backup API).
+  - `repair`: repair issue list/get/fix/ignore/unignore commands (HA repairs / issue registry).
+  - `search`: search related command.
+  - `app`: app list/get/configure/start/stop/restart commands (Supervisor apps).
+  - `matter`: matter commission command.
+  - `skill`: skill install command.
+
+## Releases
+
+- Releases follow the `release` skill.
+  The workflows take the version from the tag, so a release needs no commit.
+
 ## Skills
 
 - When adding or modifying CLI commands, update `.claude/skills/haus/SKILL.md` to reflect the changes.
-- When adding a new command scope, add it to `.claude/skills/commit/SKILL.md` under **Scopes**.
+- When adding a new command scope, add it to the scopes under Commits above.
 - When adding user-facing features, update `README.md` to reflect the changes.
 
 ## Configuration
