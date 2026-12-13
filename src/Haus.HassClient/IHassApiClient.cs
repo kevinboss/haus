@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 
 namespace Haus.HassClient;
@@ -32,6 +33,10 @@ public interface IHassApiClient
     Task<JsonElement> CallServiceAsync(string domain, string service, object? data = null, CancellationToken cancellationToken = default);
 
     // POST /api/template
+    [SuppressMessage(
+        "Naming",
+        "CA1716:Identifiers should not match keywords",
+        Justification = "Home Assistant calls it a template. Nothing outside this repository references it.")]
     Task<string> RenderTemplateAsync(string template, object? variables = null, CancellationToken cancellationToken = default);
 
     // POST /api/config/core/check_config
@@ -66,17 +71,17 @@ public interface IHassApiClient
 
     // GET /api/history/period/{start}?filter_entity_id=...&end_time=...&minimal_response&no_attributes
     Task<IReadOnlyList<IReadOnlyList<HistoryState>>> GetHistoryAsync(
-        DateTimeOffset start,
+        DateTimeOffset startTime,
         IEnumerable<string> entityIds,
-        DateTimeOffset? end = null,
+        DateTimeOffset? endTime = null,
         bool includeAttributes = true,
         CancellationToken cancellationToken = default);
 
     // GET /api/logbook/{start}?entity=...&end_time=...
     Task<IReadOnlyList<LogbookEntry>> ListLogbookEntriesAsync(
-        DateTimeOffset start,
+        DateTimeOffset startTime,
         string? entityId = null,
-        DateTimeOffset? end = null,
+        DateTimeOffset? endTime = null,
         CancellationToken cancellationToken = default);
 
     // POST /api/config/config_entries/options/flow {"handler": entry_id}

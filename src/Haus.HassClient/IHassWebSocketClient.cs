@@ -96,8 +96,8 @@ public interface IHassWebSocketClient
 
     // recorder/statistics_during_period
     Task<IReadOnlyDictionary<string, IReadOnlyList<StatisticsRow>>> GetStatisticsDuringPeriodAsync(
-        DateTimeOffset start,
-        DateTimeOffset end,
+        DateTimeOffset startTime,
+        DateTimeOffset endTime,
         IEnumerable<string> statisticIds,
         string period,
         CancellationToken cancellationToken = default);

@@ -310,8 +310,8 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
     }
 
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<StatisticsRow>>> GetStatisticsDuringPeriodAsync(
-        DateTimeOffset start,
-        DateTimeOffset end,
+        DateTimeOffset startTime,
+        DateTimeOffset endTime,
         IEnumerable<string> statisticIds,
         string period,
         CancellationToken cancellationToken = default)
@@ -319,8 +319,8 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
         var result = await SendAsync(new()
         {
             ["type"] = "recorder/statistics_during_period",
-            ["start_time"] = start.ToString("o", CultureInfo.InvariantCulture),
-            ["end_time"] = end.ToString("o", CultureInfo.InvariantCulture),
+            ["start_time"] = startTime.ToString("o", CultureInfo.InvariantCulture),
+            ["end_time"] = endTime.ToString("o", CultureInfo.InvariantCulture),
             ["statistic_ids"] = statisticIds.ToArray(),
             ["period"] = period
         }, cancellationToken);

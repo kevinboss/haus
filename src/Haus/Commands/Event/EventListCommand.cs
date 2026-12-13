@@ -1,8 +1,16 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
+
+[assembly: SuppressMessage(
+    "Naming",
+    "CA1716:Identifiers should not match keywords",
+    Justification = "Mirrors the haus event command, like the other command namespaces. Nothing outside this repository references it.",
+    Scope = "namespace",
+    Target = "~N:Haus.Commands.Event")]
 
 namespace Haus.Commands.Event;
 

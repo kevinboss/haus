@@ -4,8 +4,8 @@ namespace Haus.HassClient;
 public interface IStatisticsClient
 {
     Task<IReadOnlyDictionary<string, IReadOnlyList<StatisticsRow>>> GetDuringPeriodAsync(
-        DateTimeOffset start,
-        DateTimeOffset end,
+        DateTimeOffset startTime,
+        DateTimeOffset endTime,
         IEnumerable<string> statisticIds,
         string period,
         CancellationToken cancellationToken = default);
@@ -14,10 +14,10 @@ public interface IStatisticsClient
 internal sealed class StatisticsClient(IHassWebSocketClient ws) : IStatisticsClient
 {
     public Task<IReadOnlyDictionary<string, IReadOnlyList<StatisticsRow>>> GetDuringPeriodAsync(
-        DateTimeOffset start,
-        DateTimeOffset end,
+        DateTimeOffset startTime,
+        DateTimeOffset endTime,
         IEnumerable<string> statisticIds,
         string period,
         CancellationToken cancellationToken = default) =>
-        ws.GetStatisticsDuringPeriodAsync(start, end, statisticIds, period, cancellationToken);
+        ws.GetStatisticsDuringPeriodAsync(startTime, endTime, statisticIds, period, cancellationToken);
 }

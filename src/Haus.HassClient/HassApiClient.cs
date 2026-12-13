@@ -75,19 +75,19 @@ public sealed class HassApiClient(ITokenProvider tokens) : IHassApiClient, IDisp
         DeleteAsync($"/api/config/scene/config/{Uri.EscapeDataString(configId)}", cancellationToken);
 
     public async Task<IReadOnlyList<IReadOnlyList<HistoryState>>> GetHistoryAsync(
-        DateTimeOffset start,
+        DateTimeOffset startTime,
         IEnumerable<string> entityIds,
-        DateTimeOffset? end = null,
+        DateTimeOffset? endTime = null,
         bool includeAttributes = true,
         CancellationToken cancellationToken = default)
     {
-        var path = $"/api/history/period/{Uri.EscapeDataString(start.ToString("o", CultureInfo.InvariantCulture))}";
+        var path = $"/api/history/period/{Uri.EscapeDataString(startTime.ToString("o", CultureInfo.InvariantCulture))}";
         var queryParts = new List<string>
         {
             $"filter_entity_id={Uri.EscapeDataString(string.Join(',', entityIds))}"
         };
-        if (end is not null)
-            queryParts.Add($"end_time={Uri.EscapeDataString(end.Value.ToString("o", CultureInfo.InvariantCulture))}");
+        if (endTime is not null)
+            queryParts.Add($"end_time={Uri.EscapeDataString(endTime.Value.ToString("o", CultureInfo.InvariantCulture))}");
         if (!includeAttributes)
         {
             queryParts.Add("minimal_response");
@@ -100,17 +100,17 @@ public sealed class HassApiClient(ITokenProvider tokens) : IHassApiClient, IDisp
     }
 
     public async Task<IReadOnlyList<LogbookEntry>> ListLogbookEntriesAsync(
-        DateTimeOffset start,
+        DateTimeOffset startTime,
         string? entityId = null,
-        DateTimeOffset? end = null,
+        DateTimeOffset? endTime = null,
         CancellationToken cancellationToken = default)
     {
-        var path = $"/api/logbook/{Uri.EscapeDataString(start.ToString("o", CultureInfo.InvariantCulture))}";
+        var path = $"/api/logbook/{Uri.EscapeDataString(startTime.ToString("o", CultureInfo.InvariantCulture))}";
         var queryParts = new List<string>();
         if (entityId is not null)
             queryParts.Add($"entity={Uri.EscapeDataString(entityId)}");
-        if (end is not null)
-            queryParts.Add($"end_time={Uri.EscapeDataString(end.Value.ToString("o", CultureInfo.InvariantCulture))}");
+        if (endTime is not null)
+            queryParts.Add($"end_time={Uri.EscapeDataString(endTime.Value.ToString("o", CultureInfo.InvariantCulture))}");
         var url = queryParts.Count == 0 ? path : $"{path}?{string.Join('&', queryParts)}";
 
         return await GetAsync<List<LogbookEntry>>(url, cancellationToken);
