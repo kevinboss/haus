@@ -73,5 +73,5 @@ the Claude Code skill.
 
 ## How to contribute
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for build prerequisites (.NET 10 SDK),
+See [CONTRIBUTING.md](CONTRIBUTING.md) for build prerequisites (.NET 11 SDK),
 project layout, test commands, and pull request guidelines.

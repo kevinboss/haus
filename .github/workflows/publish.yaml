@@ -29,21 +29,25 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup dotnet
-        uses: actions/setup-dotnet@v5.0.1
+        uses: actions/setup-dotnet@v6.1.0
         with:
           global-json-file: global.json
 
       - name: Create build data
         shell: bash
         id: build-data
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          TARGET: ${{ matrix.target }}
         run: |
-          tag=$(git describe --tags --abbrev=0)
-          echo "tag=$tag" >> $GITHUB_OUTPUT
-          echo "version=${tag:1}" >> $GITHUB_OUTPUT
-          echo "release_name=haus-$tag-${{ matrix.target }}" >> $GITHUB_OUTPUT
+          {
+            echo "tag=$TAG"
+            echo "version=${TAG#v}"
+            echo "release_name=haus-$TAG-$TARGET"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Build
         shell: bash
@@ -60,7 +64,7 @@ jobs:
         shell: bash
         run: |
           7z a -tzip "${{ steps.build-data.outputs.release_name }}.zip" "./${{ steps.build-data.outputs.release_name }}/*"
-          cp "./${{ steps.build-data.outputs.release_name }}/Haus.exe" "./haus.exe"
+          cp "./${{ steps.build-data.outputs.release_name }}/haus.exe" .
         if: ${{ matrix.target == 'win-x64' }}
 
       - name: Delete output directory
@@ -76,3 +80,21 @@ jobs:
             haus.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  checksums:
+    name: Checksums
+    needs: release
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write SHA256SUMS
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir assets
+          (cd assets && sha256sum -- * > ../SHA256SUMS)
+          cat SHA256SUMS
+          gh release upload "$TAG" SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber

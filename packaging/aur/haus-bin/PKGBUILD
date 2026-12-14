@@ -13,5 +13,5 @@ source_x86_64=("${url}/releases/download/v${pkgver}/haus-v${pkgver}-linux-x64.ta
 sha256sums_x86_64=('SKIP')
 
 package() {
-  install -Dm755 "${srcdir}/haus-v${pkgver}-linux-x64/Haus" "${pkgdir}/usr/bin/haus"
+  install -Dm755 "${srcdir}/haus-v${pkgver}-linux-x64/haus" "${pkgdir}/usr/bin/haus"
 }
