@@ -1,16 +1,32 @@
-# Contributing to Haus
+# Contributing
 
 ## Prerequisites
 
 Install the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), the version `global.json` pins.
 
-## Build and test
+## Building
 
 ```bash
 dotnet build
 dotnet run --project src/Haus -- <command> [options]
 dotnet csharpier format .
 ```
+
+There are no automated tests: check a change by running the commands it touches against a Home Assistant instance.
+
+## Adding or changing commands
+
+Commands inherit `HausCommand<TSettings>` (or `AsyncCommand<TSettings>` when
+authentication is not required) with a nested `Settings` class, and call Home
+Assistant through `IHassClient`.
+
+Every command writes data to stdout through `OutputHelper.WriteResult` so it
+supports human-readable default output, `--porcelain` tab-separated text, and
+`--json`. Errors go to stderr.
+
+When you add or change a command, update [docs/commands.md](docs/commands.md)
+and `.claude/skills/haus/SKILL.md` so the documentation and embedded skill stay
+accurate.
 
 ## Repository layout
 
@@ -28,28 +44,16 @@ Other files:
 - `.claude/skills/haus/SKILL.md`: Source for the Claude Code skill embedded
 into the `Haus` assembly at build time.
 
-## Adding or changing commands
-
-Commands inherit `HausCommand<TSettings>` (or `AsyncCommand<TSettings>` when
-authentication is not required) with a nested `Settings` class, and call Home
-Assistant through `IHassClient`.
-
-Every command writes data to stdout through `OutputHelper.WriteResult` so it
-supports human-readable default output, `--porcelain` tab-separated text, and
-`--json`. Errors go to stderr.
-
-When you add or change a command, update [docs/commands.md](docs/commands.md)
-and `.claude/skills/haus/SKILL.md` so the documentation and embedded skill stay
-accurate.
-
 ## Releases
 
-Publishing a GitHub Release runs `.github/workflows/publish.yaml`. The workflow
-publishes self-contained single-file binaries for `linux-x64` (packaged as
-`.tar.gz`) and `win-x64` (packaged as `.zip` plus a standalone `haus.exe`) and
-attaches them to the release.
+Publishing a GitHub release runs `.github/workflows/publish.yaml`.
+It runs the checks of `ci.yml` first.
+Then it builds self-contained single-file binaries for `linux-x64` (a `.tar.gz`) and `win-x64` (a `.zip` and a standalone `haus.exe`), stamped with the version from the release tag.
+It attaches those builds and a `SHA256SUMS` file to the release.
+Once the builds are attached, `winget.yml` submits the Windows build to winget and `aur.yml` updates the `haus-bin` package in the AUR.
+The Scoop manifest in the maple bucket picks up the new release by itself.
 
 ## Pull requests
 
-Fork the repository, make your changes on a branch, verify `dotnet build`
-and `dotnet csharpier format .`, then open a pull request.
+Keep each pull request to one topic, and check your change against a Home Assistant instance before you open the pull request.
+Enable the pre-commit hook once per clone with `git config core.hooksPath .githooks`: it formats the staged C# with CSharpier.

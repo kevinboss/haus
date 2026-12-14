@@ -13,7 +13,7 @@
   <a href="https://github.com/kevinboss/maple"><img src="https://img.shields.io/scoop/v/haus?bucket=https://github.com/kevinboss/maple" alt="Scoop"></a>
   <a href="https://aur.archlinux.org/packages/haus-bin"><img src="https://img.shields.io/aur/version/haus-bin?label=AUR" alt="AUR"></a>
   <a href="https://github.com/microsoft/winget-pkgs/tree/master/manifests/k/kevinboss/haus"><img src="https://img.shields.io/badge/winget-kevinboss.haus-0078D4?logo=windows&logoColor=white" alt="winget"></a>
-  <a href="https://github.com/kevinboss/haus/actions/workflows/publish.yaml"><img src="https://img.shields.io/github/actions/workflow/status/kevinboss/haus/publish.yaml?label=CI" alt="CI"></a>
+  <a href="https://github.com/kevinboss/haus/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/kevinboss/haus/ci.yml?label=CI" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/kevinboss/haus" alt="License"></a>
   <a href="https://github.com/kevinboss/heartbeat"><img src="https://raw.githubusercontent.com/kevinboss/heartbeat/main/badges/kevinboss_haus.svg" alt="Heartbeat"></a>
 </p>
