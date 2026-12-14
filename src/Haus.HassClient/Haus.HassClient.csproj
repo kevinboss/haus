@@ -9,8 +9,8 @@
   <ItemGroup>
     <PackageReference
       Include="Microsoft.Extensions.DependencyInjection.Abstractions"
-      Version="11.*"
+      Version="11.0.1"
     />
-    <PackageReference Include="JetBrains.Annotations" Version="2026.*" PrivateAssets="all" />
+    <PackageReference Include="JetBrains.Annotations" Version="2026.2.0" PrivateAssets="all" />
   </ItemGroup>
 </Project>
