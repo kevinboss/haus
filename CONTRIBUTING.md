@@ -4,15 +4,18 @@
 
 Install the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), the version `global.json` pins.
 
-## Building
+## Building and testing
 
 ```bash
 dotnet build
 dotnet run --project src/Haus -- <command> [options]
+dotnet test --project tests/Haus.Tests
 dotnet csharpier format .
 ```
 
-There are no automated tests: check a change by running the commands it touches against a Home Assistant instance.
+The test suite covers what runs without Home Assistant: the REST client's requests and error handling against a fake HTTP handler, JSON models, command settings validation, automation summaries and the porcelain and JSON output.
+
+Check commands that call Home Assistant by running the ones your change touches against a Home Assistant instance.
 
 ## Adding or changing commands
 
@@ -30,13 +33,14 @@ accurate.
 
 ## Repository layout
 
-`Haus.slnx` contains two projects under `src/`:
+`Haus.slnx` contains two projects under `src/` and their tests:
 
 - `src/Haus/`: CLI entry point (`Program.cs`), OAuth2 login and token storage
 (`Auth/`), commands grouped by Home Assistant domain (`Commands/`), and output
 formatting (`Output/`).
 - `src/Haus.HassClient/`: Home Assistant REST and WebSocket client exposed
 through `IHassClient`.
+- `tests/Haus.Tests/`: xUnit tests for both projects.
 
 Other files:
 

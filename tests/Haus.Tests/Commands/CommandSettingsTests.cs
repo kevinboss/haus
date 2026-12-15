@@ -1,0 +1,192 @@
+using Haus.Commands;
+using Haus.Commands.Entity;
+using Haus.Commands.Service;
+using Haus.Commands.Zone;
+
+namespace Haus.Tests.Commands;
+
+public sealed class CommandSettingsTests
+{
+    [Fact]
+    public void Service_call_splits_the_service_at_the_first_dot()
+    {
+        var settings = new ServiceCallCommand.Settings { Service = "light.turn_on" };
+
+        Assert.True(settings.Validate().Successful);
+        Assert.Equal("light", settings.Domain);
+        Assert.Equal("turn_on", settings.ServiceName);
+    }
+
+    [Theory]
+    [InlineData("turn_on")]
+    [InlineData(".turn_on")]
+    [InlineData("light.")]
+    [InlineData("")]
+    public void Service_call_rejects_a_service_without_domain_or_name(string service)
+    {
+        var result = new ServiceCallCommand.Settings { Service = service }.Validate();
+
+        Assert.False(result.Successful);
+        Assert.Equal(
+            "Service must be in domain.service format (e.g. light.turn_on).",
+            result.Message
+        );
+    }
+
+    [Fact]
+    public void Service_call_rejects_data_that_is_not_json()
+    {
+        var result = new ServiceCallCommand.Settings
+        {
+            Service = "light.turn_on",
+            Data = "{brightness: 120}",
+        }.Validate();
+
+        Assert.Equal("--data must be valid JSON.", result.Message);
+    }
+
+    [Theory]
+    [InlineData("light.kitchen", "light.kitchen_ceiling")]
+    [InlineData("sensor.temp", "sensor.temp_2")]
+    public void Entity_rename_id_accepts_a_new_id_in_the_same_domain(string oldId, string newId)
+    {
+        var result = Rename(oldId, newId).Validate();
+
+        Assert.True(result.Successful);
+    }
+
+    [Theory]
+    [InlineData("kitchen")]
+    [InlineData("light.")]
+    [InlineData(".kitchen")]
+    [InlineData("light.Kitchen")]
+    [InlineData("light.kitchen-ceiling")]
+    [InlineData("light.kitchen.ceiling")]
+    [InlineData("light.kitchen ceiling")]
+    [InlineData("light.küche")]
+    public void Entity_rename_id_rejects_a_malformed_new_id(string newId)
+    {
+        var result = Rename("light.kitchen", newId).Validate();
+
+        Assert.False(result.Successful);
+        Assert.StartsWith($"'{newId}' is not a valid entity ID.", result.Message);
+    }
+
+    [Fact]
+    public void Entity_rename_id_rejects_a_change_of_domain()
+    {
+        var result = Rename("light.kitchen", "switch.kitchen").Validate();
+
+        Assert.Equal(
+            "Domain prefix must match: cannot rename light.* to switch.*.",
+            result.Message
+        );
+    }
+
+    [Fact]
+    public void Zone_update_needs_at_least_one_field()
+    {
+        var result = new ZoneUpdateCommand.Settings { ZoneId = "zone.work" }.Validate();
+
+        Assert.False(result.Successful);
+        Assert.StartsWith("Provide at least one field to update", result.Message);
+    }
+
+    [Fact]
+    public void Zone_update_rejects_a_full_body_combined_with_single_fields()
+    {
+        var result = new ZoneUpdateCommand.Settings
+        {
+            ZoneId = "zone.work",
+            Data = """{"name":"Work"}""",
+            Radius = 100,
+        }.Validate();
+
+        Assert.False(result.Successful);
+        Assert.StartsWith(
+            "--data/--from-file cannot be combined with partial flags",
+            result.Message
+        );
+    }
+
+    [Fact]
+    public void Zone_update_rejects_passive_together_with_active()
+    {
+        var result = new ZoneUpdateCommand.Settings
+        {
+            ZoneId = "zone.work",
+            Passive = true,
+            Active = true,
+        }.Validate();
+
+        Assert.Equal("Cannot pass both --passive and --active.", result.Message);
+    }
+
+    [Theory]
+    [InlineData(0.0, null, null, "--radius must be positive.")]
+    [InlineData(-5.0, null, null, "--radius must be positive.")]
+    [InlineData(null, 90.5, null, "--lat must be between -90 and 90.")]
+    [InlineData(null, -91.0, null, "--lat must be between -90 and 90.")]
+    [InlineData(null, null, 180.5, "--lng must be between -180 and 180.")]
+    public void Zone_update_rejects_values_out_of_range(
+        double? radius,
+        double? latitude,
+        double? longitude,
+        string expectedMessage
+    )
+    {
+        var result = new ZoneUpdateCommand.Settings
+        {
+            ZoneId = "zone.work",
+            Radius = radius,
+            Latitude = latitude,
+            Longitude = longitude,
+        }.Validate();
+
+        Assert.Equal(expectedMessage, result.Message);
+    }
+
+    [Fact]
+    public void Zone_update_accepts_coordinates_on_the_limits()
+    {
+        var result = new ZoneUpdateCommand.Settings
+        {
+            ZoneId = "zone.work",
+            Latitude = -90,
+            Longitude = 180,
+            Radius = 0.5,
+        }.Validate();
+
+        Assert.True(result.Successful);
+    }
+
+    [Fact]
+    public void Json_input_is_required_from_exactly_one_source()
+    {
+        Assert.Equal(
+            "Provide --data <JSON> or --from-file <PATH> (use --from-file=- for stdin).",
+            JsonInput.ValidateRequired(null, null).Message
+        );
+        Assert.Equal(
+            "--data and --from-file are mutually exclusive.",
+            JsonInput.ValidateRequired("{}", "config.json").Message
+        );
+        Assert.True(JsonInput.ValidateRequired("""{"alias":"x"}""", null).Successful);
+        Assert.True(JsonInput.ValidateRequired(null, "config.json").Successful);
+    }
+
+    [Fact]
+    public void Text_input_reports_a_missing_file_by_its_path()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"haus-tests-{Guid.NewGuid():N}.json");
+
+        var ex = Assert.Throws<FileNotFoundException>(() => TextInput.Resolve(null, path));
+
+        Assert.Equal($"--from-file path not found: {path}", ex.Message);
+        Assert.Equal("inline", TextInput.Resolve("inline", path));
+        Assert.Null(TextInput.Resolve(null, null));
+    }
+
+    private static EntityRenameIdCommand.Settings Rename(string oldId, string newId) =>
+        new() { OldEntityId = oldId, NewEntityId = newId };
+}

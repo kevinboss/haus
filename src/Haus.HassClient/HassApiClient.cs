@@ -5,9 +5,19 @@ using System.Text.Json;
 
 namespace Haus.HassClient;
 
-public sealed class HassApiClient(ITokenProvider tokens) : IHassApiClient, IDisposable
+public sealed class HassApiClient : IHassApiClient, IDisposable
 {
-    private readonly HttpClient _httpClient = new() { Timeout = Timeout.InfiniteTimeSpan };
+    private readonly ITokenProvider _tokens;
+    private readonly HttpClient _httpClient;
+
+    public HassApiClient(ITokenProvider tokens)
+        : this(tokens, new HttpClientHandler()) { }
+
+    internal HassApiClient(ITokenProvider tokens, HttpMessageHandler handler)
+    {
+        _tokens = tokens;
+        _httpClient = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+    }
 
     public Task<ApiStatus> GetApiStatusAsync(CancellationToken cancellationToken = default) =>
         GetAsync<ApiStatus>("/api/", cancellationToken);
@@ -408,7 +418,7 @@ public sealed class HassApiClient(ITokenProvider tokens) : IHassApiClient, IDisp
 
     private async Task EnsureAuthenticatedAsync(CancellationToken cancellationToken)
     {
-        var (url, token) = await tokens.GetAccessTokenAsync(cancellationToken);
+        var (url, token) = await _tokens.GetAccessTokenAsync(cancellationToken);
         _httpClient.BaseAddress ??= new Uri(url.TrimEnd('/'));
         _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
             "Bearer",

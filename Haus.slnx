@@ -3,4 +3,7 @@
     <Project Path="src/Haus/Haus.csproj" />
     <Project Path="src/Haus.HassClient/Haus.HassClient.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Haus.Tests/Haus.Tests.csproj" />
+  </Folder>
 </Solution>

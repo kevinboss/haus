@@ -22,6 +22,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Haus.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource
       Include="$(IntermediateOutputPath)haus.SKILL.md"
       LogicalName="Haus.Resources.SKILL.md"
