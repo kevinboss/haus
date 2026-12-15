@@ -1,11 +1,12 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Haus.HassClient;
 using Haus.Output;
 
 namespace Haus.Tests.Output;
 
 [Collection(nameof(OutputHelperTests))]
-public sealed class OutputHelperTests : IDisposable
+public sealed partial class OutputHelperTests : IDisposable
 {
     private sealed record Settings(bool Json = false, bool Porcelain = false) : IOutputSettings;
 
@@ -114,8 +115,9 @@ public sealed class OutputHelperTests : IDisposable
         OutputHelper.WriteWarning(settings, "Check your dashboards");
 
         Assert.Equal("", _out.ToString());
-        Assert.Contains("Error: Entity not found", _error.ToString());
-        Assert.Contains("Warning: Check your dashboards", _error.ToString());
+        var stderr = AnsiEscape().Replace(_error.ToString(), "");
+        Assert.Contains("Error: Entity not found", stderr);
+        Assert.Contains("Warning: Check your dashboards", stderr);
     }
 
     [Fact]
@@ -137,4 +139,7 @@ public sealed class OutputHelperTests : IDisposable
             warning.RootElement.GetProperty("warning").GetString()
         );
     }
+
+    [GeneratedRegex(@"\x1b\[[0-9;]*m")]
+    private static partial Regex AnsiEscape();
 }
