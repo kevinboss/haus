@@ -26,6 +26,10 @@ public sealed class DurationParserTests
     [InlineData("abch", "Duration 'abch' has an invalid number.")]
     [InlineData("-5m", "Duration '-5m' has an invalid number.")]
     [InlineData("1,5h", "Duration '1,5h' has an invalid number.")]
+    [InlineData("NaNs", "Duration 'NaNs' has an invalid number.")]
+    [InlineData("Infinityd", "Duration 'Infinityd' has an invalid number.")]
+    [InlineData("1e400h", "Duration '1e400h' has an invalid number.")]
+    [InlineData("99999999999d", "Duration '99999999999d' is too long.")]
     public void Rejects_bad_input_with_a_format_error(string input, string expectedMessage)
     {
         var ex = Assert.Throws<FormatException>(() => DurationParser.Parse(input));

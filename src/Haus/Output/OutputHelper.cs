@@ -16,9 +16,8 @@ public static class OutputHelper
     {
         WriteIndented = true,
     };
-    private static readonly IAnsiConsole StdErr = AnsiConsole.Create(
-        new AnsiConsoleSettings { Out = new AnsiConsoleOutput(Console.Error) }
-    );
+    private static IAnsiConsole StdErr =>
+        AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(Console.Error) });
 
     public static void WriteResult<T>(
         IOutputSettings settings,
@@ -58,7 +57,7 @@ public static class OutputHelper
         if (settings.Json)
             Console.Error.WriteLine(JsonSerializer.Serialize(new { error = message }, JsonOptions));
         else
-            AnsiConsole.Console.MarkupLine($"[red]Error:[/] {message.EscapeMarkup()}");
+            StdErr.MarkupLine($"[red]Error:[/] {message.EscapeMarkup()}");
     }
 
     public static void WriteWarning(IOutputSettings settings, string message)

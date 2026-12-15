@@ -106,6 +106,19 @@ public sealed class OutputHelperTests : IDisposable
     }
 
     [Fact]
+    public void Human_mode_reports_errors_and_warnings_on_stderr()
+    {
+        var settings = new Settings();
+
+        OutputHelper.WriteError(settings, "Entity not found");
+        OutputHelper.WriteWarning(settings, "Check your dashboards");
+
+        Assert.Equal("", _out.ToString());
+        Assert.Contains("Error: Entity not found", _error.ToString());
+        Assert.Contains("Warning: Check your dashboards", _error.ToString());
+    }
+
+    [Fact]
     public void Json_mode_reports_errors_and_warnings_as_json_on_stderr()
     {
         var settings = new Settings(Json: true);

@@ -14,7 +14,7 @@ public sealed partial class EntityRenameIdCommand(IAuthService auth, IHassClient
     internal static string StaleReferencesWarning(string oldEntityId) =>
         $"Home Assistant does not update references to {oldEntityId}. Check automations, scripts, groups, template entities, and dashboards for leftover uses.";
 
-    [GeneratedRegex(@"^[a-z0-9_]+\.[a-z0-9_]+$")]
+    [GeneratedRegex(@"^[a-z0-9_]+\.[a-z0-9_]+\z")]
     private static partial Regex EntityIdRegex { get; }
 
     public sealed class Settings : HausSettings

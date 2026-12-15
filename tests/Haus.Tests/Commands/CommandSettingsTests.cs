@@ -1,5 +1,6 @@
 using Haus.Commands;
 using Haus.Commands.Entity;
+using Haus.Commands.Helper;
 using Haus.Commands.Service;
 using Haus.Commands.Zone;
 
@@ -64,6 +65,7 @@ public sealed class CommandSettingsTests
     [InlineData("light.kitchen.ceiling")]
     [InlineData("light.kitchen ceiling")]
     [InlineData("light.küche")]
+    [InlineData("light.kitchen\n")]
     public void Entity_rename_id_rejects_a_malformed_new_id(string newId)
     {
         var result = Rename("light.kitchen", newId).Validate();
@@ -186,6 +188,27 @@ public sealed class CommandSettingsTests
         Assert.Equal("inline", TextInput.Resolve("inline", path));
         Assert.Null(TextInput.Resolve(null, null));
     }
+
+    [Fact]
+    public void Timer_accepts_a_valid_duration()
+    {
+        Assert.True(Timer("5m").Validate().Successful);
+    }
+
+    [Theory]
+    [InlineData("5", "Duration '5' must end with s/m/h/d (e.g. 30m, 2h, 1d).")]
+    [InlineData("NaNs", "Duration 'NaNs' has an invalid number.")]
+    [InlineData("100000d", "Duration '100000d' is too long for a timer.")]
+    public void Timer_rejects_a_duration_it_cannot_send(string duration, string expectedMessage)
+    {
+        var result = Timer(duration).Validate();
+
+        Assert.False(result.Successful);
+        Assert.Equal(expectedMessage, result.Message);
+    }
+
+    private static HelperCreateTimerCommand.Settings Timer(string duration) =>
+        new() { Name = "Tea", Duration = duration };
 
     private static EntityRenameIdCommand.Settings Rename(string oldId, string newId) =>
         new() { OldEntityId = oldId, NewEntityId = newId };

@@ -23,17 +23,25 @@ public static class DurationParser
                 CultureInfo.InvariantCulture,
                 out var value
             )
+            || !double.IsFinite(value)
             || value < 0
         )
             throw new FormatException($"Duration '{input}' has an invalid number.");
 
-        return char.ToLowerInvariant(unit) switch
+        try
         {
-            's' => TimeSpan.FromSeconds(value),
-            'm' => TimeSpan.FromMinutes(value),
-            'h' => TimeSpan.FromHours(value),
-            'd' => TimeSpan.FromDays(value),
-            _ => throw new FormatException($"Unknown duration unit '{unit}'. Use s/m/h/d."),
-        };
+            return char.ToLowerInvariant(unit) switch
+            {
+                's' => TimeSpan.FromSeconds(value),
+                'm' => TimeSpan.FromMinutes(value),
+                'h' => TimeSpan.FromHours(value),
+                'd' => TimeSpan.FromDays(value),
+                _ => throw new FormatException($"Unknown duration unit '{unit}'. Use s/m/h/d."),
+            };
+        }
+        catch (OverflowException)
+        {
+            throw new FormatException($"Duration '{input}' is too long.");
+        }
     }
 }

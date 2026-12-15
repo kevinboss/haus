@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Haus.Auth;
 using Haus.HassClient;
+using Spectre.Console;
 using Spectre.Console.Cli;
 
 namespace Haus.Commands.Helper;
@@ -29,6 +30,23 @@ public sealed class HelperCreateTimerCommand(IAuthService auth, IHassClient clie
         [CommandOption("--restore")]
         [Description("Restore running state across HA restarts")]
         public bool Restore { get; init; }
+
+        public override ValidationResult Validate()
+        {
+            TimeSpan duration;
+            try
+            {
+                duration = DurationParser.Parse(Duration);
+            }
+            catch (FormatException ex)
+            {
+                return ValidationResult.Error(ex.Message);
+            }
+
+            return duration.TotalSeconds > int.MaxValue
+                ? ValidationResult.Error($"Duration '{Duration}' is too long for a timer.")
+                : ValidationResult.Success();
+        }
     }
 
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
