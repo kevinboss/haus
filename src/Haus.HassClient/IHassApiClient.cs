@@ -61,6 +61,9 @@ public interface IHassApiClient
         CancellationToken cancellationToken = default
     );
 
+    // GET /api/config
+    Task<CoreConfig> GetCoreConfigAsync(CancellationToken cancellationToken = default);
+
     // POST /api/config/core/check_config
     Task<ConfigCheckResult> CheckConfigAsync(CancellationToken cancellationToken = default);
 

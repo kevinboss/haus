@@ -42,6 +42,7 @@ dotnet run --project src/Haus -- login [url] [--no-browser]
 ```bash
 dotnet run --project src/Haus -- status
 ```
+Shows the Home Assistant version from `/api/config` and the API message from `/api/`. If `/api/config` fails, the version stays empty, a warning goes to stderr, and the message still shows.
 
 ### state list — List all entity states
 ```bash

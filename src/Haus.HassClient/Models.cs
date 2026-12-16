@@ -5,10 +5,10 @@ using JetBrains.Annotations;
 namespace Haus.HassClient;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed record ApiStatus(
-    [property: JsonPropertyName("message")] string Message,
-    [property: JsonPropertyName("version")] string? Version = null
-);
+public sealed record ApiStatus([property: JsonPropertyName("message")] string Message);
+
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+public sealed record CoreConfig([property: JsonPropertyName("version")] string? Version);
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record EventType(

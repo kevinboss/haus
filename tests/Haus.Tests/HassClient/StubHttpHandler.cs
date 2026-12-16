@@ -40,6 +40,25 @@ internal sealed class StubHttpHandler(HttpStatusCode status, string body) : Http
     }
 }
 
+internal sealed class RouteHttpHandler(
+    IReadOnlyDictionary<string, (HttpStatusCode Status, string Body)> routes
+) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken
+    )
+    {
+        var (status, body) = routes[request.RequestUri!.AbsolutePath];
+        return Task.FromResult(
+            new HttpResponseMessage(status)
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
+            }
+        );
+    }
+}
+
 internal sealed class StubTokenProvider(string url = "http://ha.test:8123") : ITokenProvider
 {
     public string Token { get; set; } = "token-1";

@@ -28,6 +28,21 @@ public sealed class HassApiClientTests
     }
 
     [Fact]
+    public async Task Core_config_reads_the_version_from_api_config()
+    {
+        var handler = StubHttpHandler.Json(
+            """{"location_name":"Home","version":"2026.12.2","state":"RUNNING"}"""
+        );
+        using var client = Client(handler);
+
+        var config = await client.GetCoreConfigAsync(Ct);
+
+        Assert.Equal("2026.12.2", config.Version);
+        Assert.Equal(HttpMethod.Get, handler.Single.Method);
+        Assert.Equal("/api/config", handler.Single.PathAndQuery);
+    }
+
+    [Fact]
     public async Task Each_request_uses_the_current_token()
     {
         var handler = StubHttpHandler.Json("""{"message":"API running."}""");

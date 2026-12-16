@@ -81,6 +81,9 @@ public sealed class HassApiClient : IHassApiClient, IDisposable
         return PostAsync<string>("/api/template", body, cancellationToken);
     }
 
+    public Task<CoreConfig> GetCoreConfigAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<CoreConfig>("/api/config", cancellationToken);
+
     public Task<ConfigCheckResult> CheckConfigAsync(
         CancellationToken cancellationToken = default
     ) => PostAsync<ConfigCheckResult>("/api/config/core/check_config", null, cancellationToken);

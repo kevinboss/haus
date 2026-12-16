@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -10,16 +11,21 @@ public sealed class StatusCommand(IAuthService auth, IHassClient client)
 {
     public sealed class Settings : HausSettings;
 
-    protected override async Task<int> RunAsync(
+    protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken) =>
+        ShowAsync(client, settings, cancellationToken);
+
+    internal static async Task<int> ShowAsync(
+        IHassClient client,
         Settings settings,
         CancellationToken cancellationToken
     )
     {
         var apiStatus = await client.Status.GetAsync(cancellationToken);
+        var version = await GetVersionAsync(client, settings, cancellationToken) ?? "";
 
         OutputHelper.WriteResult(
             settings,
-            new { version = apiStatus.Version, message = apiStatus.Message },
+            new { version, message = apiStatus.Message },
             () =>
             {
                 var table = new Table()
@@ -27,18 +33,39 @@ public sealed class StatusCommand(IAuthService auth, IHassClient client)
                     .AddColumn("Property")
                     .AddColumn("Value");
 
-                table.AddRow("[bold]Version[/]", (apiStatus.Version ?? "").EscapeMarkup());
+                table.AddRow("[bold]Version[/]", version.EscapeMarkup());
                 table.AddRow("[bold]Message[/]", apiStatus.Message.EscapeMarkup());
 
                 AnsiConsole.Write(table);
             },
             () =>
             {
-                OutputHelper.WriteKeyValue("version", apiStatus.Version ?? "");
+                OutputHelper.WriteKeyValue("version", version);
                 OutputHelper.WriteKeyValue("message", apiStatus.Message);
             }
         );
 
         return 0;
+    }
+
+    private static async Task<string?> GetVersionAsync(
+        IHassClient client,
+        Settings settings,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            return (await client.Config.GetAsync(cancellationToken)).Version;
+        }
+        catch (Exception ex)
+            when (ex is HttpRequestException or JsonException or InvalidOperationException)
+        {
+            OutputHelper.WriteWarning(
+                settings,
+                $"Could not read the Home Assistant version from /api/config: {ex.Message}"
+            );
+            return null;
+        }
     }
 }
