@@ -61,6 +61,7 @@ Or download a Windows or Linux x64 binary from the
 
 ```bash
 haus login                                              # Sign in via OAuth2
+haus login --no-browser                                 # Sign in over SSH
 haus state list                                         # List entity states
 haus state get light.kitchen --json                     # Get state as JSON
 haus service call light.turn_on --entity light.kitchen  # Call a service

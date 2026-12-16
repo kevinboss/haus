@@ -16,13 +16,30 @@ public sealed class AuthService : IAuthService, ITokenProvider
     private const string SuccessHtml =
         "<html><body><h1>Login successful!</h1><p>You can close this tab and return to the terminal.</p></body></html>";
 
+    private static string ManualLoginInstructions(string authorizeUrl) => $"""
+
+        Open this URL in a browser on any device and log in:
+
+          {authorizeUrl}
+
+        Home Assistant then sends the browser to {AuthConstants.RedirectUri}?code=…&state=…
+        If the browser runs on this machine, haus picks up the redirect by itself.
+        If it runs on another device, the page fails to load. Copy the address from
+        the address bar and paste it here.
+
+        """;
+
     public bool IsLoggedIn =>
         (
             !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(EnvVarToken))
             && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(EnvVarUrl))
         ) || TokenStore.Exists;
 
-    public async Task LoginAsync(string url, CancellationToken cancellationToken = default)
+    public async Task LoginAsync(
+        string url,
+        bool noBrowser,
+        CancellationToken cancellationToken = default
+    )
     {
         url = url.TrimEnd('/');
 
@@ -43,9 +60,9 @@ public sealed class AuthService : IAuthService, ITokenProvider
             + $"&code_challenge_method=S256"
             + $"&state={state}";
 
-        BrowserHelper.Open(authorizeUrl);
-
-        var code = await WaitForCallbackAsync(listener, state, cancellationToken);
+        var code = OpenBrowser(authorizeUrl, noBrowser)
+            ? await WaitForCallbackAsync(listener, state, cancellationToken)
+            : await WaitForCallbackOrPasteAsync(listener, authorizeUrl, state, cancellationToken);
 
         var tokenResult = await ExchangeCodeAsync(url, code, codeVerifier, cancellationToken);
 
@@ -87,8 +104,6 @@ public sealed class AuthService : IAuthService, ITokenProvider
     {
         var context = await listener.GetContextAsync().WaitAsync(cancellationToken);
         var query = context.Request.QueryString;
-        var code = query["code"];
-        var returnedState = query["state"];
 
         var responseBytes = System.Text.Encoding.UTF8.GetBytes(SuccessHtml);
         context.Response.ContentType = "text/html";
@@ -97,12 +112,59 @@ public sealed class AuthService : IAuthService, ITokenProvider
         context.Response.Close();
         listener.Stop();
 
-        if (returnedState != expectedState)
-            throw new InvalidOperationException("OAuth state mismatch — possible CSRF attack.");
+        return OAuthCallback.GetCode(query, expectedState);
+    }
 
-        if (string.IsNullOrEmpty(code))
-            throw new InvalidOperationException("No authorization code received.");
+    private static bool OpenBrowser(string authorizeUrl, bool noBrowser)
+    {
+        if (noBrowser)
+            return false;
 
+        if (BrowserHelper.IsHeadless(Environment.GetEnvironmentVariable, OperatingSystem.IsLinux()))
+        {
+            Console.Error.WriteLine(
+                "Running over SSH or without a display, so haus will not open a browser."
+            );
+            return false;
+        }
+
+        if (BrowserHelper.TryOpen(authorizeUrl))
+            return true;
+
+        Console.Error.WriteLine("Could not open a browser.");
+        return false;
+    }
+
+    private static async Task<string> WaitForCallbackOrPasteAsync(
+        HttpListener listener,
+        string authorizeUrl,
+        string expectedState,
+        CancellationToken cancellationToken
+    )
+    {
+        Console.Error.WriteLine(ManualLoginInstructions(authorizeUrl));
+
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var callback = WaitForCallbackAsync(listener, expectedState, cts.Token);
+        var paste = Task.Run(
+            () =>
+                OAuthCallback.ReadPastedCodeAsync(
+                    Console.In,
+                    Console.Error,
+                    expectedState,
+                    cts.Token
+                ),
+            cts.Token
+        );
+
+        if (await Task.WhenAny((Task)callback, paste) == paste && await paste is { } pastedCode)
+        {
+            await cts.CancelAsync();
+            return pastedCode;
+        }
+
+        var code = await callback;
+        Console.Error.WriteLine();
         return code;
     }
 

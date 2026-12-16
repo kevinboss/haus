@@ -30,10 +30,13 @@ Writes the embedded skill file to `~/.claude/skills/haus/SKILL.md`. The embedded
 
 ### login — Authenticate with Home Assistant
 ```bash
-dotnet run --project src/Haus -- login [url]
+dotnet run --project src/Haus -- login [url] [--no-browser]
 ```
 - `[url]` — HA URL (default: `HASS_URL` env var or `http://homeassistant.local:8123`)
-- Opens a browser for OAuth2 login
+- Opens a browser for OAuth2 login and waits for the redirect to `http://localhost:18123/`
+- `--no-browser` — prints the login URL instead and accepts the redirect URL (`http://localhost:18123/?code=…&state=…`) pasted on stdin. Whichever arrives first, paste or redirect, completes login. Use it over SSH or when the browser runs on another device.
+- Switches to `--no-browser` by itself when `SSH_CONNECTION` is set, when Linux has neither `DISPLAY` nor `WAYLAND_DISPLAY`, or when opening the browser fails
+- The login needs a person at the browser, so an agent can't complete it alone: hand the printed URL to the user
 
 ### status — Check API connectivity
 ```bash

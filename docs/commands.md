@@ -14,8 +14,15 @@ data directory under `haus/tokens.json`.
 
 ```bash
 haus login [url]
+haus login [url] --no-browser
 haus status
 ```
+
+`--no-browser` prints the login URL instead of opening a browser, so you can log in from another device such as your phone.
+haus accepts the redirect URL (`http://localhost:18123/?code=…&state=…`) pasted on stdin while still listening for the local redirect.
+Whichever arrives first completes the login.
+
+haus switches to `--no-browser` by itself when `SSH_CONNECTION` is set, when Linux has neither `DISPLAY` nor `WAYLAND_DISPLAY`, or when it cannot open a browser.
 
 ## States, services, events, and templates
 

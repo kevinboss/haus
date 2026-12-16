@@ -22,6 +22,12 @@ public sealed class LoginCommand(IAuthService authService) : AsyncCommand<LoginC
         )]
         public string? Url { get; init; }
 
+        [CommandOption("--no-browser")]
+        [Description(
+            "Print the login URL instead of opening a browser, then accept the pasted redirect URL"
+        )]
+        public bool NoBrowser { get; init; }
+
         [CommandOption("--json")]
         [Description("Output as JSON")]
         public bool Json { get; init; }
@@ -46,7 +52,7 @@ public sealed class LoginCommand(IAuthService authService) : AsyncCommand<LoginC
 
         try
         {
-            await authService.LoginAsync(url, cancellationToken);
+            await authService.LoginAsync(url, settings.NoBrowser, cancellationToken);
             OutputHelper.WriteResult(
                 settings,
                 new { status = "ok", url },
