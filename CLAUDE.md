@@ -1,6 +1,6 @@
 # Haus — Home Assistant CLI
 
-A command-line interface for Home Assistant built on .NET 10. Licensed GPL-3.0.
+A command-line interface for Home Assistant built on .NET 11. Licensed GPL-3.0.
 
 ## Build & Run
 
@@ -12,7 +12,7 @@ dotnet csharpier format .
 
 ## Tech Stack
 
-- **Runtime**: .NET 10 (C# 14)
+- **Runtime**: .NET 11 (C# 15)
 - **CLI**: `Spectre.Console.Cli` + `Spectre.Console`
 - **HA Communication**: in-house `Haus.HassClient` library. `IHassClient` groups the API by topic and hides whether a call goes over REST (`IHassApiClient`) or WebSocket (`IHassWebSocketClient`). No third-party HA SDK.
 - **Serialization**: `System.Text.Json`
