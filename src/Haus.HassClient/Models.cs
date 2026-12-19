@@ -8,7 +8,10 @@ namespace Haus.HassClient;
 public sealed record ApiStatus([property: JsonPropertyName("message")] string Message);
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed record CoreConfig([property: JsonPropertyName("version")] string? Version);
+public sealed record CoreConfig(
+    [property: JsonPropertyName("version")] string? Version,
+    [property: JsonPropertyName("state")] string? State = null
+);
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record EventType(

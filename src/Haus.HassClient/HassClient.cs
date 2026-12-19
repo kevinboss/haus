@@ -8,6 +8,7 @@ public sealed class HassClient(IHassApiClient rest, IHassWebSocketClient ws) : I
     public IServicesClient Services { get; } = new ServicesClient(rest);
     public ITemplateClient Template { get; } = new TemplateClient(rest);
     public IConfigClient Config { get; } = new ConfigClient(rest);
+    public ICoreClient Core { get; } = new CoreClient(rest);
     public IAutomationConfigClient AutomationConfig { get; } = new AutomationConfigClient(rest);
     public IScriptConfigClient ScriptConfig { get; } = new ScriptConfigClient(rest);
     public ISceneConfigClient SceneConfig { get; } = new SceneConfigClient(rest);

@@ -377,14 +377,7 @@ public sealed class HassApiClient : IHassApiClient, IDisposable
             cancellationToken
         );
         if (!response.IsSuccessStatusCode)
-        {
-            var body = await response.Content.ReadAsStringAsync(cancellationToken);
-            throw new InvalidOperationException(
-                string.IsNullOrWhiteSpace(body)
-                    ? $"HTTP {(int)response.StatusCode} {response.ReasonPhrase}"
-                    : body
-            );
-        }
+            throw await HassApiException.FromResponseAsync(response, cancellationToken);
         if (typeof(T) == typeof(string))
             return (T)(object)await response.Content.ReadAsStringAsync(cancellationToken);
         return await response.Content.ReadFromJsonAsync<T>(
@@ -405,14 +398,7 @@ public sealed class HassApiClient : IHassApiClient, IDisposable
         await EnsureAuthenticatedAsync(cancellationToken);
         var response = await _httpClient.DeleteAsync(path, cancellationToken);
         if (!response.IsSuccessStatusCode)
-        {
-            var body = await response.Content.ReadAsStringAsync(cancellationToken);
-            throw new InvalidOperationException(
-                string.IsNullOrWhiteSpace(body)
-                    ? $"HTTP {(int)response.StatusCode} {response.ReasonPhrase}"
-                    : body
-            );
-        }
+            throw await HassApiException.FromResponseAsync(response, cancellationToken);
         return await response.Content.ReadFromJsonAsync<T>(
             HassJsonOptions.Default,
             cancellationToken

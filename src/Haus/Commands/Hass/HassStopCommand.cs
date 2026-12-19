@@ -15,7 +15,7 @@ public sealed class HassStopCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        await client.Services.CallAsync("homeassistant", "stop", null, cancellationToken);
+        await client.Core.StopAsync(cancellationToken);
 
         OutputHelper.WriteResult(
             settings,

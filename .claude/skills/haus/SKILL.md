@@ -660,14 +660,27 @@ dotnet run --project src/Haus -- hass reload <domain>
 ### hass restart — Restart Home Assistant
 ```bash
 dotnet run --project src/Haus -- hass restart
+dotnet run --project src/Haus -- hass restart --wait [--timeout 5m]
+dotnet run --project src/Haus -- hass restart --force
 ```
-Wraps `homeassistant.restart`. The API is briefly unavailable while it comes back.
+Wraps `homeassistant.restart` and returns as soon as the restart is requested.
+Home Assistant drops the connection while it shuts down.
+haus treats that, or a 502/503/504 from a proxy, as a successful request.
+
+It runs the configuration check first, as the UI does, and exits 1 without restarting if the check finds errors.
+`--force` skips the check.
+
+`--wait` blocks until Home Assistant reports `RUNNING` again and no config entry is in `setup_in_progress`, then prints how long that took.
+It also lists the enabled entries that came up in `setup_error`, `setup_retry`, `migration_error` or `not_loaded`.
+`--json` returns `elapsed_seconds` and `failed_entries`.
+`--porcelain` prints the failed entries as TSV (`entry_id`, `domain`, `state`, `title`).
+If `--timeout` (default `5m`) runs out, it exits 1 and says which phase it got stuck in.
 
 ### hass stop — Stop Home Assistant
 ```bash
 dotnet run --project src/Haus -- hass stop
 ```
-Wraps `homeassistant.stop`. On a Supervisor/OS install the supervisor restarts it; on a bare Container install it stays down.
+Wraps `homeassistant.stop`. Like `restart`, it treats the dropped connection as success. On a Supervisor/OS install the supervisor restarts it. On a bare Container install it stays down.
 
 ### backup list — List backups
 ```bash

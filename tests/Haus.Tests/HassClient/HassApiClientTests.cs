@@ -38,6 +38,7 @@ public sealed class HassApiClientTests
         var config = await client.GetCoreConfigAsync(Ct);
 
         Assert.Equal("2026.12.2", config.Version);
+        Assert.Equal("RUNNING", config.State);
         Assert.Equal(HttpMethod.Get, handler.Single.Method);
         Assert.Equal("/api/config", handler.Single.PathAndQuery);
     }
@@ -155,10 +156,11 @@ public sealed class HassApiClientTests
         );
         using var client = Client(handler);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<HassApiException>(() =>
             client.CallServiceAsync("light", "fly", cancellationToken: Ct)
         );
 
+        Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
         Assert.Equal("""{"message":"Service light.fly not found."}""", ex.Message);
     }
 
@@ -167,10 +169,11 @@ public sealed class HassApiClientTests
     {
         using var client = Client(new StubHttpHandler(HttpStatusCode.BadGateway, ""));
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<HassApiException>(() =>
             client.CallServiceAsync("light", "turn_on", cancellationToken: Ct)
         );
 
+        Assert.Equal(HttpStatusCode.BadGateway, ex.StatusCode);
         Assert.Equal("HTTP 502 Bad Gateway", ex.Message);
     }
 

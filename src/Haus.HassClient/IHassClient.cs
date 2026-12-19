@@ -13,6 +13,7 @@ public interface IHassClient
     IServicesClient Services { get; }
     ITemplateClient Template { get; }
     IConfigClient Config { get; }
+    ICoreClient Core { get; }
     IAutomationConfigClient AutomationConfig { get; }
     IScriptConfigClient ScriptConfig { get; }
     ISceneConfigClient SceneConfig { get; }
