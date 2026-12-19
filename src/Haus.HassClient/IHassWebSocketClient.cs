@@ -184,6 +184,23 @@ public interface IHassWebSocketClient
         CancellationToken cancellationToken = default
     );
 
+    // recorder/list_statistic_ids; statisticType is "mean" or "sum", null for all
+    Task<IReadOnlyList<StatisticMetadata>> ListStatisticIdsAsync(
+        string? statisticType,
+        CancellationToken cancellationToken = default
+    );
+
+    // recorder/validate_statistics — statistic ID → issues
+    Task<IReadOnlyDictionary<string, IReadOnlyList<StatisticsIssue>>> ValidateStatisticsAsync(
+        CancellationToken cancellationToken = default
+    );
+
+    // recorder/clear_statistics
+    Task ClearStatisticsAsync(
+        IEnumerable<string> statisticIds,
+        CancellationToken cancellationToken = default
+    );
+
     // {domain}/create — generic helper create (input_boolean, input_text, counter, timer, ...)
     Task<JsonElement> CreateHelperAsync(
         string domain,

@@ -51,6 +51,7 @@ public abstract class HausCommand<TSettings>(IAuthService auth) : AsyncCommand<T
                 settings.Json
                 || settings.Porcelain
                 || !AnsiConsole.Profile.Capabilities.Interactive
+                || !ShowsSpinner(settings)
             )
                 return await RunAsync(settings, cancellationToken);
 
@@ -72,6 +73,12 @@ public abstract class HausCommand<TSettings>(IAuthService auth) : AsyncCommand<T
     }
 
     protected abstract Task<int> RunAsync(TSettings settings, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Whether the command runs behind a spinner in an interactive terminal. A command that
+    /// prompts returns false, because Spectre.Console cannot prompt while a spinner runs.
+    /// </summary>
+    protected virtual bool ShowsSpinner(TSettings settings) => true;
 
     protected static Dictionary<string, object>? ParseJsonData(string? json) =>
         json is not null ? JsonSerializer.Deserialize<Dictionary<string, object>>(json) : null;

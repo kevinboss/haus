@@ -480,6 +480,45 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
         return byEntity.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<StatisticsRow>)kv.Value);
     }
 
+    public async Task<IReadOnlyList<StatisticMetadata>> ListStatisticIdsAsync(
+        string? statisticType,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var request = new Dictionary<string, object?> { ["type"] = "recorder/list_statistic_ids" };
+        if (statisticType is not null)
+            request["statistic_type"] = statisticType;
+        var result = await SendAsync(request, cancellationToken);
+        return result.Deserialize<List<StatisticMetadata>>(HassJsonOptions.Default) ?? [];
+    }
+
+    public async Task<
+        IReadOnlyDictionary<string, IReadOnlyList<StatisticsIssue>>
+    > ValidateStatisticsAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await SendAsync(
+            new() { ["type"] = "recorder/validate_statistics" },
+            cancellationToken
+        );
+        var byId = result.Deserialize<Dictionary<string, List<StatisticsIssue>>>(
+            HassJsonOptions.Default
+        ) ?? [];
+        return byId.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<StatisticsIssue>)kv.Value);
+    }
+
+    public Task ClearStatisticsAsync(
+        IEnumerable<string> statisticIds,
+        CancellationToken cancellationToken = default
+    ) =>
+        SendAsync(
+            new()
+            {
+                ["type"] = "recorder/clear_statistics",
+                ["statistic_ids"] = statisticIds.ToArray(),
+            },
+            cancellationToken
+        );
+
     public Task<JsonElement> CreateHelperAsync(
         string domain,
         IReadOnlyDictionary<string, object?> fields,
@@ -792,12 +831,9 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
                 continue;
 
             if (msg.TryGetProperty("success", out var success) && !success.GetBoolean())
-            {
-                var error = msg.TryGetProperty("error", out var err)
-                    ? err.GetProperty("message").GetString()
-                    : "Unknown error";
-                throw new InvalidOperationException(error);
-            }
+                throw HassWebSocketException.FromError(
+                    msg.TryGetProperty("error", out var err) ? err : null
+                );
 
             return msg.TryGetProperty("result", out var r) ? r.Clone() : default;
         }

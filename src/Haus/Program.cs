@@ -24,6 +24,7 @@ using Haus.Commands.Search;
 using Haus.Commands.Service;
 using Haus.Commands.Skill;
 using Haus.Commands.State;
+using Haus.Commands.Statistics;
 using Haus.Commands.Template;
 using Haus.Commands.Update;
 using Haus.Commands.Zone;
@@ -354,6 +355,19 @@ app.Configure(config =>
             .AddCommand<BackupCreateCommand>("create")
             .WithDescription("Create a backup (--partial for config-only, else full)");
         backup.AddCommand<BackupDeleteCommand>("delete").WithDescription("Delete a backup");
+    });
+    config.AddBranch("statistics", statistics =>
+    {
+        statistics.SetDescription("Manage the recorder's long-term statistics");
+        statistics
+            .AddCommand<StatisticsListCommand>("list")
+            .WithDescription("List the statistics the recorder keeps");
+        statistics
+            .AddCommand<StatisticsValidateCommand>("validate")
+            .WithDescription("Show the issues Developer tools → Statistics shows");
+        statistics
+            .AddCommand<StatisticsClearCommand>("clear")
+            .WithDescription("Delete the long-term statistics of IDs, globs or --orphaned");
     });
     config.AddBranch("skill", skill =>
     {

@@ -713,6 +713,42 @@ Starts a backup on all configured storage agents and returns a job ID; **the bac
 dotnet run --project src/Haus -- backup delete <backup_id>
 ```
 
+### statistics list — List long-term statistics
+```bash
+dotnet run --project src/Haus -- statistics list [-t|--type mean|sum]
+```
+Lists the statistics the recorder keeps (`recorder/list_statistic_ids`), with name, source, unit and whether each keeps a mean, a sum or both.
+`--type` filters the list to statistics that keep a mean (measurements) or a sum (meters).
+External statistics have a `<domain>:<name>` ID and a source other than `recorder`.
+
+### statistics validate — Show statistics issues
+```bash
+dotnet run --project src/Haus -- statistics validate
+```
+Shows the same issues as Developer tools → Statistics (`recorder/validate_statistics`), one row per issue, with a short explanation and the issue's data.
+`no_state` means the entity no longer exists, usually after an integration was removed.
+Spook raises its `orphaned_statistics` repair for the same statistics.
+
+### statistics clear — Delete long-term statistics
+```bash
+dotnet run --project src/Haus -- statistics clear <statistic_id>... [--orphaned] [-y|--yes]
+dotnet run --project src/Haus -- statistics clear 'sensor.a1_mini_*'
+dotnet run --project src/Haus -- statistics clear --orphaned --yes
+```
+Deletes the long-term statistics of the given IDs for good (`recorder/clear_statistics`).
+`*` matches any characters and `?` matches one character, and patterns are matched against `statistics list`.
+An ID or pattern that matches nothing is an error.
+`--orphaned` adds every statistic that `statistics validate` reports as `no_state`.
+
+In a terminal, it lists what it will delete and asks first.
+Without a terminal, or with `--json` or `--porcelain`, it refuses unless `--yes` is given.
+
+`--porcelain` prints the selected IDs, one per line, whether cleared or queued.
+
+The recorder deletes in its own queue, and Home Assistant can stop waiting for it with `clear_statistics timed out`.
+Haus then checks `statistics list` again and reports the statistics as cleared once they are gone.
+If they still show up, it prints a warning, reports the deletion as queued, and exits with 0.
+
 ## Usage Notes
 
 - Requires prior `haus login` or env vars `HASS_URL`/`HASS_TOKEN`
