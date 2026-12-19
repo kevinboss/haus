@@ -13,8 +13,12 @@ Use the Haus CLI to interact with the user's Home Assistant instance. Run comman
 All commands support these global output flags:
 - `--json` — structured JSON for machine consumption
 - `--porcelain` — plain tab-separated text for grep/cut/awk scripting
+- `--wide` — show long table cells in full instead of cutting them with `…`
 
-**Claude should always pass `--json` or `--porcelain`.** The default output is Spectre.Console tables (rounded borders, colors, multi-line cells) designed for humans at a terminal — it wraps, truncates, and uses ANSI markup that's noisy for an LLM to parse.
+**Claude should always pass `--json` or `--porcelain`.** The default output is Spectre.Console tables (rounded borders, colors, multi-line cells) designed for humans at a terminal, with ANSI markup that's noisy for an LLM to parse.
+
+Tables fit the terminal width, or `COLUMNS` when it is set, and cut long cells with `…`.
+Output that goes to a pipe or a file without `COLUMNS` is 80 columns wide, and has no limit with `--wide`.
 
 - Use `--json` when extracting specific fields or working with nested data (attributes, registry metadata, traces).
 - Use `--porcelain` when filtering with grep/cut/awk (`helper list --porcelain | grep input_boolean`) or when a flat tabular view is enough.
@@ -127,7 +131,9 @@ Example: `entity rename-id automation.sunday_morning_cleaning automation.weekly_
 ```bash
 dotnet run --project src/Haus -- search related <item_id> [-t|--type <TYPE>]
 ```
-Lists the automations, scripts, scenes, groups, devices, areas, integrations and other items related to an item. `--type` defaults to `entity`. Other types: `area`, `automation`, `config_entry`, `device`, `floor`, `group`, `integration`, `label`, `person`, `scene`, `script`, `automation_blueprint`, `script_blueprint`.
+Lists the automations, scripts, scenes, groups, devices, areas, integrations and other items related to an item.
+Without `--type`, haus works out the type from the ID: `domain.object_id` is an entity, a 26-character ULID is a config entry, and 32 hex characters are a device.
+Any other ID needs `--type`, for example an area or a label. Types: `area`, `automation`, `automation_blueprint`, `config_entry`, `device`, `entity`, `floor`, `group`, `integration`, `label`, `person`, `scene`, `script`, `script_blueprint`.
 Home Assistant only finds references it tracks, such as targets and `entity_id` fields. An entity ID passed as script data, or a script called through `action: script.<name>`, does not show up.
 
 ### entity update — Update an entity's registry fields
@@ -538,11 +544,13 @@ Full detail for one issue: resolved title and description, severity, when it was
 ```bash
 dotnet run --project src/Haus -- repair fix <domain> <issue_id> [--data '<JSON>' | --from-file <PATH>]
 ```
-Runs the repair's fix flow (the UI's "Fix" button). Most repairs are a single confirmation with no fields — those complete in one invocation, no `--data` needed. A flow that wants input prints its fields (or, for a menu step, its options) and exits without changing anything; re-run with `--data` to submit. Inspecting always aborts the flow server-side, so looking is free.
+Runs the repair's fix flow (the UI's "Fix" button). Most repairs are a single confirmation with no fields. Those complete in one invocation without `--data`. A flow that takes input prints the step's description and its fields (or, for a menu step, each option with its label) and exits without changing anything. Re-run with `--data` to submit. Inspecting always aborts the flow server-side, so looking is free.
 
 Errors with an actionable message when the issue has no fix flow (`is_fixable: false`) — those have to be resolved at the source, or dismissed with `repair ignore`.
 
-Some flows end in an abort rather than completing — often because you picked an option like "keep it" from a menu. That's reported as `Flow ended: <reason>` with exit 0 and no fix applied, not as an error; check `repair list` to see whether the issue is still open.
+Some flows end in an abort rather than completing, often because you picked an option like "keep it" from a menu. Haus prints `Flow ended for <domain>/<issue_id>: <reason>` followed by the integration's explanation (for example where to fix it by hand), applies no fix, and exits with 0. Check `repair list` to see whether the issue is still open.
+
+A step that continues in the browser prints its description and the URL to open, and exits with 0.
 
 **This is the one destructive command in the branch.** A fix flow does real work: deleting an orphaned area, removing an unused blueprint, migrating a config entry. Read `repair get` first.
 

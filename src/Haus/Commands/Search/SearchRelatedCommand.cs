@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.RegularExpressions;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -7,7 +8,7 @@ using Spectre.Console.Cli;
 
 namespace Haus.Commands.Search;
 
-public sealed class SearchRelatedCommand(IAuthService auth, IHassClient client)
+public sealed partial class SearchRelatedCommand(IAuthService auth, IHassClient client)
     : HausCommand<SearchRelatedCommand.Settings>(auth)
 {
     private static readonly string[] ItemTypes =
@@ -36,12 +37,12 @@ public sealed class SearchRelatedCommand(IAuthService auth, IHassClient client)
 
         [CommandOption("-t|--type <TYPE>")]
         [Description(
-            "Item type of <item_id>: area, automation, config_entry, device, entity, floor, group, integration, label, person, scene, script, automation_blueprint, script_blueprint. Default: entity."
+            "Item type of <item_id>: area, automation, config_entry, device, entity, floor, group, integration, label, person, scene, script, automation_blueprint, script_blueprint. Default: detected from the ID's shape (entity ID, config entry ID or device ID)."
         )]
-        public string Type { get; init; } = "entity";
+        public string? Type { get; init; }
 
         public override ValidationResult Validate() =>
-            ItemTypes.Contains(Type)
+            Type is null || ItemTypes.Contains(Type)
                 ? ValidationResult.Success()
                 : ValidationResult.Error($"--type must be one of: {string.Join(", ", ItemTypes)}.");
     }
@@ -51,11 +52,21 @@ public sealed class SearchRelatedCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var related = await client.Search.RelatedAsync(
-            settings.Type,
-            settings.ItemId,
-            cancellationToken
-        );
+        var type = settings.Type ?? DetectType(settings.ItemId);
+        if (type is null)
+        {
+            OutputHelper.WriteError(
+                settings,
+                $"Can't tell what kind of item '{settings.ItemId}' is. "
+                    + $"Pass --type ({string.Join(", ", ItemTypes)})."
+            );
+            return 1;
+        }
+
+        var related = await SearchAsync(settings, type, cancellationToken);
+        if (related is null)
+            return 1;
+
         var rows = related
             .OrderBy(g => g.Key, StringComparer.Ordinal)
             .SelectMany(g =>
@@ -66,7 +77,7 @@ public sealed class SearchRelatedCommand(IAuthService auth, IHassClient client)
         OutputHelper.WriteResult(
             settings,
             related,
-            humanOutput: () => WriteHuman(rows, settings),
+            humanOutput: () => WriteHuman(rows, type, settings.ItemId),
             porcelainOutput: () =>
                 OutputHelper.WriteColumns(["TYPE", "ID"], rows.Select(r => new[] { r.Type, r.Id }))
         );
@@ -74,19 +85,58 @@ public sealed class SearchRelatedCommand(IAuthService auth, IHassClient client)
         return 0;
     }
 
-    private static void WriteHuman(List<(string Type, string Id)> rows, Settings settings)
+    internal static string? DetectType(string itemId) =>
+        itemId switch
+        {
+            _ when EntityId().IsMatch(itemId) => "entity",
+            _ when Ulid().IsMatch(itemId) => "config_entry",
+            _ when DeviceId().IsMatch(itemId) => "device",
+            _ => null,
+        };
+
+    [GeneratedRegex(@"^[a-z0-9_]+\.[a-z0-9_]+$")]
+    private static partial Regex EntityId();
+
+    [GeneratedRegex("^[0-9A-HJKMNP-TV-Z]{26}$")]
+    private static partial Regex Ulid();
+
+    [GeneratedRegex("^[0-9a-f]{32}$")]
+    private static partial Regex DeviceId();
+
+    private async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>?> SearchAsync(
+        Settings settings,
+        string type,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            return await client.Search.RelatedAsync(type, settings.ItemId, cancellationToken);
+        }
+        catch (InvalidOperationException ex)
+        {
+            OutputHelper.WriteError(
+                settings,
+                $"Searching from {type} '{settings.ItemId}' failed: {ex.Message}. "
+                    + "Check that the ID is of that type, or pass --type."
+            );
+            return null;
+        }
+    }
+
+    private static void WriteHuman(List<(string Type, string Id)> rows, string type, string itemId)
     {
         if (rows.Count == 0)
         {
             AnsiConsole.MarkupLine(
-                $"[dim]Nothing related to {settings.Type.EscapeMarkup()} {settings.ItemId.EscapeMarkup()}.[/]"
+                $"[dim]Nothing related to {type.EscapeMarkup()} {itemId.EscapeMarkup()}.[/]"
             );
             return;
         }
 
         var table = new Table().Border(TableBorder.Rounded).AddColumn("Type").AddColumn("ID");
-        foreach (var (type, id) in rows)
-            table.AddRow($"[dim]{type.EscapeMarkup()}[/]", id.EscapeMarkup());
+        foreach (var (relatedType, id) in rows)
+            table.AddRow($"[dim]{relatedType.EscapeMarkup()}[/]", id.EscapeMarkup());
 
         AnsiConsole.Write(table);
         AnsiConsole.MarkupLine($"[dim]{rows.Count} related item{(rows.Count == 1 ? "" : "s")}[/]");

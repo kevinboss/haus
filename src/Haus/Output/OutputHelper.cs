@@ -16,8 +16,30 @@ public static class OutputHelper
     {
         WriteIndented = true,
     };
+    private const string ColumnsVariable = "COLUMNS";
+    private const int UnlimitedWidth = short.MaxValue;
+
     private static IAnsiConsole StdErr =>
         AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(Console.Error) });
+
+    /// <summary>
+    /// Sizes output to <c>COLUMNS</c> when it is set. Output that goes to a pipe or a file
+    /// otherwise stays 80 columns wide, or has no limit with <paramref name="wide"/>.
+    /// Tables are cut to that width unless <paramref name="wide"/> is set.
+    /// </summary>
+    public static void ConfigureConsole(bool wide)
+    {
+        if (
+            int.TryParse(Environment.GetEnvironmentVariable(ColumnsVariable), out var columns)
+            && columns > 0
+        )
+            AnsiConsole.Profile.Width = columns;
+        else if (wide && Console.IsOutputRedirected)
+            AnsiConsole.Profile.Width = UnlimitedWidth;
+
+        if (!wide)
+            AnsiConsole.Console.Pipeline.Attach(new TableFitter());
+    }
 
     public static void WriteResult<T>(
         IOutputSettings settings,

@@ -19,6 +19,10 @@ public abstract class HausSettings : CommandSettings, IOutputSettings
     [CommandOption("--porcelain")]
     [Description("Plain text output for scripting")]
     public bool Porcelain { get; init; }
+
+    [CommandOption("--wide")]
+    [Description("Show long table cells in full instead of cutting them to the terminal width")]
+    public bool Wide { get; init; }
 }
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithInheritors)]
@@ -40,6 +44,7 @@ public abstract class HausCommand<TSettings>(IAuthService auth) : AsyncCommand<T
             return 1;
         }
 
+        OutputHelper.ConfigureConsole(settings.Wide);
         try
         {
             if (

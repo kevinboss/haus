@@ -24,13 +24,14 @@
   <img src="docs/haus-demo.gif" alt="haus demo">
 </p>
 
-Haus is a scriptable command-line client for Home Assistant built on .NET. It
-authenticates via OAuth2 browser login or `HASS_URL` and `HASS_TOKEN`, talking
-directly to the Home Assistant REST and WebSocket APIs. You can inspect entity
-states, call services, edit automations and dashboards, manage registries and
-integrations, and read logs or history from your terminal. Every command prints
-human-readable output by default, `--json` for structured output, or
-`--porcelain` for tab-separated text.
+Haus is a scriptable command-line client for Home Assistant built on .NET.
+You can inspect entity states, call services, edit automations and dashboards, manage registries and integrations, and read logs or history from your terminal.
+
+It authenticates via OAuth2 browser login or `HASS_URL` and `HASS_TOKEN`, talking directly to the Home Assistant REST and WebSocket APIs.
+
+Every command prints human-readable output by default, `--json` for structured output, or `--porcelain` for tab-separated text.
+Tables fit the terminal width (or `COLUMNS`) and cut long cells with `…`.
+`--wide` shows long cells in full.
 
 ## Install
 

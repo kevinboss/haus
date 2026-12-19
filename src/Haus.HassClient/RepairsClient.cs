@@ -21,12 +21,22 @@ public interface IRepairsClient
         bool ignored,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// Starts the issue's fix flow. The step comes back with its description and menu labels
+    /// translated, as the UI shows them.
+    /// </summary>
     Task<OptionsFlowStep> StartFixAsync(
-        string domain,
-        string issueId,
+        RepairIssue issue,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// Submits input to the issue's fix flow. The next step or result comes back translated,
+    /// like <see cref="StartFixAsync"/>.
+    /// </summary>
     Task<OptionsFlowStep> SubmitFixAsync(
+        RepairIssue issue,
         string flowId,
         object userInput,
         CancellationToken cancellationToken = default
@@ -44,7 +54,12 @@ internal sealed class RepairsClient(IHassWebSocketClient ws, IHassApiClient rest
     )
     {
         var issues = await ws.ListRepairIssuesAsync(cancellationToken);
-        return await LocalizeAsync(issues, cancellationToken);
+        if (issues.Count == 0)
+            return issues;
+
+        var domains = issues.Select(i => i.Domain).Distinct(StringComparer.Ordinal).ToArray();
+        var resources = await GetResourcesAsync(domains, cancellationToken);
+        return issues.Select(i => Localize(i, resources)).ToList();
     }
 
     public async Task<RepairIssue?> GetAsync(
@@ -70,34 +85,37 @@ internal sealed class RepairsClient(IHassWebSocketClient ws, IHassApiClient rest
         CancellationToken cancellationToken = default
     ) => ws.SetRepairIssueIgnoredAsync(domain, issueId, ignored, cancellationToken);
 
-    public Task<OptionsFlowStep> StartFixAsync(
-        string domain,
-        string issueId,
+    public async Task<OptionsFlowStep> StartFixAsync(
+        RepairIssue issue,
         CancellationToken cancellationToken = default
-    ) => rest.StartRepairFlowAsync(domain, issueId, cancellationToken);
+    )
+    {
+        var step = await rest.StartRepairFlowAsync(issue.Domain, issue.IssueId, cancellationToken);
+        return await LocalizeStepAsync(issue, step, cancellationToken);
+    }
 
-    public Task<OptionsFlowStep> SubmitFixAsync(
+    public async Task<OptionsFlowStep> SubmitFixAsync(
+        RepairIssue issue,
         string flowId,
         object userInput,
         CancellationToken cancellationToken = default
-    ) => rest.ConfigureRepairFlowAsync(flowId, userInput, cancellationToken);
+    )
+    {
+        var step = await rest.ConfigureRepairFlowAsync(flowId, userInput, cancellationToken);
+        return await LocalizeStepAsync(issue, step, cancellationToken);
+    }
 
     public Task AbortFixAsync(string flowId, CancellationToken cancellationToken = default) =>
         rest.AbortRepairFlowAsync(flowId, cancellationToken);
 
-    private async Task<IReadOnlyList<RepairIssue>> LocalizeAsync(
-        IReadOnlyList<RepairIssue> issues,
+    private async Task<IReadOnlyDictionary<string, string>> GetResourcesAsync(
+        string[] domains,
         CancellationToken cancellationToken
     )
     {
-        if (issues.Count == 0)
-            return issues;
-
-        var domains = issues.Select(i => i.Domain).Distinct(StringComparer.Ordinal).ToArray();
-        IReadOnlyDictionary<string, string> resources;
         try
         {
-            resources = await ws.GetTranslationsAsync(
+            return await ws.GetTranslationsAsync(
                 TranslationLanguage,
                 TranslationCategory,
                 domains,
@@ -106,10 +124,8 @@ internal sealed class RepairsClient(IHassWebSocketClient ws, IHassApiClient rest
         }
         catch (InvalidOperationException)
         {
-            resources = new Dictionary<string, string>();
+            return new Dictionary<string, string>();
         }
-
-        return issues.Select(i => Localize(i, resources)).ToList();
     }
 
     private static RepairIssue Localize(
@@ -117,10 +133,11 @@ internal sealed class RepairsClient(IHassWebSocketClient ws, IHassApiClient rest
         IReadOnlyDictionary<string, string> resources
     )
     {
-        var prefix = $"component.{issue.Domain}.{TranslationCategory}.{issue.LocalizationKey}";
-        var title = Lookup(resources, $"{prefix}.title", issue.TranslationPlaceholders)
+        var prefix = IssuePrefix(issue);
+        var placeholders = Placeholders(issue.TranslationPlaceholders);
+        var title = Lookup(resources, $"{prefix}.title", placeholders)
             ?? $"{issue.Domain}: {issue.LocalizationKey}";
-        var description = Lookup(resources, $"{prefix}.description", issue.TranslationPlaceholders);
+        var description = Lookup(resources, $"{prefix}.description", placeholders);
 
         return issue with
         {
@@ -129,26 +146,89 @@ internal sealed class RepairsClient(IHassWebSocketClient ws, IHassApiClient rest
         };
     }
 
+    private async Task<OptionsFlowStep> LocalizeStepAsync(
+        RepairIssue issue,
+        OptionsFlowStep step,
+        CancellationToken cancellationToken
+    )
+    {
+        var resources = await GetResourcesAsync([issue.Domain], cancellationToken);
+        var prefix = $"{IssuePrefix(issue)}.fix_flow";
+        var placeholders = Placeholders(
+            issue.TranslationPlaceholders,
+            step.DescriptionPlaceholders
+        );
+        var descriptionKey = step.Type switch
+        {
+            "abort" => $"{prefix}.abort.{step.Reason}",
+            "create_entry" => $"{prefix}.create_entry.{step.Description}",
+            _ => $"{prefix}.step.{step.StepId}.description",
+        };
+
+        return step with
+        {
+            Description = Lookup(resources, descriptionKey, placeholders) ?? step.Description,
+            MenuOptions = LocalizeMenu(
+                step.MenuOptions,
+                resources,
+                $"{prefix}.step.{step.StepId}.menu_options",
+                placeholders
+            ),
+        };
+    }
+
+    // HA sends menu options as a list of IDs and leaves the labels to the translations.
+    // An object of ID to label is what the UI renders, and what callers can show next to each ID.
+    private static JsonElement? LocalizeMenu(
+        JsonElement? options,
+        IReadOnlyDictionary<string, string> resources,
+        string prefix,
+        IReadOnlyDictionary<string, string> placeholders
+    )
+    {
+        if (options is not { ValueKind: JsonValueKind.Array } ids)
+            return options;
+
+        var labelled = ids.EnumerateArray()
+            .Select(o => o.GetString() ?? "")
+            .ToDictionary(id => id, id => Lookup(resources, $"{prefix}.{id}", placeholders) ?? "");
+        return labelled.Values.Any(label => label.Length > 0)
+            ? JsonSerializer.SerializeToElement(labelled)
+            : options;
+    }
+
+    private static string IssuePrefix(RepairIssue issue) =>
+        $"component.{issue.Domain}.{TranslationCategory}.{issue.LocalizationKey}";
+
+    private static Dictionary<string, string> Placeholders(params JsonElement?[] sources)
+    {
+        var merged = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var source in sources)
+        {
+            if (source is not { ValueKind: JsonValueKind.Object } obj)
+                continue;
+            foreach (var placeholder in obj.EnumerateObject())
+                merged[placeholder.Name] =
+                    placeholder.Value.ValueKind == JsonValueKind.String
+                        ? placeholder.Value.GetString() ?? ""
+                        : placeholder.Value.ToString();
+        }
+        return merged;
+    }
+
     private static string? Lookup(
         IReadOnlyDictionary<string, string> resources,
         string key,
-        JsonElement? placeholders
+        IReadOnlyDictionary<string, string> placeholders
     ) => resources.TryGetValue(key, out var text) ? ApplyPlaceholders(text, placeholders) : null;
 
-    private static string ApplyPlaceholders(string text, JsonElement? placeholders)
+    private static string ApplyPlaceholders(
+        string text,
+        IReadOnlyDictionary<string, string> placeholders
+    )
     {
-        if (placeholders is not { ValueKind: JsonValueKind.Object } obj)
-            return text;
-
-        foreach (var placeholder in obj.EnumerateObject())
-        {
-            var value =
-                placeholder.Value.ValueKind == JsonValueKind.String
-                    ? placeholder.Value.GetString() ?? ""
-                    : placeholder.Value.ToString();
-            text = text.Replace($"{{{placeholder.Name}}}", value, StringComparison.Ordinal);
-        }
-
+        foreach (var (name, value) in placeholders)
+            text = text.Replace($"{{{name}}}", value, StringComparison.Ordinal);
         return text;
     }
 }

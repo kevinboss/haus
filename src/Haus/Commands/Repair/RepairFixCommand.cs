@@ -67,13 +67,9 @@ public sealed class RepairFixCommand(IAuthService auth, IHassClient client)
         }
 
         var label = $"{settings.Domain}/{settings.IssueId}";
-        var step = await client.Repairs.StartFixAsync(
-            settings.Domain,
-            settings.IssueId,
-            cancellationToken
-        );
+        var step = await client.Repairs.StartFixAsync(issue, cancellationToken);
 
-        if (step.Type is "create_entry" or "abort")
+        if (step.Type is "create_entry" or "abort" or "external_step")
             return Finish(settings, step, label);
 
         var raw = TextInput.Resolve(settings.Data, settings.FromFile);
@@ -90,6 +86,7 @@ public sealed class RepairFixCommand(IAuthService auth, IHassClient client)
                     AnsiConsole.MarkupLine(
                         $"[bold]Fix pending[/] for [bold]{label.EscapeMarkup()}[/] [dim](step: {step.StepId ?? "?"})[/]"
                     );
+                    WriteDescription(step);
                     ConfigFlow.WriteInspectBody(
                         step,
                         $"Submit with: haus repair fix {settings.Domain} {settings.IssueId} --data '{{...}}'"
@@ -105,15 +102,45 @@ public sealed class RepairFixCommand(IAuthService auth, IHassClient client)
 
         object userInput = raw is null ? new { } : JsonSerializer.Deserialize<JsonElement>(raw);
 
-        var result = await client.Repairs.SubmitFixAsync(step.FlowId, userInput, cancellationToken);
+        var result = await client.Repairs.SubmitFixAsync(
+            issue,
+            step.FlowId,
+            userInput,
+            cancellationToken
+        );
         return Finish(settings, result, label);
     }
 
     private static int Finish(Settings settings, OptionsFlowStep result, string label)
     {
-        if (result.Type != "abort" || ConfigFlow.IsSuccess(result))
-            return ConfigFlow.WriteResult(settings, result, label, "Fixed");
+        if (ConfigFlow.IsSuccess(result))
+            return WriteFixed(settings, result, label);
 
+        return result.Type switch
+        {
+            "abort" => WriteAborted(settings, result, label),
+            "external_step" => WriteExternalStep(settings, result, label),
+            _ => ConfigFlow.WriteResult(settings, result, label, "Fixed"),
+        };
+    }
+
+    private static int WriteFixed(Settings settings, OptionsFlowStep result, string label)
+    {
+        OutputHelper.WriteResult(
+            settings,
+            result,
+            () =>
+            {
+                AnsiConsole.MarkupLine($"[green]Fixed[/] [bold]{label.EscapeMarkup()}[/]");
+                WriteDescription(result);
+            },
+            () => Console.WriteLine(label)
+        );
+        return 0;
+    }
+
+    private static int WriteAborted(Settings settings, OptionsFlowStep result, string label)
+    {
         var reason = result.Reason ?? "unknown reason";
         OutputHelper.WriteResult(
             settings,
@@ -123,6 +150,7 @@ public sealed class RepairFixCommand(IAuthService auth, IHassClient client)
                 AnsiConsole.MarkupLine(
                     $"[yellow]Flow ended[/] for [bold]{label.EscapeMarkup()}[/]: {reason.EscapeMarkup()}"
                 );
+                WriteDescription(result);
                 AnsiConsole.MarkupLine(
                     "[dim]No fix was applied. Run `haus repair list` to see whether the issue is still open.[/]"
                 );
@@ -130,5 +158,30 @@ public sealed class RepairFixCommand(IAuthService auth, IHassClient client)
             () => OutputHelper.WriteKeyValue("aborted", reason)
         );
         return 0;
+    }
+
+    private static int WriteExternalStep(Settings settings, OptionsFlowStep result, string label)
+    {
+        var url = result.Url ?? "";
+        OutputHelper.WriteResult(
+            settings,
+            result,
+            () =>
+            {
+                AnsiConsole.MarkupLine(
+                    $"[yellow]Continue in the browser[/] to fix [bold]{label.EscapeMarkup()}[/]:"
+                );
+                WriteDescription(result);
+                AnsiConsole.WriteLine(url.Length > 0 ? url : "(no URL provided)");
+            },
+            () => OutputHelper.WriteKeyValue("url", url)
+        );
+        return 0;
+    }
+
+    private static void WriteDescription(OptionsFlowStep step)
+    {
+        if (!string.IsNullOrWhiteSpace(step.Description))
+            AnsiConsole.WriteLine(MarkdownText.ToPlain(step.Description));
     }
 }
