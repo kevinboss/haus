@@ -16,6 +16,33 @@ public sealed class IntegrationGetCommand(IAuthService auth, IHassClient client)
         [CommandArgument(0, "<entry_id>")]
         [Description("Config entry ID (from `haus integration list`)")]
         public required string EntryId { get; init; }
+
+        [CommandOption("--step <STEP_ID>")]
+        [Description(
+            "Show a later step of a multi-step options flow. The steps before it are submitted with --data/--step-data and current values, and nothing is saved"
+        )]
+        public string? Step { get; init; }
+
+        [CommandOption("--data <JSON>")]
+        [Description("Input for the first step, used on the way to --step")]
+        public string? Data { get; init; }
+
+        [CommandOption("--from-file <PATH>")]
+        [Description("Read the first step's input from a file (use --from-file=- for stdin)")]
+        public string? FromFile { get; init; }
+
+        [CommandOption("--step-data <STEP=JSON>")]
+        [Description("Input for one step on the way to --step, by step ID (repeatable)")]
+        public string[] StepData { get; init; } = [];
+
+        public override ValidationResult Validate()
+        {
+            if (Step is null && (Data is not null || FromFile is not null || StepData.Length > 0))
+                return ValidationResult.Error("--data, --from-file and --step-data need --step.");
+            return StepInputs.Validate(StepData) is { } error
+                ? ValidationResult.Error(error)
+                : JsonInput.ValidateOptional(Data, FromFile);
+        }
     }
 
     protected override async Task<int> RunAsync(
@@ -33,43 +60,63 @@ public sealed class IntegrationGetCommand(IAuthService auth, IHassClient client)
             return 1;
         }
 
-        OptionsFlowStep? schema = null;
-        if (entry.SupportsOptions)
-        {
-            try
-            {
-                schema = await client.Integration.InitOptionsAsync(
-                    settings.EntryId,
-                    cancellationToken
-                );
-                if (schema.FlowId is { Length: > 0 } flowId)
-                {
-                    try
-                    {
-                        await client.Integration.AbortOptionsAsync(flowId, cancellationToken);
-                    }
-                    catch
-                    { /* best-effort cleanup */
-                    }
-                }
-            }
-            catch
-            {
-                // Integration claims to support options but the flow failed — show entry only.
-            }
-        }
+        var schema = entry.SupportsOptions
+            ? await OptionsStepAsync(settings, cancellationToken)
+            : null;
+
+        var submitHint = settings.Step is null
+            ? $"Submit with: haus integration configure {entry.EntryId} --data '{{...}}'"
+            : $"Submit with: haus integration configure {entry.EntryId} --step-data {settings.Step}='{{...}}'";
 
         OutputHelper.WriteResult(
             settings,
-            new { entry, schema },
-            humanOutput: () => WriteHuman(entry, schema),
+            new { entry, schema = schema is null ? null : ConfigFlow.Masked(schema) },
+            humanOutput: () => WriteHuman(entry, schema, submitHint),
             porcelainOutput: () => WritePorcelain(entry, schema)
         );
 
         return 0;
     }
 
-    private static void WriteHuman(ConfigEntry e, OptionsFlowStep? schema)
+    private async Task<OptionsFlowStep?> OptionsStepAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
+    {
+        var walker = new OptionsFlowWalker(client.Integration);
+        if (settings.Step is not null)
+        {
+            var inputs = StepInputs.Parse(
+                TextInput.Resolve(settings.Data, settings.FromFile),
+                settings.StepData
+            );
+            var walk = await walker.WalkToAsync(
+                settings.EntryId,
+                inputs,
+                settings.Step,
+                cancellationToken
+            );
+            return walk.Step.StepId == settings.Step
+                ? walk.Step
+                : throw new InvalidOperationException(
+                    $"The flow ended at {walk.Step.Type} after {OptionsFlowWalker.Path(walk.Steps)} "
+                        + $"without reaching '{settings.Step}'."
+                );
+        }
+
+        try
+        {
+            return await walker.FirstStepAsync(settings.EntryId, cancellationToken);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException)
+        {
+            // An entry can claim options support and still fail to start the flow; the entry
+            // itself is still worth showing.
+            return null;
+        }
+    }
+
+    private static void WriteHuman(ConfigEntry e, OptionsFlowStep? schema, string submitHint)
     {
         AnsiConsole.MarkupLine(
             $"[bold]{e.Title.EscapeMarkup()}[/] [dim]({e.Domain.EscapeMarkup()})[/]"
@@ -93,11 +140,7 @@ public sealed class IntegrationGetCommand(IAuthService auth, IHassClient client)
             meta.AddRow("[dim]Reason[/]", e.Reason.EscapeMarkup());
         AnsiConsole.Write(meta);
 
-        if (
-            schema is null
-            || schema.Type != "form"
-            || schema.DataSchema is not { ValueKind: JsonValueKind.Array } fields
-        )
+        if (schema is null || schema.Type is not ("form" or "menu"))
         {
             if (e.SupportsOptions)
                 AnsiConsole.MarkupLine("\n[dim]No options schema returned.[/]");
@@ -108,30 +151,7 @@ public sealed class IntegrationGetCommand(IAuthService auth, IHassClient client)
         AnsiConsole.MarkupLine(
             $"[bold]Options[/] [dim](step: {schema.StepId?.EscapeMarkup() ?? "init"})[/]"
         );
-        var table = new Table()
-            .Border(TableBorder.Rounded)
-            .AddColumn("Field")
-            .AddColumn("Type")
-            .AddColumn("Default")
-            .AddColumn("Required");
-
-        foreach (var f in fields.EnumerateArray())
-        {
-            var name = f.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-            var type = f.TryGetProperty("type", out var t) ? t.GetString() ?? "" : "";
-            var def = f.TryGetProperty("default", out var d) ? d.ToString() : "";
-            var required = f.TryGetProperty("required", out var r) && r.GetBoolean();
-            table.AddRow(
-                name.EscapeMarkup(),
-                type.EscapeMarkup(),
-                def.EscapeMarkup(),
-                required ? "[yellow]yes[/]" : "[dim]no[/]"
-            );
-        }
-        AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine(
-            $"[dim]Submit with: haus integration configure {e.EntryId} --data '{{...}}'[/]"
-        );
+        ConfigFlow.WriteInspectBody(schema, submitHint);
     }
 
     private static void WritePorcelain(ConfigEntry e, OptionsFlowStep? schema)
@@ -144,26 +164,10 @@ public sealed class IntegrationGetCommand(IAuthService auth, IHassClient client)
         OutputHelper.WriteKeyValue("supports_options", e.SupportsOptions ? "yes" : "no");
         OutputHelper.WriteKeyValue("disabled_by", e.DisabledBy ?? "");
 
-        if (
-            schema is null
-            || schema.Type != "form"
-            || schema.DataSchema is not { ValueKind: JsonValueKind.Array } fields
-        )
+        if (schema is null || schema.Type is not ("form" or "menu"))
             return;
 
         Console.WriteLine();
-        OutputHelper.WriteColumns(
-            ["FIELD", "TYPE", "DEFAULT", "REQUIRED"],
-            fields
-                .EnumerateArray()
-                .Select(f =>
-                {
-                    var name = f.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                    var type = f.TryGetProperty("type", out var t) ? t.GetString() ?? "" : "";
-                    var def = f.TryGetProperty("default", out var d) ? d.ToString() : "";
-                    var required = f.TryGetProperty("required", out var r) && r.GetBoolean();
-                    return new[] { name, type, def, required ? "yes" : "no" };
-                })
-        );
+        ConfigFlow.WritePorcelainInspect(schema);
     }
 }

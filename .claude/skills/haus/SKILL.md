@@ -476,14 +476,35 @@ Shows every config entry (an instance of an integration, e.g. one Dreame vacuum,
 ### integration get — Show config entry details and options schema
 ```bash
 dotnet run --project src/Haus -- integration get <entry_id>
+dotnet run --project src/Haus -- integration get <entry_id> --step <STEP_ID> [--data '<JSON>' | --from-file <PATH>] [--step-data <STEP=JSON>]...
 ```
-Shows entry metadata (domain, title, state, source, supports_options) and, if the entry supports an options flow, initialises it to surface the schema (field name, type, default, required). The defaults reflect the entry's current options. The probe flow is aborted server-side after reading — no changes made.
+Shows entry metadata (domain, title, state, source, supports_options) and, if the entry supports an options flow, the first step's fields (name, type, default, required) or menu options.
+The defaults are the entry's current options.
+Fields inside a section show as `section.field`.
+Current values of secret fields (password fields, and names like `access_code`, `token` or `email`) show as `••••••`, also in `--json`.
+The flow is closed again afterwards, so nothing changes.
+
+`--step` shows a later step of a multi-step flow.
+haus submits the steps before it with `--data` or `--from-file` (for the first step), `--step-data` and the current values, and closes the flow at the requested step.
+It only submits steps that Home Assistant marks as not the last one, so looking never saves anything.
+If the flow would end before reaching the step, the error names the steps it went through.
 
 ### integration configure — Submit options for a config entry
 ```bash
 dotnet run --project src/Haus -- integration configure <entry_id> (--data '<JSON>' | --from-file <PATH>)
+dotnet run --project src/Haus -- integration configure <entry_id> --step-data 'Lan={"cache_size": 5}'
 ```
-Replaces the entry's options wholesale (HA's options flow is set-all-or-nothing). Use `integration get` first to discover required fields; pass them all back, with the ones you want to change. Use `--from-file=-` to pipe from stdin. Returns the saved options on success.
+Runs the options flow to the end and saves the options.
+`--data` (or `--from-file`, `--from-file=-` for stdin) gives input for the first step, and repeatable `--step-data STEP=JSON` gives input for a step by its step ID.
+Every field you leave out keeps its current value, inside sections too, so pass only the fields that change.
+A step without input is submitted with its current values.
+A menu step takes `{"next_step_id": "<option>"}`, and without it the error lists the options.
+
+On success it returns the saved options, with secret values masked in the default output.
+
+A name that is not a field of its step is an error that lists the step's fields.
+If Home Assistant rejects a step, the error names the step and its errors, and nothing is saved.
+Input for a step the flow never reached comes with a warning.
 
 ### integration reload — Reload a config entry
 ```bash

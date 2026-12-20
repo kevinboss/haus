@@ -18,14 +18,32 @@ public sealed class IntegrationConfigureCommand(IAuthService auth, IHassClient c
         public required string EntryId { get; init; }
 
         [CommandOption("--data <JSON>")]
-        [Description("Options JSON to submit")]
+        [Description(
+            "Options JSON for the first step. Fields you leave out keep their current values"
+        )]
         public string? Data { get; init; }
 
         [CommandOption("--from-file <PATH>")]
-        [Description("Read options JSON from a file (use --from-file=- for stdin)")]
+        [Description("Read the first step's JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public override ValidationResult Validate() => JsonInput.ValidateRequired(Data, FromFile);
+        [CommandOption("--step-data <STEP=JSON>")]
+        [Description(
+            "Options JSON for one step of a multi-step flow, by step ID (repeatable), e.g. --step-data Lan='{\"cache_size\": 5}'"
+        )]
+        public string[] StepData { get; init; } = [];
+
+        public override ValidationResult Validate()
+        {
+            if (StepData.Length == 0 && Data is null && FromFile is null)
+                return ValidationResult.Error(
+                    "Provide --data <JSON>, --from-file <PATH> or --step-data <STEP=JSON>. "
+                        + "`haus integration get <entry_id>` shows the fields."
+                );
+            return StepInputs.Validate(StepData) is { } error
+                ? ValidationResult.Error(error)
+                : JsonInput.ValidateOptional(Data, FromFile);
+        }
     }
 
     protected override async Task<int> RunAsync(
@@ -33,40 +51,51 @@ public sealed class IntegrationConfigureCommand(IAuthService auth, IHassClient c
         CancellationToken cancellationToken
     )
     {
-        var init = await client.Integration.InitOptionsAsync(settings.EntryId, cancellationToken);
-        var raw = TextInput.Resolve(settings.Data, settings.FromFile)
-            ?? throw new InvalidOperationException("Expected JSON input (validated upstream).");
-        var userInput = JsonSerializer.Deserialize<JsonElement>(raw);
-        var result = await client.Integration.ConfigureOptionsAsync(
-            init.FlowId,
-            userInput,
+        var inputs = StepInputs.Parse(
+            TextInput.Resolve(settings.Data, settings.FromFile),
+            settings.StepData
+        );
+        var walk = await new OptionsFlowWalker(client.Integration).SubmitAsync(
+            settings.EntryId,
+            inputs,
             cancellationToken
         );
 
-        return result.Type switch
+        if (walk.UnusedSteps.Count > 0)
+            OutputHelper.WriteWarning(
+                settings,
+                $"The flow had no step {string.Join(", ", walk.UnusedSteps)}, so that input was not used. "
+                    + $"It went through {OptionsFlowWalker.Path(walk.Steps)}."
+            );
+
+        return walk.Step.Type switch
         {
-            "create_entry" => WriteSuccess(settings, result),
-            "form" => WriteFormError(settings, result),
-            "abort" => WriteAbort(settings, result),
-            _ => WriteUnknown(settings, result),
+            "create_entry" => WriteSuccess(settings, walk),
+            "form" => WriteRejected(settings, walk.Step),
+            "abort" => Fail(settings, $"Flow aborted: {walk.Step.Reason ?? "unknown reason"}"),
+            _ => Fail(settings, $"Unexpected flow result type: {walk.Step.Type}"),
         };
     }
 
-    private static int WriteSuccess(Settings settings, OptionsFlowStep result)
+    private static int WriteSuccess(Settings settings, FlowWalk walk)
     {
         OutputHelper.WriteResult(
             settings,
-            result,
+            walk.Step,
             humanOutput: () =>
             {
+                var steps =
+                    walk.Steps.Count > 1
+                        ? $" [dim](steps: {OptionsFlowWalker.Path(walk.Steps).EscapeMarkup()})[/]"
+                        : "";
                 AnsiConsole.MarkupLine(
-                    $"[green]Updated[/] options for [bold]{settings.EntryId.EscapeMarkup()}[/]"
+                    $"[green]Updated[/] options for [bold]{settings.EntryId.EscapeMarkup()}[/]{steps}"
                 );
-                if (result.Data is { ValueKind: JsonValueKind.Object } data)
+                if (walk.Step.Data is { ValueKind: JsonValueKind.Object } data)
                 {
                     foreach (var prop in data.EnumerateObject())
                         AnsiConsole.MarkupLine(
-                            $"  [dim]{prop.Name.EscapeMarkup()}[/] = {prop.Value.ToString().EscapeMarkup()}"
+                            $"  [dim]{prop.Name.EscapeMarkup()}[/] = {Shown(prop).EscapeMarkup()}"
                         );
                 }
             },
@@ -75,26 +104,25 @@ public sealed class IntegrationConfigureCommand(IAuthService auth, IHassClient c
         return 0;
     }
 
-    private static int WriteFormError(Settings settings, OptionsFlowStep result)
-    {
-        var msg =
-            result.Errors is { ValueKind: JsonValueKind.Object } errs
-            && errs.EnumerateObject().Any()
-                ? errs.ToString()
-                : "Form returned again (validation failed or multi-step flow needs more input).";
-        OutputHelper.WriteError(settings, msg);
-        return 1;
-    }
+    private static string Shown(JsonProperty option) =>
+        FlowForm.IsSecretName(option.Name)
+        && option.Value.ValueKind == JsonValueKind.String
+        && option.Value.GetString() is { Length: > 0 }
+            ? FlowForm.Masked
+            : option.Value.ToString();
 
-    private static int WriteAbort(Settings settings, OptionsFlowStep result)
-    {
-        OutputHelper.WriteError(settings, $"Flow aborted: {result.Reason ?? "unknown reason"}");
-        return 1;
-    }
+    private static int WriteRejected(Settings settings, OptionsFlowStep step) =>
+        Fail(
+            settings,
+            step.Errors is { ValueKind: JsonValueKind.Object } errors
+            && errors.EnumerateObject().Any()
+                ? $"Step '{step.StepId}' rejected the input: {errors}. Nothing was saved."
+                : $"Step '{step.StepId}' came back without saying why. Nothing was saved."
+        );
 
-    private static int WriteUnknown(Settings settings, OptionsFlowStep result)
+    private static int Fail(Settings settings, string message)
     {
-        OutputHelper.WriteError(settings, $"Unexpected flow result type: {result.Type}");
+        OutputHelper.WriteError(settings, message);
         return 1;
     }
 }

@@ -58,7 +58,7 @@ public sealed class IntegrationReauthCommand(IAuthService auth, IHassClient clie
         {
             OutputHelper.WriteResult(
                 settings,
-                step,
+                ConfigFlow.Masked(step),
                 () =>
                 {
                     AnsiConsole.MarkupLine(

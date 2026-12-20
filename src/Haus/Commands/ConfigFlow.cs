@@ -145,9 +145,10 @@ internal static class ConfigFlow
             ? $"Submission rejected: {e}"
             : "The flow needs more input (multi-step); run the same command without --data to see the next fields.";
 
-    private static void WriteFormSchema(OptionsFlowStep step)
+    public static void WriteFormSchema(OptionsFlowStep step)
     {
-        if (step.DataSchema is not { ValueKind: JsonValueKind.Array } fields)
+        var fields = FlowForm.Flatten(FlowForm.Parse(step.DataSchema)).ToList();
+        if (fields.Count == 0)
         {
             AnsiConsole.MarkupLine(
                 "[dim]This step takes no fields — submit an empty object: --data '{}'[/]"
@@ -161,40 +162,38 @@ internal static class ConfigFlow
             .AddColumn("Type")
             .AddColumn("Default")
             .AddColumn("Required");
-        foreach (var f in fields.EnumerateArray())
-        {
-            var name = f.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-            var type = f.TryGetProperty("type", out var t) ? t.GetString() ?? "" : "";
-            var def = f.TryGetProperty("default", out var d) ? d.ToString() : "";
-            var required = f.TryGetProperty("required", out var r) && r.GetBoolean();
+        foreach (var (name, field) in fields)
             table.AddRow(
                 name.EscapeMarkup(),
-                type.EscapeMarkup(),
-                def.EscapeMarkup(),
-                required ? "[yellow]yes[/]" : "[dim]no[/]"
+                field.Type.EscapeMarkup(),
+                FlowForm.Display(field).EscapeMarkup(),
+                field.Required ? "[yellow]yes[/]" : "[dim]no[/]"
             );
-        }
         AnsiConsole.Write(table);
     }
 
-    private static void WritePorcelainSchema(OptionsFlowStep step)
-    {
-        if (step.DataSchema is not { ValueKind: JsonValueKind.Array } fields)
-            return;
+    public static void WritePorcelainSchema(OptionsFlowStep step) =>
         OutputHelper.WriteColumns(
             ["FIELD", "TYPE", "DEFAULT", "REQUIRED"],
-            fields
-                .EnumerateArray()
+            FlowForm
+                .Flatten(FlowForm.Parse(step.DataSchema))
                 .Select(f =>
-                {
-                    var name = f.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                    var type = f.TryGetProperty("type", out var t) ? t.GetString() ?? "" : "";
-                    var def = f.TryGetProperty("default", out var d) ? d.ToString() : "";
-                    var required = f.TryGetProperty("required", out var r) && r.GetBoolean();
-                    return new[] { name, type, def, required ? "yes" : "no" };
-                })
+                    new[]
+                    {
+                        f.Name,
+                        f.Field.Type,
+                        FlowForm.Display(f.Field),
+                        f.Field.Required ? "yes" : "no",
+                    }
+                )
         );
-    }
+
+    /// <summary>The step with the current values of secret fields masked, for JSON output.</summary>
+    public static OptionsFlowStep Masked(OptionsFlowStep step) =>
+        step with
+        {
+            DataSchema = FlowForm.MaskSecrets(step.DataSchema),
+        };
 
     private static int Fail(IOutputSettings settings, string message)
     {

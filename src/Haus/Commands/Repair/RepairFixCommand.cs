@@ -80,7 +80,7 @@ public sealed class RepairFixCommand(IAuthService auth, IHassClient client)
 
             OutputHelper.WriteResult(
                 settings,
-                step,
+                ConfigFlow.Masked(step),
                 () =>
                 {
                     AnsiConsole.MarkupLine(

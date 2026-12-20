@@ -1,0 +1,113 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Haus.Commands;
+
+namespace Haus.Tests.Commands;
+
+public sealed class FlowFormTests
+{
+    private const string LanStep = """
+        [
+          {"type":"string","name":"host","required":true,"default":"192.168.1.40"},
+          {"selector":{"text":{"type":"password"}},"name":"pin","required":true,"default":"12345678"},
+          {"type":"string","name":"access_code","required":true,"default":"abcd1234"},
+          {"selector":{"boolean":{}},"name":"hide_members","required":true,"default":false,
+           "description":{"suggested_value":true}},
+          {"type":"integer","name":"cache_size","required":false,"optional":true,"default":100},
+          {"type":"boolean","name":"update_key_info","required":true,"default":false},
+          {"type":"expandable","name":"advanced","expanded":false,"schema":[
+            {"type":"integer","name":"image_cache","required":false,"default":50},
+            {"selector":{"boolean":{}},"name":"debug","required":false,"default":false}
+          ]}
+        ]
+        """;
+
+    private static IReadOnlyList<FlowField> Fields() =>
+        FlowForm.Parse(JsonSerializer.Deserialize<JsonElement>(LanStep));
+
+    [Fact]
+    public void Parse_reads_the_type_from_type_or_the_selector_and_sections_with_their_fields()
+    {
+        var fields = Fields();
+
+        Assert.Equal(
+            [
+                "host",
+                "pin",
+                "access_code",
+                "hide_members",
+                "cache_size",
+                "update_key_info",
+                "advanced",
+            ],
+            fields.Select(f => f.Name)
+        );
+        Assert.Equal("text", fields[1].Type);
+        Assert.Equal("boolean", fields[3].Type);
+        Assert.True(fields[6].IsSection);
+        Assert.Equal(["image_cache", "debug"], fields[6].Fields.Select(f => f.Name));
+    }
+
+    [Fact]
+    public void Suggested_value_is_the_current_value_over_default()
+    {
+        Assert.Equal("true", Fields()[3].Current!.ToJsonString());
+    }
+
+    [Fact]
+    public void Fill_keeps_the_given_values_and_takes_current_ones_for_the_rest_also_in_sections()
+    {
+        var input = JsonNode.Parse("""{"cache_size":5,"advanced":{"debug":true}}""")!.AsObject();
+
+        var filled = FlowForm.Fill(Fields(), input);
+
+        Assert.Empty(filled.UnknownFields);
+        Assert.Equal(
+            """{"host":"192.168.1.40","pin":"12345678","access_code":"abcd1234","hide_members":true,"cache_size":5,"update_key_info":false,"advanced":{"image_cache":50,"debug":true}}""",
+            filled.Values.ToJsonString()
+        );
+    }
+
+    [Fact]
+    public void Fill_reports_names_the_step_has_no_field_for()
+    {
+        var input = JsonNode.Parse("""{"cache":5,"advanced":{"img_cache":1}}""")!.AsObject();
+
+        var filled = FlowForm.Fill(Fields(), input);
+
+        Assert.Equal(["advanced.img_cache", "cache"], filled.UnknownFields.Order());
+    }
+
+    [Fact]
+    public void Display_masks_password_fields_and_secret_names_but_only_their_strings()
+    {
+        var shown = FlowForm
+            .Flatten(Fields())
+            .ToDictionary(f => f.Name, f => FlowForm.Display(f.Field));
+
+        Assert.Equal("192.168.1.40", shown["host"]);
+        Assert.Equal(FlowForm.Masked, shown["pin"]);
+        Assert.Equal(FlowForm.Masked, shown["access_code"]);
+        Assert.Equal("false", shown["update_key_info"]);
+        Assert.Equal("50", shown["advanced.image_cache"]);
+    }
+
+    [Fact]
+    public void Mask_secrets_rewrites_only_secret_strings_in_the_json_schema()
+    {
+        var masked = FlowForm.MaskSecrets(JsonSerializer.Deserialize<JsonElement>(LanStep))!.Value;
+        var text = masked.GetRawText();
+
+        Assert.DoesNotContain("12345678", text);
+        Assert.DoesNotContain("abcd1234", text);
+        Assert.Contains("192.168.1.40", text);
+        Assert.Equal(
+            JsonValueKind.False,
+            masked
+                .EnumerateArray()
+                .Single(f => f.GetProperty("name").GetString() == "update_key_info")
+                .GetProperty("default")
+                .ValueKind
+        );
+    }
+}

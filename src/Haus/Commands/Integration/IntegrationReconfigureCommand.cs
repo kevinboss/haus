@@ -61,7 +61,7 @@ public sealed class IntegrationReconfigureCommand(IAuthService auth, IHassClient
         {
             OutputHelper.WriteResult(
                 settings,
-                step,
+                ConfigFlow.Masked(step),
                 () =>
                 {
                     AnsiConsole.MarkupLine(
