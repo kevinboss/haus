@@ -1,11 +1,10 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Globalization;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.History;
 
@@ -21,31 +20,69 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
         "month",
     ];
 
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> EntityIdArgument = new("entity_id")
     {
-        [CommandArgument(0, "<entity_id>")]
-        [Description("Entity to fetch state history for")]
+        Description = "Entity to fetch state history for",
+    };
+
+    private static readonly Option<string> SinceOption = new("--since", "-s")
+    {
+        Description = "How far back from --until to look (e.g. 30m, 1h, 2d)",
+        HelpName = "DURATION",
+        DefaultValueFactory = _ => "1h",
+    };
+
+    private static readonly Option<string?> UntilOption = new("--until", "-u")
+    {
+        Description = "End timestamp (ISO 8601). Default: now.",
+        HelpName = "ISO_TIMESTAMP",
+    };
+
+    private static readonly Option<bool> WithAttributesOption = new("--with-attributes")
+    {
+        Description = "Include full state attributes (default omits them for compactness)",
+    };
+
+    private static readonly Option<string?> StatisticsOption = new("--statistics")
+    {
+        Description =
+            "Use recorder statistics instead of raw state changes. Period: 5minute, hour, day, week, month.",
+        HelpName = "PERIOD",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<HistoryGetCommand, Settings>(
+            services,
+            "get",
+            "Get state history for an entity",
+            result => new Settings
+            {
+                EntityId = result.GetRequiredValue(EntityIdArgument),
+                Since = result.GetRequiredValue(SinceOption),
+                Until = result.GetValue(UntilOption),
+                WithAttributes = result.GetValue(WithAttributesOption),
+                Statistics = result.GetValue(StatisticsOption),
+            },
+            EntityIdArgument,
+            SinceOption,
+            UntilOption,
+            WithAttributesOption,
+            StatisticsOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string EntityId { get; init; }
 
-        [CommandOption("-s|--since <DURATION>")]
-        [Description("How far back from --until to look (e.g. 30m, 1h, 2d). Default: 1h.")]
         public string Since { get; init; } = "1h";
 
-        [CommandOption("-u|--until <ISO_TIMESTAMP>")]
-        [Description("End timestamp (ISO 8601). Default: now.")]
         public string? Until { get; init; }
 
-        [CommandOption("--with-attributes")]
-        [Description("Include full state attributes (default omits them for compactness)")]
         public bool WithAttributes { get; init; }
 
-        [CommandOption("--statistics <PERIOD>")]
-        [Description(
-            "Use recorder statistics instead of raw state changes. Period: 5minute, hour, day, week, month."
-        )]
         public string? Statistics { get; init; }
 
-        public override ValidationResult Validate()
+        public override string? Validate()
         {
             try
             {
@@ -53,7 +90,7 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
             }
             catch (FormatException ex)
             {
-                return ValidationResult.Error(ex.Message);
+                return ex.Message;
             }
 
             if (
@@ -65,14 +102,12 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
                     out _
                 )
             )
-                return ValidationResult.Error("--until must be an ISO 8601 timestamp.");
+                return "--until must be an ISO 8601 timestamp.";
 
             if (Statistics is not null && !StatisticsPeriods.Contains(Statistics))
-                return ValidationResult.Error(
-                    $"--statistics must be one of: {string.Join(", ", StatisticsPeriods)}."
-                );
+                return $"--statistics must be one of: {string.Join(", ", StatisticsPeriods)}.";
 
-            return ValidationResult.Success();
+            return null;
         }
     }
 

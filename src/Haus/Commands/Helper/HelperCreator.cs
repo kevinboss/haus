@@ -13,7 +13,7 @@ internal static class HelperCreator
         string? objectId,
         string? icon,
         Dictionary<string, object?> bodyFields,
-        HausSettings settings,
+        IOutputSettings settings,
         CancellationToken cancellationToken
     )
     {

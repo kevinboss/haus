@@ -73,6 +73,15 @@ haus state list --porcelain | grep automation           # Pipe tab output
 See the [command reference](docs/commands.md) for all commands, options, and
 the Claude Code skill.
 
+## Shell completion
+
+`haus completions script <shell>` prints a completion script for bash, zsh,
+fish, PowerShell or Nushell. For fish, for example:
+
+```bash
+haus completions script fish > ~/.config/fish/completions/haus.fish
+```
+
 ## How to contribute
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for build prerequisites (.NET 11 SDK),

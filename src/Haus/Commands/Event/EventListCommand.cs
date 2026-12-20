@@ -1,3 +1,4 @@
+using System.CommandLine;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Haus.Auth;
@@ -18,7 +19,15 @@ namespace Haus.Commands.Event;
 public sealed class EventListCommand(IAuthService auth, IHassClient client)
     : HausCommand<EventListCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings;
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<EventListCommand, Settings>(
+            services,
+            "list",
+            "List event types",
+            _ => new Settings()
+        );
+
+    public sealed record Settings : HausSettings;
 
     protected override async Task<int> RunAsync(
         Settings settings,

@@ -1,38 +1,54 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Marketplace;
 
 public sealed class MarketplaceCustomAddCommand(IAuthService auth, IHassClient client)
     : HausCommand<MarketplaceCustomAddCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> UrlArgument = new("url")
     {
-        [CommandArgument(0, "<url>")]
-        [Description("GitHub URL of the repository, e.g. https://github.com/owner/name")]
+        Description = "GitHub URL of the repository, e.g. https://github.com/owner/name",
+    };
+
+    private static readonly Option<string> CategoryOption = new("--category", "-c")
+    {
+        Description =
+            "Category: appdaemon, integration, plugin (dashboard), python_script, template, theme",
+        HelpName = "CATEGORY",
+        Required = true,
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<MarketplaceCustomAddCommand, Settings>(
+            services,
+            "add",
+            "Add a GitHub repository to the Marketplace",
+            result => new Settings
+            {
+                Url = result.GetRequiredValue(UrlArgument),
+                Category = result.GetRequiredValue(CategoryOption),
+            },
+            UrlArgument,
+            CategoryOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Url { get; init; }
 
-        [CommandOption("-c|--category <CATEGORY>", isRequired: true)]
-        [Description(
-            "Category: appdaemon, integration, plugin (dashboard), python_script, template, theme"
-        )]
         public required string Category { get; init; }
 
-        public override ValidationResult Validate()
+        public override string? Validate()
         {
             if (!MarketplaceRepositories.Categories.Contains(Category))
-                return ValidationResult.Error(
-                    $"--category must be one of: {MarketplaceRepositories.CategoryList}."
-                );
+                return $"--category must be one of: {MarketplaceRepositories.CategoryList}.";
             return MarketplaceRepositories.FullNameFromUrl(Url) is null
-                ? ValidationResult.Error(
-                    "<url> must be a GitHub URL like https://github.com/owner/name."
-                )
-                : ValidationResult.Success();
+                ? "<url> must be a GitHub URL like https://github.com/owner/name."
+                : null;
         }
     }
 

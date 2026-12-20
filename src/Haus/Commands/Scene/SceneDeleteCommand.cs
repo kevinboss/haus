@@ -1,22 +1,33 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Scene;
 
 public sealed class SceneDeleteCommand(IAuthService auth, IHassClient client)
     : HausCommand<SceneDeleteCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> SceneIdArgument = new("scene_id")
     {
-        [CommandArgument(0, "<scene_id>")]
-        [Description("Scene entity ID (e.g. scene.movies)")]
+        Description = "Scene entity ID (e.g. scene.movies)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<SceneDeleteCommand, Settings>(
+            services,
+            "delete",
+            "Delete a config scene",
+            result => new Settings { SceneId = result.GetRequiredValue(SceneIdArgument) },
+            SceneIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string SceneId { get; init; }
 
-        public override ValidationResult Validate() => EntityKind.Scene.Validate(SceneId);
+        public override string? Validate() => EntityKind.Scene.Validate(SceneId);
     }
 
     protected override async Task<int> RunAsync(

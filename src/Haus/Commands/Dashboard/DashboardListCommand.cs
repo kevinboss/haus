@@ -1,3 +1,4 @@
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -8,7 +9,15 @@ namespace Haus.Commands.Dashboard;
 public sealed class DashboardListCommand(IAuthService auth, IHassClient client)
     : HausCommand<DashboardListCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings;
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<DashboardListCommand, Settings>(
+            services,
+            "list",
+            "List dashboards",
+            _ => new Settings()
+        );
+
+    public sealed record Settings : HausSettings;
 
     protected override async Task<int> RunAsync(
         Settings settings,

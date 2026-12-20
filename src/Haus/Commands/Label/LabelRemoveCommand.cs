@@ -1,33 +1,59 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Label;
 
 public sealed class LabelRemoveCommand(IAuthService auth, IHassClient client)
     : HausCommand<LabelRemoveCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> LabelIdArgument = new("label_id")
     {
-        [CommandArgument(0, "<label_id>")]
-        [Description("Label ID to remove (from `haus label list`)")]
+        Description = "Label ID to remove (from `haus label list`)",
+    };
+
+    private static readonly Option<string[]> EntityOption = new("--entity")
+    {
+        Description = "Entity to unlabel (repeatable)",
+        HelpName = "ENTITY_ID",
+    };
+
+    private static readonly Option<string[]> AreaOption = new("--area")
+    {
+        Description = "Area to unlabel (repeatable)",
+        HelpName = "AREA_ID",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<LabelRemoveCommand, Settings>(
+            services,
+            "remove",
+            "Remove a label from entities and/or areas",
+            result => new Settings
+            {
+                LabelId = result.GetRequiredValue(LabelIdArgument),
+                Entities = result.GetValue(EntityOption) ?? [],
+                Areas = result.GetValue(AreaOption) ?? [],
+            },
+            LabelIdArgument,
+            EntityOption,
+            AreaOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string LabelId { get; init; }
 
-        [CommandOption("--entity <ENTITY_ID>")]
-        [Description("Entity to unlabel (repeatable)")]
         public string[] Entities { get; init; } = [];
 
-        [CommandOption("--area <AREA_ID>")]
-        [Description("Area to unlabel (repeatable)")]
         public string[] Areas { get; init; } = [];
 
-        public override ValidationResult Validate() =>
+        public override string? Validate() =>
             Entities.Length + Areas.Length > 0
-                ? ValidationResult.Success()
-                : ValidationResult.Error("Pass at least one target: --entity and/or --area.");
+                ? null
+                : "Pass at least one target: --entity and/or --area.";
     }
 
     protected override async Task<int> RunAsync(

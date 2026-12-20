@@ -1,30 +1,56 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Event;
 
 public sealed class EventFireCommand(IAuthService auth, IHassClient client)
     : HausCommand<EventFireCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> EventTypeArgument = new("event_type")
     {
-        [CommandArgument(0, "<event_type>")]
-        [Description("Event type to fire")]
+        Description = "Event type to fire",
+    };
+
+    private static readonly Option<string?> DataOption = new("--data")
+    {
+        Description = "Event data as JSON",
+        HelpName = "JSON",
+    };
+
+    private static readonly Option<string?> FromFileOption = new("--from-file")
+    {
+        Description = "Read event data JSON from a file (use --from-file=- for stdin)",
+        HelpName = "PATH",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<EventFireCommand, Settings>(
+            services,
+            "fire",
+            "Fire a custom event",
+            result => new Settings
+            {
+                EventType = result.GetRequiredValue(EventTypeArgument),
+                Data = result.GetValue(DataOption),
+                FromFile = result.GetValue(FromFileOption),
+            },
+            EventTypeArgument,
+            DataOption,
+            FromFileOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string EventType { get; init; }
 
-        [CommandOption("--data <JSON>")]
-        [Description("Event data as JSON")]
         public string? Data { get; init; }
 
-        [CommandOption("--from-file <PATH>")]
-        [Description("Read event data JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public override ValidationResult Validate() => JsonInput.ValidateOptional(Data, FromFile);
+        public override string? Validate() => JsonInput.ValidateOptional(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(

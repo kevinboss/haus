@@ -1,3 +1,4 @@
+using System.CommandLine;
 using System.Globalization;
 using Haus.Auth;
 using Haus.Commands.State;
@@ -10,7 +11,15 @@ namespace Haus.Commands.Script;
 public sealed class ScriptListCommand(IAuthService auth, IHassClient client)
     : HausCommand<ScriptListCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings;
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<ScriptListCommand, Settings>(
+            services,
+            "list",
+            "List all scripts",
+            _ => new Settings()
+        );
+
+    public sealed record Settings : HausSettings;
 
     protected override async Task<int> RunAsync(
         Settings settings,

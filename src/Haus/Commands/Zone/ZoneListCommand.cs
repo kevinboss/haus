@@ -1,3 +1,4 @@
+using System.CommandLine;
 using System.Globalization;
 using Haus.Auth;
 using Haus.HassClient;
@@ -9,7 +10,15 @@ namespace Haus.Commands.Zone;
 public sealed class ZoneListCommand(IAuthService auth, IHassClient client)
     : HausCommand<ZoneListCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings;
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<ZoneListCommand, Settings>(
+            services,
+            "list",
+            "List all zones",
+            _ => new Settings()
+        );
+
+    public sealed record Settings : HausSettings;
 
     protected override async Task<int> RunAsync(
         Settings settings,

@@ -1,27 +1,55 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Area;
 
 public sealed class AreaCreateCommand(IAuthService auth, IHassClient client)
     : HausCommand<AreaCreateCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Option<string> NameOption = new("--name")
     {
-        [CommandOption("--name <NAME>", isRequired: true)]
-        [Description("Display name for the new area (e.g. 'Living Room')")]
+        Description = "Display name for the new area (e.g. 'Living Room')",
+        HelpName = "NAME",
+        Required = true,
+    };
+
+    private static readonly Option<string?> IconOption = new("--icon")
+    {
+        Description = "MDI icon (e.g. mdi:sofa)",
+        HelpName = "ICON",
+    };
+
+    private static readonly Option<string?> FloorOption = new("--floor")
+    {
+        Description = "Floor to place this area on (e.g. ground_floor)",
+        HelpName = "FLOOR_ID",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<AreaCreateCommand, Settings>(
+            services,
+            "create",
+            "Create a new area",
+            result => new Settings
+            {
+                Name = result.GetRequiredValue(NameOption),
+                Icon = result.GetValue(IconOption),
+                FloorId = result.GetValue(FloorOption),
+            },
+            NameOption,
+            IconOption,
+            FloorOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Name { get; init; }
 
-        [CommandOption("--icon <ICON>")]
-        [Description("MDI icon (e.g. mdi:sofa)")]
         public string? Icon { get; init; }
 
-        [CommandOption("--floor <FLOOR_ID>")]
-        [Description("Floor to place this area on (e.g. ground_floor)")]
         public string? FloorId { get; init; }
     }
 

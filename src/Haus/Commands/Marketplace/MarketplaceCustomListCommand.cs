@@ -1,16 +1,23 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Marketplace;
 
 public sealed class MarketplaceCustomListCommand(IAuthService auth, IHassClient client)
     : HausCommand<MarketplaceCustomListCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings;
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<MarketplaceCustomListCommand, Settings>(
+            services,
+            "list",
+            "List the custom repositories",
+            _ => new Settings()
+        );
+
+    public sealed record Settings : HausSettings;
 
     protected override async Task<int> RunAsync(
         Settings settings,

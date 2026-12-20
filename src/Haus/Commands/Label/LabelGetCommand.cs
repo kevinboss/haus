@@ -1,19 +1,30 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Label;
 
 public sealed class LabelGetCommand(IAuthService auth, IHassClient client)
     : HausCommand<LabelGetCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> LabelIdArgument = new("label_id")
     {
-        [CommandArgument(0, "<label_id>")]
-        [Description("Label ID (e.g. critical)")]
+        Description = "Label ID (e.g. critical)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<LabelGetCommand, Settings>(
+            services,
+            "get",
+            "Show label registry details",
+            result => new Settings { LabelId = result.GetRequiredValue(LabelIdArgument) },
+            LabelIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string LabelId { get; init; }
     }
 

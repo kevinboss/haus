@@ -13,7 +13,7 @@ dotnet csharpier format .
 ## Tech Stack
 
 - **Runtime**: .NET 11 (C# 15)
-- **CLI**: `Spectre.Console.Cli` + `Spectre.Console`
+- **CLI**: `System.CommandLine` (parsing, help, shell completion) + `Spectre.Console` (output, prompts)
 - **HA Communication**: in-house `Haus.HassClient` library. `IHassClient` groups the API by topic and hides whether a call goes over REST (`IHassApiClient`) or WebSocket (`IHassWebSocketClient`). No third-party HA SDK.
 - **Serialization**: `System.Text.Json`
 - **DI**: `Microsoft.Extensions.DependencyInjection`
@@ -33,7 +33,8 @@ src/
     │   ├── State/           #     haus state list|get|set|delete
     │   └── ...
     ├── Output/              #   OutputHelper (table vs JSON rendering)
-    └── Program.cs           #   DI + command registration
+    ├── CommandTree.cs       #   every command in the tree the command line parses
+    └── Program.cs           #   DI, then parse and run
 tests/
 ├── Haus.Tests/              # xUnit tests for both projects
 └── Haus.IntegrationTests/   # haus against Home Assistant in a container (Testcontainers)
@@ -44,7 +45,10 @@ Dependency direction: `Haus → Haus.HassClient`. `Haus.HassClient` takes an `IT
 ## Architecture Rules
 
 - **Mirror nearby components.** Before adding or modifying a command, read 1-2 similar ones in the same or an adjacent folder. Match their flag names (`--from-file`, `--config-id`, `--object-id`), Settings structure, validation style, error messages, and output shape. New components should look like they belong next to the existing ones — divergences should be intentional, not accidental.
-- **Commands** inherit `AsyncCommand<TSettings>` with nested `Settings` class. Thin handlers — delegate to services.
+- **Commands** inherit `HausCommand<TSettings>` (`CliCommand<TSettings>` when they need no login) with a nested `Settings` record. Keep handlers thin and delegate to services.
+  - Each option and argument is an `Option<T>`/`Argument<T>` field. A static `Define` names the command and binds the settings from the parse result through `Cli.Define`. `CommandTree` adds the command to the tree.
+  - Checks across options go in `Settings.Validate()`, which returns the error text or null.
+  - Command-line errors exit 255. Failures while running exit 1.
 - **Use shared infrastructure.** Commands inject `IHassClient` and call its topic clients (`client.Apps.ListAsync(...)`). A new HA endpoint gets a method on `IHassApiClient` or `IHassWebSocketClient` and a topic client that wraps it. Never create raw `HttpClient` or `ClientWebSocket` in a command.
 - **No in-memory filtering via flags.** Don't expose CLI flags/options that imply API-level filtering when the API doesn't support it. Domain-scoped list commands (e.g. `automation list`, `script list` filtering `/api/states` to a single domain) are fine — the command name itself defines the scope, not a user-supplied filter.
 - **Each entity-management branch exposes `list`.** Branches that manage configurable entities (`automation`, `script`, `entity`, `state`, ...) should offer a `list` subcommand alongside `get`/`create`/`update`/`delete`. Browsing the inventory is a primary use case and shouldn't require piping `state list` through `grep`.

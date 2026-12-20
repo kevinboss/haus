@@ -1,3 +1,4 @@
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -8,7 +9,15 @@ namespace Haus.Commands.Repair;
 public sealed class RepairListCommand(IAuthService auth, IHassClient client)
     : HausCommand<RepairListCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings;
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<RepairListCommand, Settings>(
+            services,
+            "list",
+            "List all repair issues raised by integrations",
+            _ => new Settings()
+        );
+
+    public sealed record Settings : HausSettings;
 
     protected override async Task<int> RunAsync(
         Settings settings,

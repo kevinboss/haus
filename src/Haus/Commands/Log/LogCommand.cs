@@ -1,10 +1,9 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Globalization;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Log;
 
@@ -13,29 +12,54 @@ public sealed class LogCommand(IAuthService auth, IHassClient client)
 {
     private static readonly string[] Levels = ["debug", "info", "warning", "error", "critical"];
 
-    public sealed class Settings : HausSettings
+    private static readonly Option<int?> LimitOption = new("--limit", "-n")
     {
-        [CommandOption("-n|--limit <COUNT>")]
-        [Description("Show only the most recent N entries")]
+        Description = "Show only the most recent N entries",
+        HelpName = "COUNT",
+    };
+
+    private static readonly Option<string?> LevelOption = new("--level", "-l")
+    {
+        Description = "Filter by level (debug, info, warning, error, critical)",
+        HelpName = "LEVEL",
+    };
+
+    private static readonly Option<bool> WithTraceOption = new("--with-trace")
+    {
+        Description = "Include exception stack traces",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<LogCommand, Settings>(
+            services,
+            "log",
+            "Show the Home Assistant error log",
+            result => new Settings
+            {
+                Limit = result.GetValue(LimitOption),
+                Level = result.GetValue(LevelOption),
+                WithTrace = result.GetValue(WithTraceOption),
+            },
+            LimitOption,
+            LevelOption,
+            WithTraceOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public int? Limit { get; init; }
 
-        [CommandOption("-l|--level <LEVEL>")]
-        [Description("Filter by level (debug, info, warning, error, critical)")]
         public string? Level { get; init; }
 
-        [CommandOption("--with-trace")]
-        [Description("Include exception stack traces")]
         public bool WithTrace { get; init; }
 
-        public override ValidationResult Validate()
+        public override string? Validate()
         {
             if (Level is not null && !Levels.Contains(Level, StringComparer.OrdinalIgnoreCase))
-                return ValidationResult.Error(
-                    $"--level must be one of: {string.Join(", ", Levels)}."
-                );
+                return $"--level must be one of: {string.Join(", ", Levels)}.";
             if (Limit is <= 0)
-                return ValidationResult.Error("--limit must be positive.");
-            return ValidationResult.Success();
+                return "--limit must be positive.";
+            return null;
         }
     }
 

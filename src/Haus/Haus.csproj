@@ -12,7 +12,8 @@
 
   <ItemGroup>
     <PackageReference Include="Spectre.Console" />
-    <PackageReference Include="Spectre.Console.Cli" />
+    <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="System.CommandLine.StaticCompletions" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
   </ItemGroup>

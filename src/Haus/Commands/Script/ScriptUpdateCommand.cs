@@ -1,33 +1,58 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Script;
 
 public sealed class ScriptUpdateCommand(IAuthService auth, IHassClient client)
     : HausCommand<ScriptUpdateCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> ScriptIdArgument = new("script_id")
     {
-        [CommandArgument(0, "<script_id>")]
-        [Description("Script entity ID (e.g. script.notify_all_phones)")]
+        Description = "Script entity ID (e.g. script.notify_all_phones)",
+    };
+
+    private static readonly Option<string?> DataOption = new("--data")
+    {
+        Description = "Full script configuration as JSON",
+        HelpName = "JSON",
+    };
+
+    private static readonly Option<string?> FromFileOption = new("--from-file")
+    {
+        Description = "Read configuration JSON from a file (use --from-file=- for stdin)",
+        HelpName = "PATH",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<ScriptUpdateCommand, Settings>(
+            services,
+            "update",
+            "Update a script's configuration",
+            result => new Settings
+            {
+                ScriptId = result.GetRequiredValue(ScriptIdArgument),
+                Data = result.GetValue(DataOption),
+                FromFile = result.GetValue(FromFileOption),
+            },
+            ScriptIdArgument,
+            DataOption,
+            FromFileOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string ScriptId { get; init; }
 
-        [CommandOption("--data <JSON>")]
-        [Description("Full script configuration as JSON")]
         public string? Data { get; init; }
 
-        [CommandOption("--from-file <PATH>")]
-        [Description("Read configuration JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public override ValidationResult Validate() =>
-            EntityKind.Script.ValidateOptionalDomain(ScriptId) is { Successful: false } invalid
-                ? invalid
-                : JsonInput.ValidateRequired(Data, FromFile);
+        public override string? Validate() =>
+            EntityKind.Script.ValidateOptionalDomain(ScriptId)
+            ?? JsonInput.ValidateRequired(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(

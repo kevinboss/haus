@@ -1,23 +1,42 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Entity;
 
 public sealed class EntityRenameCommand(IAuthService auth, IHassClient client)
     : HausCommand<EntityRenameCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> EntityIdArgument = new("entity_id")
     {
-        [CommandArgument(0, "<entity_id>")]
-        [Description("Entity ID to rename (e.g. sensor.living_room_temperature)")]
+        Description = "Entity ID to rename (e.g. sensor.living_room_temperature)",
+    };
+
+    private static readonly Argument<string> NameArgument = new("name")
+    {
+        Description = "New display name",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<EntityRenameCommand, Settings>(
+            services,
+            "rename",
+            "Rename an entity's display name",
+            result => new Settings
+            {
+                EntityId = result.GetRequiredValue(EntityIdArgument),
+                Name = result.GetRequiredValue(NameArgument),
+            },
+            EntityIdArgument,
+            NameArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string EntityId { get; init; }
 
-        [CommandArgument(1, "<name>")]
-        [Description("New display name")]
         public required string Name { get; init; }
     }
 

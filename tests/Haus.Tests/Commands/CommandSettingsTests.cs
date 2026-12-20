@@ -5,7 +5,6 @@ using Haus.Commands.Helper;
 using Haus.Commands.Log;
 using Haus.Commands.Service;
 using Haus.Commands.Zone;
-using Spectre.Console.Cli;
 
 namespace Haus.Tests.Commands;
 
@@ -14,26 +13,18 @@ public sealed class CommandSettingsTests
     [Fact]
     public void Restart_waits_as_long_as_wait_says()
     {
-        var settings = new HassRestartCommand.Settings
-        {
-            Wait = new FlagValue<string> { IsSet = true, Value = "90s" },
-        };
+        var settings = new HassRestartCommand.Settings { Waits = true, WaitDuration = "90s" };
 
-        Assert.True(settings.Waits);
         Assert.Equal(TimeSpan.FromSeconds(90), settings.WaitTimeout);
     }
 
     [Fact]
     public void Restart_waits_five_minutes_when_wait_has_no_duration()
     {
-        var settings = new HassRestartCommand.Settings
-        {
-            Wait = new FlagValue<string> { IsSet = true },
-        };
-
-        Assert.True(settings.Waits);
-        Assert.Equal(TimeSpan.FromMinutes(5), settings.WaitTimeout);
-        Assert.False(new HassRestartCommand.Settings().Waits);
+        Assert.Equal(
+            TimeSpan.FromMinutes(5),
+            new HassRestartCommand.Settings { Waits = true }.WaitTimeout
+        );
     }
 
     [Fact]
@@ -41,7 +32,7 @@ public sealed class CommandSettingsTests
     {
         var settings = new ServiceCallCommand.Settings { Service = "light.turn_on" };
 
-        Assert.True(settings.Validate().Successful);
+        Assert.Null(settings.Validate());
         Assert.Equal("light", settings.Domain);
         Assert.Equal("turn_on", settings.ServiceName);
     }
@@ -55,11 +46,7 @@ public sealed class CommandSettingsTests
     {
         var result = new ServiceCallCommand.Settings { Service = service }.Validate();
 
-        Assert.False(result.Successful);
-        Assert.Equal(
-            "Service must be in domain.service format (e.g. light.turn_on).",
-            result.Message
-        );
+        Assert.Equal("Service must be in domain.service format (e.g. light.turn_on).", result);
     }
 
     [Fact]
@@ -71,7 +58,7 @@ public sealed class CommandSettingsTests
             Data = "{brightness: 120}",
         }.Validate();
 
-        Assert.Equal("--data must be valid JSON.", result.Message);
+        Assert.Equal("--data must be valid JSON.", result);
     }
 
     [Theory]
@@ -81,7 +68,7 @@ public sealed class CommandSettingsTests
     {
         var result = Rename(oldId, newId).Validate();
 
-        Assert.True(result.Successful);
+        Assert.Null(result);
     }
 
     [Theory]
@@ -98,8 +85,8 @@ public sealed class CommandSettingsTests
     {
         var result = Rename("light.kitchen", newId).Validate();
 
-        Assert.False(result.Successful);
-        Assert.StartsWith($"'{newId}' is not a valid entity ID.", result.Message);
+        Assert.NotNull(result);
+        Assert.StartsWith($"'{newId}' is not a valid entity ID.", result);
     }
 
     [Fact]
@@ -107,10 +94,7 @@ public sealed class CommandSettingsTests
     {
         var result = Rename("light.kitchen", "switch.kitchen").Validate();
 
-        Assert.Equal(
-            "Domain prefix must match: cannot rename light.* to switch.*.",
-            result.Message
-        );
+        Assert.Equal("Domain prefix must match: cannot rename light.* to switch.*.", result);
     }
 
     [Fact]
@@ -118,8 +102,8 @@ public sealed class CommandSettingsTests
     {
         var result = new ZoneUpdateCommand.Settings { ZoneId = "zone.work" }.Validate();
 
-        Assert.False(result.Successful);
-        Assert.StartsWith("Provide at least one field to update", result.Message);
+        Assert.NotNull(result);
+        Assert.StartsWith("Provide at least one field to update", result);
     }
 
     [Fact]
@@ -132,11 +116,8 @@ public sealed class CommandSettingsTests
             Radius = 100,
         }.Validate();
 
-        Assert.False(result.Successful);
-        Assert.StartsWith(
-            "--data/--from-file cannot be combined with partial flags",
-            result.Message
-        );
+        Assert.NotNull(result);
+        Assert.StartsWith("--data/--from-file cannot be combined with partial flags", result);
     }
 
     [Fact]
@@ -149,7 +130,7 @@ public sealed class CommandSettingsTests
             Active = true,
         }.Validate();
 
-        Assert.Equal("Cannot pass both --passive and --active.", result.Message);
+        Assert.Equal("Cannot pass both --passive and --active.", result);
     }
 
     [Theory]
@@ -173,7 +154,7 @@ public sealed class CommandSettingsTests
             Longitude = longitude,
         }.Validate();
 
-        Assert.Equal(expectedMessage, result.Message);
+        Assert.Equal(expectedMessage, result);
     }
 
     [Fact]
@@ -187,7 +168,7 @@ public sealed class CommandSettingsTests
             Radius = 0.5,
         }.Validate();
 
-        Assert.True(result.Successful);
+        Assert.Null(result);
     }
 
     [Fact]
@@ -195,14 +176,14 @@ public sealed class CommandSettingsTests
     {
         Assert.Equal(
             "Provide --data <JSON> or --from-file <PATH> (use --from-file=- for stdin).",
-            JsonInput.ValidateRequired(null, null).Message
+            JsonInput.ValidateRequired(null, null)
         );
         Assert.Equal(
             "--data and --from-file are mutually exclusive.",
-            JsonInput.ValidateRequired("{}", "config.json").Message
+            JsonInput.ValidateRequired("{}", "config.json")
         );
-        Assert.True(JsonInput.ValidateRequired("""{"alias":"x"}""", null).Successful);
-        Assert.True(JsonInput.ValidateRequired(null, "-").Successful);
+        Assert.Null(JsonInput.ValidateRequired("""{"alias":"x"}""", null));
+        Assert.Null(JsonInput.ValidateRequired(null, "-"));
     }
 
     [Fact]
@@ -220,7 +201,7 @@ public sealed class CommandSettingsTests
     [Fact]
     public void Timer_accepts_a_valid_duration()
     {
-        Assert.True(Timer("5m").Validate().Successful);
+        Assert.Null(Timer("5m").Validate());
     }
 
     [Theory]
@@ -231,29 +212,21 @@ public sealed class CommandSettingsTests
     {
         var result = Timer(duration).Validate();
 
-        Assert.False(result.Successful);
-        Assert.Equal(expectedMessage, result.Message);
+        Assert.Equal(expectedMessage, result);
     }
 
     [Fact]
     public void Log_accepts_a_level_in_any_case()
     {
-        Assert.True(
-            new LogCommand.Settings { Level = "WARNING", Limit = 5 }
-                .Validate()
-                .Successful
-        );
+        Assert.Null(new LogCommand.Settings { Level = "WARNING", Limit = 5 }.Validate());
     }
 
     [Fact]
     public void Log_rejects_an_unknown_level()
     {
-        var result = new LogCommand.Settings { Level = "warn" }.Validate();
-
-        Assert.False(result.Successful);
         Assert.Equal(
             "--level must be one of: debug, info, warning, error, critical.",
-            result.Message
+            new LogCommand.Settings { Level = "warn" }.Validate()
         );
     }
 
@@ -262,10 +235,10 @@ public sealed class CommandSettingsTests
     [InlineData(-5)]
     public void Log_rejects_a_limit_below_one(int limit)
     {
-        var result = new LogCommand.Settings { Limit = limit }.Validate();
-
-        Assert.False(result.Successful);
-        Assert.Equal("--limit must be positive.", result.Message);
+        Assert.Equal(
+            "--limit must be positive.",
+            new LogCommand.Settings { Limit = limit }.Validate()
+        );
     }
 
     [Theory]
@@ -273,15 +246,14 @@ public sealed class CommandSettingsTests
     [InlineData(5, 5)]
     public void Number_helper_rejects_a_max_not_above_min(double min, double max)
     {
-        var result = new HelperCreateNumberCommand.Settings
+        var error = new HelperCreateNumberCommand.Settings
         {
             Name = "Volume",
             Min = min,
             Max = max,
         }.Validate();
 
-        Assert.False(result.Successful);
-        Assert.Equal("--max must be greater than --min.", result.Message);
+        Assert.Equal("--max must be greater than --min.", error);
     }
 
     private static HelperCreateTimerCommand.Settings Timer(string duration) =>

@@ -1,3 +1,4 @@
+using System.CommandLine;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
@@ -9,7 +10,15 @@ namespace Haus.Commands.Helper;
 public sealed class HelperListCommand(IAuthService auth, IHassClient client)
     : HausCommand<HelperListCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings;
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<HelperListCommand, Settings>(
+            services,
+            "list",
+            "List all helpers across input_*, counter, timer",
+            _ => new Settings()
+        );
+
+    public sealed record Settings : HausSettings;
 
     protected override async Task<int> RunAsync(
         Settings settings,

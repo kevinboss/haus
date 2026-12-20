@@ -1,3 +1,4 @@
+using System.CommandLine;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
@@ -9,7 +10,15 @@ namespace Haus.Commands;
 public sealed class StatusCommand(IAuthService auth, IHassClient client)
     : HausCommand<StatusCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings;
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<StatusCommand, Settings>(
+            services,
+            "status",
+            "Check Home Assistant API connectivity",
+            _ => new Settings()
+        );
+
+    public sealed record Settings : HausSettings;
 
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken) =>
         ShowAsync(client, settings, cancellationToken);

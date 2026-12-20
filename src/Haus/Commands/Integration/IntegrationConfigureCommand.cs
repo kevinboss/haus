@@ -1,4 +1,4 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -6,62 +6,95 @@ using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Integration;
 
 public sealed class IntegrationConfigureCommand(IAuthService auth, IHassClient client)
     : HausCommand<IntegrationConfigureCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> EntryIdArgument = new("entry_id")
     {
-        [CommandArgument(0, "<entry_id>")]
-        [Description("Config entry ID (from `haus integration list`)")]
+        Description = "Config entry ID (from `haus integration list`)",
+    };
+
+    private static readonly Option<string?> DataOption = new("--data")
+    {
+        Description =
+            "Options JSON for the first step, or with --flow for the step the flow is at. Fields you leave out keep their current values",
+        HelpName = "JSON",
+    };
+
+    private static readonly Option<string?> FromFileOption = new("--from-file")
+    {
+        Description = "Read the --data JSON from a file (use --from-file=- for stdin)",
+        HelpName = "PATH",
+    };
+
+    private static readonly Option<string[]> StepDataOption = new("--step-data")
+    {
+        Description =
+            "Options JSON for one step of a multi-step flow, by step ID (repeatable), e.g. --step-data Lan='{\"cache_size\": 5}'",
+        HelpName = "STEP=JSON",
+    };
+
+    private static readonly Option<bool> StartOption = new("--start")
+    {
+        Description =
+            "Start the options flow and show its first step without submitting anything. The flow stays open for --flow",
+    };
+
+    private static readonly Option<string?> FlowOption = new("--flow")
+    {
+        Description =
+            "Continue a flow from --start: submit --data to the step it is at and show the next one. Without --data, show the step it is at",
+        HelpName = "FLOW_ID",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<IntegrationConfigureCommand, Settings>(
+            services,
+            "configure",
+            "Submit options for an integration config entry",
+            result => new Settings
+            {
+                EntryId = result.GetRequiredValue(EntryIdArgument),
+                Data = result.GetValue(DataOption),
+                FromFile = result.GetValue(FromFileOption),
+                StepData = result.GetValue(StepDataOption) ?? [],
+                Start = result.GetValue(StartOption),
+                Flow = result.GetValue(FlowOption),
+            },
+            EntryIdArgument,
+            DataOption,
+            FromFileOption,
+            StepDataOption,
+            StartOption,
+            FlowOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string EntryId { get; init; }
 
-        [CommandOption("--data <JSON>")]
-        [Description(
-            "Options JSON for the first step, or with --flow for the step the flow is at. Fields you leave out keep their current values"
-        )]
         public string? Data { get; init; }
 
-        [CommandOption("--from-file <PATH>")]
-        [Description("Read the --data JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        [CommandOption("--step-data <STEP=JSON>")]
-        [Description(
-            "Options JSON for one step of a multi-step flow, by step ID (repeatable), e.g. --step-data Lan='{\"cache_size\": 5}'"
-        )]
         public string[] StepData { get; init; } = [];
 
-        [CommandOption("--start")]
-        [Description(
-            "Start the options flow and show its first step without submitting anything. The flow stays open for --flow"
-        )]
         public bool Start { get; init; }
 
-        [CommandOption("--flow <FLOW_ID>")]
-        [Description(
-            "Continue a flow from --start: submit --data to the step it is at and show the next one. Without --data, show the step it is at"
-        )]
         public string? Flow { get; init; }
 
         internal bool HasInput => Data is not null || FromFile is not null || StepData.Length > 0;
 
-        public override ValidationResult Validate()
+        public override string? Validate()
         {
             if (Start && (Flow is not null || HasInput))
-                return ValidationResult.Error(
-                    "--start only starts the flow and shows its first step. Submit input with --flow."
-                );
+                return "--start only starts the flow and shows its first step. Submit input with --flow.";
             if (Flow is not null && StepData.Length > 0)
-                return ValidationResult.Error(
-                    "--step-data goes through the whole flow at once. With --flow, pass the input for the step the flow is at with --data or --from-file."
-                );
-            return StepInputs.Validate(StepData) is { } error
-                ? ValidationResult.Error(error)
-                : JsonInput.ValidateOptional(Data, FromFile);
+                return "--step-data goes through the whole flow at once. With --flow, pass the input for the step the flow is at with --data or --from-file.";
+            return StepInputs.Validate(StepData) ?? JsonInput.ValidateOptional(Data, FromFile);
         }
     }
 

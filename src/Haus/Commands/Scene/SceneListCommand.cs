@@ -1,3 +1,4 @@
+using System.CommandLine;
 using System.Globalization;
 using Haus.Auth;
 using Haus.HassClient;
@@ -9,7 +10,15 @@ namespace Haus.Commands.Scene;
 public sealed class SceneListCommand(IAuthService auth, IHassClient client)
     : HausCommand<SceneListCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings;
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<SceneListCommand, Settings>(
+            services,
+            "list",
+            "List all scenes (config + runtime)",
+            _ => new Settings()
+        );
+
+    public sealed record Settings : HausSettings;
 
     protected override async Task<int> RunAsync(
         Settings settings,

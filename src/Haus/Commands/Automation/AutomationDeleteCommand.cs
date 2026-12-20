@@ -1,22 +1,33 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Automation;
 
 public sealed class AutomationDeleteCommand(IAuthService auth, IHassClient client)
     : HausCommand<AutomationDeleteCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> AutomationIdArgument = new("automation_id")
     {
-        [CommandArgument(0, "<automation_id>")]
-        [Description("Automation entity ID (e.g. automation.morning_routine)")]
+        Description = "Automation entity ID (e.g. automation.morning_routine)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<AutomationDeleteCommand, Settings>(
+            services,
+            "delete",
+            "Delete an automation",
+            result => new Settings { AutomationId = result.GetRequiredValue(AutomationIdArgument) },
+            AutomationIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string AutomationId { get; init; }
 
-        public override ValidationResult Validate() => EntityKind.Automation.Validate(AutomationId);
+        public override string? Validate() => EntityKind.Automation.Validate(AutomationId);
     }
 
     protected override async Task<int> RunAsync(

@@ -1,51 +1,85 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Dashboard;
 
 public sealed class DashboardUpdateCommand(IAuthService auth, IHassClient client)
     : HausCommand<DashboardUpdateCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> UrlPathArgument = new("url_path")
     {
-        [CommandArgument(0, "<url_path>")]
-        [Description("Dashboard URL path to update")]
+        Description = "Dashboard URL path to update",
+    };
+
+    private static readonly Option<string?> TitleOption = new("--title")
+    {
+        Description = "New display title",
+        HelpName = "TITLE",
+    };
+
+    private static readonly Option<string?> IconOption = new("--icon")
+    {
+        Description = "New MDI icon (pass empty string to clear)",
+        HelpName = "ICON",
+    };
+
+    private static readonly Option<bool?> ShowInSidebarOption = new("--show-in-sidebar");
+
+    private static readonly Option<bool> HideFromSidebarOption = new("--hide-from-sidebar");
+
+    private static readonly Option<bool?> RequireAdminOption = new("--require-admin");
+
+    private static readonly Option<bool> AllowNonAdminOption = new("--allow-non-admin");
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<DashboardUpdateCommand, Settings>(
+            services,
+            "update",
+            "Update a dashboard's registry props (title, icon, sidebar, admin)",
+            result => new Settings
+            {
+                UrlPath = result.GetRequiredValue(UrlPathArgument),
+                Title = result.GetValue(TitleOption),
+                Icon = result.GetValue(IconOption),
+                ShowInSidebar = result.GetValue(ShowInSidebarOption),
+                HideFromSidebar = result.GetValue(HideFromSidebarOption),
+                RequireAdmin = result.GetValue(RequireAdminOption),
+                AllowNonAdmin = result.GetValue(AllowNonAdminOption),
+            },
+            UrlPathArgument,
+            TitleOption,
+            IconOption,
+            ShowInSidebarOption,
+            HideFromSidebarOption,
+            RequireAdminOption,
+            AllowNonAdminOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string UrlPath { get; init; }
 
-        [CommandOption("--title <TITLE>")]
-        [Description("New display title")]
         public string? Title { get; init; }
 
-        [CommandOption("--icon <ICON>")]
-        [Description("New MDI icon (pass empty string to clear)")]
         public string? Icon { get; init; }
 
-        [CommandOption("--show-in-sidebar")]
         public bool? ShowInSidebar { get; init; }
 
-        [CommandOption("--hide-from-sidebar")]
         public bool HideFromSidebar { get; init; }
 
-        [CommandOption("--require-admin")]
         public bool? RequireAdmin { get; init; }
 
-        [CommandOption("--allow-non-admin")]
         public bool AllowNonAdmin { get; init; }
 
-        public override ValidationResult Validate()
+        public override string? Validate()
         {
             if (ShowInSidebar is true && HideFromSidebar)
-                return ValidationResult.Error(
-                    "--show-in-sidebar and --hide-from-sidebar are mutually exclusive."
-                );
+                return "--show-in-sidebar and --hide-from-sidebar are mutually exclusive.";
             if (RequireAdmin is true && AllowNonAdmin)
-                return ValidationResult.Error(
-                    "--require-admin and --allow-non-admin are mutually exclusive."
-                );
+                return "--require-admin and --allow-non-admin are mutually exclusive.";
 
             var anySet =
                 Title is not null
@@ -55,10 +89,8 @@ public sealed class DashboardUpdateCommand(IAuthService auth, IHassClient client
                 || RequireAdmin is not null
                 || AllowNonAdmin;
             return anySet
-                ? ValidationResult.Success()
-                : ValidationResult.Error(
-                    "At least one field is required (--title, --icon, --show-in-sidebar/--hide-from-sidebar, --require-admin/--allow-non-admin)."
-                );
+                ? null
+                : "At least one field is required (--title, --icon, --show-in-sidebar/--hide-from-sidebar, --require-admin/--allow-non-admin).";
         }
     }
 

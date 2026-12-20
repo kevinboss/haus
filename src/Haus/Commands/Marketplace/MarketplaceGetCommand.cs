@@ -1,21 +1,31 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Marketplace;
 
 public sealed class MarketplaceGetCommand(IAuthService auth, IHassClient client)
     : HausCommand<MarketplaceGetCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> RepositoryArgument = new("repository")
     {
-        [CommandArgument(0, "<repository>")]
-        [Description(
-            "owner/name, or the repository ID (from `haus marketplace list` or a Spook repair)"
-        )]
+        Description =
+            "owner/name, or the repository ID (from `haus marketplace list` or a Spook repair)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<MarketplaceGetCommand, Settings>(
+            services,
+            "get",
+            "Show one repository's details",
+            result => new Settings { Repository = result.GetRequiredValue(RepositoryArgument) },
+            RepositoryArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Repository { get; init; }
     }
 

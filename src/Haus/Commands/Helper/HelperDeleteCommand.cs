@@ -1,19 +1,30 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Helper;
 
 public sealed class HelperDeleteCommand(IAuthService auth, IHassClient client)
     : HausCommand<HelperDeleteCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> EntityIdArgument = new("entity_id")
     {
-        [CommandArgument(0, "<entity_id>")]
-        [Description("Helper entity ID (e.g. input_boolean.bedtime_lock)")]
+        Description = "Helper entity ID (e.g. input_boolean.bedtime_lock)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<HelperDeleteCommand, Settings>(
+            services,
+            "delete",
+            "Delete a helper",
+            result => new Settings { EntityId = result.GetRequiredValue(EntityIdArgument) },
+            EntityIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string EntityId { get; init; }
     }
 

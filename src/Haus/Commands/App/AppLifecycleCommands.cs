@@ -1,9 +1,8 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.App;
 
@@ -14,10 +13,27 @@ public abstract class AppLifecycleCommand(
     string pastTense
 ) : HausCommand<AppLifecycleCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> SlugArgument = new("slug")
     {
-        [CommandArgument(0, "<slug>")]
-        [Description("App slug (from `haus app list`)")]
+        Description = "App slug (from `haus app list`)",
+    };
+
+    protected static Command Define<TCommand>(
+        IServiceProvider services,
+        string name,
+        string description
+    )
+        where TCommand : AppLifecycleCommand =>
+        Cli.Define<TCommand, Settings>(
+            services,
+            name,
+            description,
+            result => new Settings { Slug = result.GetRequiredValue(SlugArgument) },
+            SlugArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Slug { get; init; }
     }
 
@@ -43,10 +59,22 @@ public abstract class AppLifecycleCommand(
 }
 
 public sealed class AppStartCommand(IAuthService auth, IHassClient client)
-    : AppLifecycleCommand(auth, client, AppAction.Start, "started");
+    : AppLifecycleCommand(auth, client, AppAction.Start, "started")
+{
+    public static Command Define(IServiceProvider services) =>
+        Define<AppStartCommand>(services, "start", "Start an app");
+}
 
 public sealed class AppStopCommand(IAuthService auth, IHassClient client)
-    : AppLifecycleCommand(auth, client, AppAction.Stop, "stopped");
+    : AppLifecycleCommand(auth, client, AppAction.Stop, "stopped")
+{
+    public static Command Define(IServiceProvider services) =>
+        Define<AppStopCommand>(services, "stop", "Stop an app");
+}
 
 public sealed class AppRestartCommand(IAuthService auth, IHassClient client)
-    : AppLifecycleCommand(auth, client, AppAction.Restart, "restarted");
+    : AppLifecycleCommand(auth, client, AppAction.Restart, "restarted")
+{
+    public static Command Define(IServiceProvider services) =>
+        Define<AppRestartCommand>(services, "restart", "Restart an app");
+}

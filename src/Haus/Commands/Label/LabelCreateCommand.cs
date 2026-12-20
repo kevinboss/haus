@@ -1,31 +1,65 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Label;
 
 public sealed class LabelCreateCommand(IAuthService auth, IHassClient client)
     : HausCommand<LabelCreateCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Option<string> NameOption = new("--name")
     {
-        [CommandOption("--name <NAME>", isRequired: true)]
-        [Description("Display name for the new label (e.g. 'Critical')")]
+        Description = "Display name for the new label (e.g. 'Critical')",
+        HelpName = "NAME",
+        Required = true,
+    };
+
+    private static readonly Option<string?> ColorOption = new("--color")
+    {
+        Description = "Color name (e.g. red, blue, primary)",
+        HelpName = "COLOR",
+    };
+
+    private static readonly Option<string?> IconOption = new("--icon")
+    {
+        Description = "MDI icon (e.g. mdi:alert)",
+        HelpName = "ICON",
+    };
+
+    private static readonly Option<string?> DescriptionOption = new("--description")
+    {
+        Description = "Optional description",
+        HelpName = "TEXT",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<LabelCreateCommand, Settings>(
+            services,
+            "create",
+            "Create a new label",
+            result => new Settings
+            {
+                Name = result.GetRequiredValue(NameOption),
+                Color = result.GetValue(ColorOption),
+                Icon = result.GetValue(IconOption),
+                Description = result.GetValue(DescriptionOption),
+            },
+            NameOption,
+            ColorOption,
+            IconOption,
+            DescriptionOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Name { get; init; }
 
-        [CommandOption("--color <COLOR>")]
-        [Description("Color name (e.g. red, blue, primary)")]
         public string? Color { get; init; }
 
-        [CommandOption("--icon <ICON>")]
-        [Description("MDI icon (e.g. mdi:alert)")]
         public string? Icon { get; init; }
 
-        [CommandOption("--description <TEXT>")]
-        [Description("Optional description")]
         public string? Description { get; init; }
     }
 

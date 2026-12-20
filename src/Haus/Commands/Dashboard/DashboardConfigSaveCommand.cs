@@ -1,31 +1,57 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Dashboard;
 
 public sealed class DashboardConfigSaveCommand(IAuthService auth, IHassClient client)
     : HausCommand<DashboardConfigSaveCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> UrlPathArgument = new("url_path")
     {
-        [CommandArgument(0, "<url_path>")]
-        [Description("Dashboard URL path ('lovelace' for the default)")]
+        Description = "Dashboard URL path ('lovelace' for the default)",
+    };
+
+    private static readonly Option<string?> DataOption = new("--data")
+    {
+        Description = "Full dashboard config as JSON (must contain a 'views' array)",
+        HelpName = "JSON",
+    };
+
+    private static readonly Option<string?> FromFileOption = new("--from-file")
+    {
+        Description = "Read config JSON from a file (use --from-file=- for stdin)",
+        HelpName = "PATH",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<DashboardConfigSaveCommand, Settings>(
+            services,
+            "save",
+            "Replace a dashboard's config (views/cards)",
+            result => new Settings
+            {
+                UrlPath = result.GetRequiredValue(UrlPathArgument),
+                Data = result.GetValue(DataOption),
+                FromFile = result.GetValue(FromFileOption),
+            },
+            UrlPathArgument,
+            DataOption,
+            FromFileOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string UrlPath { get; init; }
 
-        [CommandOption("--data <JSON>")]
-        [Description("Full dashboard config as JSON (must contain a 'views' array)")]
         public string? Data { get; init; }
 
-        [CommandOption("--from-file <PATH>")]
-        [Description("Read config JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public override ValidationResult Validate() => JsonInput.ValidateRequired(Data, FromFile);
+        public override string? Validate() => JsonInput.ValidateRequired(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(

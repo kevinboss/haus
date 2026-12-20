@@ -1,34 +1,70 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.Output;
 using JetBrains.Annotations;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands;
 
-[UsedImplicitly(ImplicitUseTargetFlags.WithInheritors | ImplicitUseTargetFlags.Members)]
-public abstract class HausSettings : CommandSettings, IOutputSettings
+/// <summary>
+/// The output options every command takes. They are recursive options of the root command,
+/// so a command accepts them without declaring them.
+/// </summary>
+public static class OutputOptions
 {
-    [CommandOption("--json")]
-    [Description("Output as JSON")]
-    public bool Json { get; init; }
+    public static readonly Option<bool> Json = new("--json")
+    {
+        Description = "Output as JSON",
+        Recursive = true,
+    };
 
-    [CommandOption("--porcelain")]
-    [Description("Plain text output for scripting")]
-    public bool Porcelain { get; init; }
+    public static readonly Option<bool> Porcelain = new("--porcelain")
+    {
+        Description = "Plain text output for scripting",
+        Recursive = true,
+    };
 
-    [CommandOption("--wide")]
-    [Description("Show long table cells in full instead of cutting them to the terminal width")]
-    public bool Wide { get; init; }
+    public static readonly Option<bool> Wide = new("--wide")
+    {
+        Description = "Show long table cells in full instead of cutting them to the terminal width",
+        Recursive = true,
+    };
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithInheritors | ImplicitUseTargetFlags.Members)]
+public abstract record HausSettings : IOutputSettings
+{
+    public bool Json { get; init; }
+
+    public bool Porcelain { get; init; }
+
+    public bool Wide { get; init; }
+
+    /// <summary>The error that keeps these settings from running, or null if there is none.</summary>
+    public virtual string? Validate() => null;
+
+    internal HausSettings WithOutput(ParseResult result) =>
+        this with
+        {
+            Json = result.GetValue(OutputOptions.Json),
+            Porcelain = result.GetValue(OutputOptions.Porcelain),
+            Wide = result.GetValue(OutputOptions.Wide),
+        };
+}
+
+/// <summary>A command that runs with settings bound from the command line.</summary>
+public abstract class CliCommand<TSettings>
+    where TSettings : HausSettings
+{
+    public abstract Task<int> ExecuteAsync(TSettings settings, CancellationToken cancellationToken);
+}
+
+/// <summary>A command that talks to Home Assistant and so needs a login.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithInheritors)]
-public abstract class HausCommand<TSettings>(IAuthService auth) : AsyncCommand<TSettings>
+public abstract class HausCommand<TSettings>(IAuthService auth) : CliCommand<TSettings>
     where TSettings : HausSettings
 {
     public override async Task<int> ExecuteAsync(
-        CommandContext context,
         TSettings settings,
         CancellationToken cancellationToken
     )
@@ -43,31 +79,23 @@ public abstract class HausCommand<TSettings>(IAuthService auth) : AsyncCommand<T
         }
 
         OutputHelper.ConfigureConsole(settings);
-        try
-        {
-            if (
-                settings.Json
-                || settings.Porcelain
-                || !AnsiConsole.Profile.Capabilities.Interactive
-                || !ShowsSpinner(settings)
-            )
-                return await RunAsync(settings, cancellationToken);
+        if (
+            settings.Json
+            || settings.Porcelain
+            || !AnsiConsole.Profile.Capabilities.Interactive
+            || !ShowsSpinner(settings)
+        )
+            return await RunAsync(settings, cancellationToken);
 
-            var exitCode = 0;
-            await AnsiConsole
-                .Status()
-                .Spinner(Spinner.Known.Dots)
-                .StartAsync("Running...", async _ =>
-                {
-                    exitCode = await RunAsync(settings, cancellationToken);
-                });
-            return exitCode;
-        }
-        catch (Exception ex)
-        {
-            OutputHelper.WriteError(settings, ex);
-            return 1;
-        }
+        var exitCode = 0;
+        await AnsiConsole
+            .Status()
+            .Spinner(Spinner.Known.Dots)
+            .StartAsync("Running...", async _ =>
+            {
+                exitCode = await RunAsync(settings, cancellationToken);
+            });
+        return exitCode;
     }
 
     protected abstract Task<int> RunAsync(TSettings settings, CancellationToken cancellationToken);

@@ -1,10 +1,9 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Text.RegularExpressions;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Entity;
 
@@ -17,31 +16,47 @@ public sealed partial class EntityRenameIdCommand(IAuthService auth, IHassClient
     [GeneratedRegex(@"^[a-z0-9_]+\.[a-z0-9_]+\z")]
     private static partial Regex EntityIdRegex { get; }
 
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> OldEntityIdArgument = new("old_entity_id")
     {
-        [CommandArgument(0, "<old_entity_id>")]
-        [Description("Current entity ID (e.g. automation.sunday_morning_cleaning)")]
+        Description = "Current entity ID (e.g. automation.sunday_morning_cleaning)",
+    };
+
+    private static readonly Argument<string> NewEntityIdArgument = new("new_entity_id")
+    {
+        Description = "Replacement entity ID (must share the same domain)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<EntityRenameIdCommand, Settings>(
+            services,
+            "rename-id",
+            "Rename an entity's ID (references elsewhere are not updated)",
+            result => new Settings
+            {
+                OldEntityId = result.GetRequiredValue(OldEntityIdArgument),
+                NewEntityId = result.GetRequiredValue(NewEntityIdArgument),
+            },
+            OldEntityIdArgument,
+            NewEntityIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string OldEntityId { get; init; }
 
-        [CommandArgument(1, "<new_entity_id>")]
-        [Description("Replacement entity ID (must share the same domain)")]
         public required string NewEntityId { get; init; }
 
-        public override ValidationResult Validate()
+        public override string? Validate()
         {
             if (!EntityIdRegex.IsMatch(NewEntityId))
-                return ValidationResult.Error(
-                    $"'{NewEntityId}' is not a valid entity ID. Expected <domain>.<object_id> with lowercase letters, digits, and underscores only."
-                );
+                return $"'{NewEntityId}' is not a valid entity ID. Expected <domain>.<object_id> with lowercase letters, digits, and underscores only.";
 
             var oldDomain = OldEntityId.Split('.', 2)[0];
             var newDomain = NewEntityId.Split('.', 2)[0];
             if (oldDomain != newDomain)
-                return ValidationResult.Error(
-                    $"Domain prefix must match: cannot rename {oldDomain}.* to {newDomain}.*."
-                );
+                return $"Domain prefix must match: cannot rename {oldDomain}.* to {newDomain}.*.";
 
-            return ValidationResult.Success();
+            return null;
         }
     }
 

@@ -1,27 +1,52 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Marketplace;
 
 public sealed class MarketplaceInstallCommand(IAuthService auth, IHassClient client)
     : HausCommand<MarketplaceInstallCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> RepositoryArgument = new("repository")
     {
-        [CommandArgument(0, "<repository>")]
-        [Description("owner/name, or the repository ID (from `haus marketplace list`)")]
+        Description = "owner/name, or the repository ID (from `haus marketplace list`)",
+    };
+
+    private static readonly Option<string?> VersionOption = new("--version")
+    {
+        Description = "Release tag or branch to install. Default: the latest release",
+        HelpName = "TAG",
+    };
+
+    private static readonly Option<bool> RestartOption = new("--restart")
+    {
+        Description = "Restart Home Assistant afterwards, so an integration takes effect",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<MarketplaceInstallCommand, Settings>(
+            services,
+            "install",
+            "Install a repository, or update it to the latest release",
+            result => new Settings
+            {
+                Repository = result.GetRequiredValue(RepositoryArgument),
+                Version = result.GetValue(VersionOption),
+                Restart = result.GetValue(RestartOption),
+            },
+            RepositoryArgument,
+            VersionOption,
+            RestartOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Repository { get; init; }
 
-        [CommandOption("--version <TAG>")]
-        [Description("Release tag or branch to install. Default: the latest release")]
         public string? Version { get; init; }
 
-        [CommandOption("--restart")]
-        [Description("Restart Home Assistant afterwards, so an integration takes effect")]
         public bool Restart { get; init; }
     }
 

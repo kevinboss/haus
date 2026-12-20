@@ -1,48 +1,82 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Device;
 
 public sealed class DeviceUpdateCommand(IAuthService auth, IHassClient client)
     : HausCommand<DeviceUpdateCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> DeviceIdArgument = new("device_id")
     {
-        [CommandArgument(0, "<device_id>")]
-        [Description("Device ID to update (from `haus device list`)")]
+        Description = "Device ID to update (from `haus device list`)",
+    };
+
+    private static readonly Option<string?> NameOption = new("--name")
+    {
+        Description = "Set the user-facing name; pass empty to revert to the integration's name",
+        HelpName = "NAME",
+    };
+
+    private static readonly Option<string?> AreaOption = new("--area")
+    {
+        Description = "Set area (e.g. living_room); pass empty to clear",
+        HelpName = "AREA_ID",
+    };
+
+    private static readonly Option<bool> DisableOption = new("--disable")
+    {
+        Description = "Disable the device (and its entities)",
+    };
+
+    private static readonly Option<bool> EnableOption = new("--enable")
+    {
+        Description = "Re-enable the device",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<DeviceUpdateCommand, Settings>(
+            services,
+            "update",
+            "Update a device (name, area, disable/enable)",
+            result => new Settings
+            {
+                DeviceId = result.GetRequiredValue(DeviceIdArgument),
+                Name = result.GetValue(NameOption),
+                AreaId = result.GetValue(AreaOption),
+                Disable = result.GetValue(DisableOption),
+                Enable = result.GetValue(EnableOption),
+            },
+            DeviceIdArgument,
+            NameOption,
+            AreaOption,
+            DisableOption,
+            EnableOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string DeviceId { get; init; }
 
-        [CommandOption("--name <NAME>")]
-        [Description("Set the user-facing name; pass empty to revert to the integration's name")]
         public string? Name { get; init; }
 
-        [CommandOption("--area <AREA_ID>")]
-        [Description("Set area (e.g. living_room); pass empty to clear")]
         public string? AreaId { get; init; }
 
-        [CommandOption("--disable")]
-        [Description("Disable the device (and its entities)")]
         public bool Disable { get; init; }
 
-        [CommandOption("--enable")]
-        [Description("Re-enable the device")]
         public bool Enable { get; init; }
 
-        public override ValidationResult Validate()
+        public override string? Validate()
         {
             if (Disable && Enable)
-                return ValidationResult.Error("Cannot pass both --disable and --enable.");
+                return "Cannot pass both --disable and --enable.";
 
             var hasAnyChange = Name is not null || AreaId is not null || Disable || Enable;
             return hasAnyChange
-                ? ValidationResult.Success()
-                : ValidationResult.Error(
-                    "No fields to update. Pass at least one option (--name, --area, --disable, --enable)."
-                );
+                ? null
+                : "No fields to update. Pass at least one option (--name, --area, --disable, --enable).";
         }
     }
 

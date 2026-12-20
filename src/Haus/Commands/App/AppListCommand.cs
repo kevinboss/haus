@@ -1,3 +1,4 @@
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -8,7 +9,15 @@ namespace Haus.Commands.App;
 public sealed class AppListCommand(IAuthService auth, IHassClient client)
     : HausCommand<AppListCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings;
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<AppListCommand, Settings>(
+            services,
+            "list",
+            "List installed apps with state and version",
+            _ => new Settings()
+        );
+
+    public sealed record Settings : HausSettings;
 
     protected override async Task<int> RunAsync(
         Settings settings,

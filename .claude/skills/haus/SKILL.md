@@ -822,9 +822,17 @@ To get rid of a custom integration completely, remove its entry with `integratio
 The Marketplace reports a failed add only in the log, so haus checks the list afterwards and fails if the repository did not show up (`haus log` has the reason).
 `custom remove` takes a custom repository off the list. An installed one has to be uninstalled first.
 
+### completions script — Print a shell completion script
+```bash
+dotnet run --project src/Haus -- completions script <bash|fish|nushell|pwsh|zsh>
+```
+Prints a completion script for the shell to stdout, e.g. `haus completions script fish > ~/.config/fish/completions/haus.fish`. Without a shell it prints the script for the shell in `$SHELL`.
+
 ## Usage Notes
 
 - Requires prior `haus login` or env vars `HASS_URL`/`HASS_TOKEN`
+- A command line that does not parse or validate (unknown command or option, missing argument, invalid value) exits 255 before anything runs. A failure while running exits 1. With `--json`, both write `{"error": "..."}` to stderr
+- A group of commands without a subcommand (`haus dashboard`) exits 255 and prints its commands on stderr
 - Entity IDs follow `<domain>.<object_id>` format (e.g., `light.kitchen`, `automation.bedtime`)
 - Home Assistant domains include: `automation`, `light`, `switch`, `sensor`, `binary_sensor`, `climate`, `cover`, `fan`, `media_player`, `vacuum`, `script`, `scene`, `input_boolean`, `input_number`, `input_select`, `input_text`, and more
 - To control automations: use `automation toggle`, `service call automation.trigger --entity automation.<name>`, etc.

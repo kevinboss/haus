@@ -1,19 +1,30 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Backup;
 
 public sealed class BackupDeleteCommand(IAuthService auth, IHassClient client)
     : HausCommand<BackupDeleteCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> BackupIdArgument = new("backup_id")
     {
-        [CommandArgument(0, "<backup_id>")]
-        [Description("Backup ID to delete (from `haus backup list`)")]
+        Description = "Backup ID to delete (from `haus backup list`)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<BackupDeleteCommand, Settings>(
+            services,
+            "delete",
+            "Delete a backup",
+            result => new Settings { BackupId = result.GetRequiredValue(BackupIdArgument) },
+            BackupIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string BackupId { get; init; }
     }
 

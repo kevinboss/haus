@@ -1,44 +1,85 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
-using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Helper;
 
 public sealed class HelperCreateDatetimeCommand(IAuthService auth, IHassClient client)
     : HausCommand<HelperCreateDatetimeCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Option<string> NameOption = new("--name")
     {
-        [CommandOption("--name <NAME>", isRequired: true)]
-        [Description("Display name")]
+        Description = "Display name",
+        HelpName = "NAME",
+        Required = true,
+    };
+
+    private static readonly Option<string?> ObjectIdOption = new("--object-id")
+    {
+        Description = "Object ID — becomes the entity name",
+        HelpName = "ID",
+    };
+
+    private static readonly Option<string?> IconOption = new("--icon")
+    {
+        Description = "MDI icon",
+        HelpName = "ICON",
+    };
+
+    private static readonly Option<bool> HasDateOption = new("--has-date")
+    {
+        Description = "Include a date component",
+    };
+
+    private static readonly Option<bool> HasTimeOption = new("--has-time")
+    {
+        Description = "Include a time component",
+    };
+
+    private static readonly Option<string?> InitialOption = new("--initial")
+    {
+        Description = "Initial value (ISO timestamp, e.g. 2026-05-19T08:00:00)",
+        HelpName = "ISO",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<HelperCreateDatetimeCommand, Settings>(
+            services,
+            "create-datetime",
+            "Create an input_datetime",
+            result => new Settings
+            {
+                Name = result.GetRequiredValue(NameOption),
+                ObjectId = result.GetValue(ObjectIdOption),
+                Icon = result.GetValue(IconOption),
+                HasDate = result.GetValue(HasDateOption),
+                HasTime = result.GetValue(HasTimeOption),
+                Initial = result.GetValue(InitialOption),
+            },
+            NameOption,
+            ObjectIdOption,
+            IconOption,
+            HasDateOption,
+            HasTimeOption,
+            InitialOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Name { get; init; }
 
-        [CommandOption("--object-id <ID>")]
-        [Description("Object ID — becomes the entity name")]
         public string? ObjectId { get; init; }
 
-        [CommandOption("--icon <ICON>")]
-        [Description("MDI icon")]
         public string? Icon { get; init; }
 
-        [CommandOption("--has-date")]
-        [Description("Include a date component")]
         public bool HasDate { get; init; }
 
-        [CommandOption("--has-time")]
-        [Description("Include a time component")]
         public bool HasTime { get; init; }
 
-        [CommandOption("--initial <ISO>")]
-        [Description("Initial value (ISO timestamp, e.g. 2026-05-19T08:00:00)")]
         public string? Initial { get; init; }
 
-        public override ValidationResult Validate() =>
-            HasDate || HasTime
-                ? ValidationResult.Success()
-                : ValidationResult.Error("Pass --has-date and/or --has-time.");
+        public override string? Validate() =>
+            HasDate || HasTime ? null : "Pass --has-date and/or --has-time.";
     }
 
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)

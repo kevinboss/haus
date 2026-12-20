@@ -1,34 +1,60 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Script;
 
 public sealed class ScriptCreateCommand(IAuthService auth, IHassClient client)
     : HausCommand<ScriptCreateCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Option<string?> DataOption = new("--data")
     {
-        [CommandOption("--data <JSON>")]
-        [Description(
-            "Full script configuration as JSON (alias, sequence, optional mode/fields/description)"
-        )]
+        Description =
+            "Full script configuration as JSON (alias, sequence, optional mode/fields/description)",
+        HelpName = "JSON",
+    };
+
+    private static readonly Option<string?> FromFileOption = new("--from-file")
+    {
+        Description = "Read configuration JSON from a file (use --from-file=- for stdin)",
+        HelpName = "PATH",
+    };
+
+    private static readonly Option<string> ObjectIdOption = new("--object-id")
+    {
+        Description =
+            "Script object ID — becomes the entity name (e.g. notify_all_phones → script.notify_all_phones)",
+        HelpName = "ID",
+        Required = true,
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<ScriptCreateCommand, Settings>(
+            services,
+            "create",
+            "Create a new script from a JSON configuration",
+            result => new Settings
+            {
+                Data = result.GetValue(DataOption),
+                FromFile = result.GetValue(FromFileOption),
+                ObjectId = result.GetRequiredValue(ObjectIdOption),
+            },
+            DataOption,
+            FromFileOption,
+            ObjectIdOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public string? Data { get; init; }
 
-        [CommandOption("--from-file <PATH>")]
-        [Description("Read configuration JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        [CommandOption("--object-id <ID>", isRequired: true)]
-        [Description(
-            "Script object ID — becomes the entity name (e.g. notify_all_phones → script.notify_all_phones)"
-        )]
         public required string ObjectId { get; init; }
 
-        public override ValidationResult Validate() => JsonInput.ValidateRequired(Data, FromFile);
+        public override string? Validate() => JsonInput.ValidateRequired(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(

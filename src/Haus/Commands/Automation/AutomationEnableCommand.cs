@@ -1,23 +1,34 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Automation;
 
 public sealed class AutomationEnableCommand(IAuthService auth, IHassClient client)
     : HausCommand<AutomationEnableCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> AutomationIdArgument = new("automation_id")
     {
-        [CommandArgument(0, "<automation_id>")]
-        [Description("Automation entity ID (e.g. automation.morning_routine)")]
+        Description = "Automation entity ID (e.g. automation.morning_routine)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<AutomationEnableCommand, Settings>(
+            services,
+            "enable",
+            "Enable an automation",
+            result => new Settings { AutomationId = result.GetRequiredValue(AutomationIdArgument) },
+            AutomationIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string AutomationId { get; init; }
 
-        public override ValidationResult Validate() => EntityKind.Automation.Validate(AutomationId);
+        public override string? Validate() => EntityKind.Automation.Validate(AutomationId);
     }
 
     protected override async Task<int> RunAsync(

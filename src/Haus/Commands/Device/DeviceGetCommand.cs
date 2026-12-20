@@ -1,19 +1,30 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Device;
 
 public sealed class DeviceGetCommand(IAuthService auth, IHassClient client)
     : HausCommand<DeviceGetCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> DeviceIdArgument = new("device_id")
     {
-        [CommandArgument(0, "<device_id>")]
-        [Description("Device ID (from `haus device list`)")]
+        Description = "Device ID (from `haus device list`)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<DeviceGetCommand, Settings>(
+            services,
+            "get",
+            "Show device registry details",
+            result => new Settings { DeviceId = result.GetRequiredValue(DeviceIdArgument) },
+            DeviceIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string DeviceId { get; init; }
     }
 

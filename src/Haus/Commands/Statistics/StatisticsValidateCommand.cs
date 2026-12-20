@@ -1,3 +1,4 @@
+using System.CommandLine;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
@@ -21,7 +22,15 @@ public sealed class StatisticsValidateCommand(IAuthService auth, IHassClient cli
         ["mean_type_changed"] = "the kind of mean changed",
     };
 
-    public sealed class Settings : HausSettings;
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<StatisticsValidateCommand, Settings>(
+            services,
+            "validate",
+            "Show the issues Developer tools → Statistics shows",
+            _ => new Settings()
+        );
+
+    public sealed record Settings : HausSettings;
 
     internal sealed record Row(string StatisticId, string Issue, string Details);
 

@@ -1,9 +1,8 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Statistics;
 
@@ -12,16 +11,27 @@ public sealed class StatisticsListCommand(IAuthService auth, IHassClient client)
 {
     private static readonly string[] StatisticTypes = ["mean", "sum"];
 
-    public sealed class Settings : HausSettings
+    private static readonly Option<string?> TypeOption = new("--type", "-t")
     {
-        [CommandOption("-t|--type <TYPE>")]
-        [Description("Only statistics that keep a mean (measurements) or a sum (meters)")]
+        Description = "Only statistics that keep a mean (measurements) or a sum (meters)",
+        HelpName = "TYPE",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<StatisticsListCommand, Settings>(
+            services,
+            "list",
+            "List the statistics the recorder keeps",
+            result => new Settings { Type = result.GetValue(TypeOption) },
+            TypeOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public string? Type { get; init; }
 
-        public override ValidationResult Validate() =>
-            Type is null || StatisticTypes.Contains(Type)
-                ? ValidationResult.Success()
-                : ValidationResult.Error("--type must be mean or sum.");
+        public override string? Validate() =>
+            Type is null || StatisticTypes.Contains(Type) ? null : "--type must be mean or sum.";
     }
 
     protected override async Task<int> RunAsync(

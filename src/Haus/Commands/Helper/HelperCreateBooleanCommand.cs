@@ -1,31 +1,64 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Helper;
 
 public sealed class HelperCreateBooleanCommand(IAuthService auth, IHassClient client)
     : HausCommand<HelperCreateBooleanCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Option<string> NameOption = new("--name")
     {
-        [CommandOption("--name <NAME>", isRequired: true)]
-        [Description("Display name (HA derives the entity_id from this unless --object-id is set)")]
+        Description = "Display name (HA derives the entity_id from this unless --object-id is set)",
+        HelpName = "NAME",
+        Required = true,
+    };
+
+    private static readonly Option<string?> ObjectIdOption = new("--object-id")
+    {
+        Description =
+            "Object ID — becomes the entity name (e.g. bedtime_lock → input_boolean.bedtime_lock)",
+        HelpName = "ID",
+    };
+
+    private static readonly Option<string?> IconOption = new("--icon")
+    {
+        Description = "MDI icon (e.g. mdi:lock)",
+        HelpName = "ICON",
+    };
+
+    private static readonly Option<bool?> InitialOption = new("--initial")
+    {
+        Description = "Initial state",
+        HelpName = "true|false",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<HelperCreateBooleanCommand, Settings>(
+            services,
+            "create-boolean",
+            "Create an input_boolean",
+            result => new Settings
+            {
+                Name = result.GetRequiredValue(NameOption),
+                ObjectId = result.GetValue(ObjectIdOption),
+                Icon = result.GetValue(IconOption),
+                Initial = result.GetValue(InitialOption),
+            },
+            NameOption,
+            ObjectIdOption,
+            IconOption,
+            InitialOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Name { get; init; }
 
-        [CommandOption("--object-id <ID>")]
-        [Description(
-            "Object ID — becomes the entity name (e.g. bedtime_lock → input_boolean.bedtime_lock)"
-        )]
         public string? ObjectId { get; init; }
 
-        [CommandOption("--icon <ICON>")]
-        [Description("MDI icon (e.g. mdi:lock)")]
         public string? Icon { get; init; }
 
-        [CommandOption("--initial <true|false>")]
-        [Description("Initial state")]
         public bool? Initial { get; init; }
     }
 

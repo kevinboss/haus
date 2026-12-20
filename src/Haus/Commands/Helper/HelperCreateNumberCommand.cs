@@ -1,57 +1,120 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Globalization;
 using Haus.Auth;
 using Haus.HassClient;
-using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Helper;
 
 public sealed class HelperCreateNumberCommand(IAuthService auth, IHassClient client)
     : HausCommand<HelperCreateNumberCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Option<string> NameOption = new("--name")
     {
-        [CommandOption("--name <NAME>", isRequired: true)]
-        [Description("Display name")]
+        Description = "Display name",
+        HelpName = "NAME",
+        Required = true,
+    };
+
+    private static readonly Option<string?> ObjectIdOption = new("--object-id")
+    {
+        Description = "Object ID — becomes the entity name",
+        HelpName = "ID",
+    };
+
+    private static readonly Option<string?> IconOption = new("--icon")
+    {
+        Description = "MDI icon",
+        HelpName = "ICON",
+    };
+
+    private static readonly Option<double> MinOption = new("--min")
+    {
+        Description = "Minimum value",
+        HelpName = "N",
+        Required = true,
+    };
+
+    private static readonly Option<double> MaxOption = new("--max")
+    {
+        Description = "Maximum value",
+        HelpName = "N",
+        Required = true,
+    };
+
+    private static readonly Option<double?> StepOption = new("--step")
+    {
+        Description = "Step size",
+        HelpName = "N",
+    };
+
+    private static readonly Option<string?> InitialOption = new("--initial")
+    {
+        Description = "Initial value",
+        HelpName = "N",
+    };
+
+    private static readonly Option<string?> ModeOption = new("--mode")
+    {
+        Description = "Display mode: box | slider",
+        HelpName = "MODE",
+    };
+
+    private static readonly Option<string?> UnitOption = new("--unit")
+    {
+        Description = "Unit of measurement",
+        HelpName = "UNIT",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<HelperCreateNumberCommand, Settings>(
+            services,
+            "create-number",
+            "Create an input_number",
+            result => new Settings
+            {
+                Name = result.GetRequiredValue(NameOption),
+                ObjectId = result.GetValue(ObjectIdOption),
+                Icon = result.GetValue(IconOption),
+                Min = result.GetRequiredValue(MinOption),
+                Max = result.GetRequiredValue(MaxOption),
+                Step = result.GetValue(StepOption),
+                Initial = result.GetValue(InitialOption),
+                Mode = result.GetValue(ModeOption),
+                Unit = result.GetValue(UnitOption),
+            },
+            NameOption,
+            ObjectIdOption,
+            IconOption,
+            MinOption,
+            MaxOption,
+            StepOption,
+            InitialOption,
+            ModeOption,
+            UnitOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Name { get; init; }
 
-        [CommandOption("--object-id <ID>")]
-        [Description("Object ID — becomes the entity name")]
         public string? ObjectId { get; init; }
 
-        [CommandOption("--icon <ICON>")]
-        [Description("MDI icon")]
         public string? Icon { get; init; }
 
-        [CommandOption("--min <N>", isRequired: true)]
-        [Description("Minimum value")]
         public required double Min { get; init; }
 
-        [CommandOption("--max <N>", isRequired: true)]
-        [Description("Maximum value")]
         public required double Max { get; init; }
 
-        [CommandOption("--step <N>")]
-        [Description("Step size")]
         public double? Step { get; init; }
 
-        [CommandOption("--initial <N>")]
-        [Description("Initial value")]
         public string? Initial { get; init; }
 
-        [CommandOption("--mode <MODE>")]
-        [Description("Display mode: box | slider")]
         public string? Mode { get; init; }
 
-        [CommandOption("--unit <UNIT>")]
-        [Description("Unit of measurement")]
         public string? Unit { get; init; }
 
-        public override ValidationResult Validate() =>
-            Max > Min
-                ? ValidationResult.Success()
-                : ValidationResult.Error("--max must be greater than --min.");
+        public override string? Validate() =>
+            Max > Min ? null : "--max must be greater than --min.";
     }
 
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)

@@ -9,21 +9,21 @@ public sealed class EntityKindTests
     [InlineData("light.bed_light", false)]
     [InlineData("morning", false)]
     public void An_automation_id_needs_the_automation_domain(string id, bool valid) =>
-        Assert.Equal(valid, EntityKind.Automation.Validate(id).Successful);
+        Assert.Equal(valid, EntityKind.Automation.Validate(id) is null);
 
     [Theory]
     [InlineData("script.notify", true)]
     [InlineData("notify", true)]
     [InlineData("light.bed_light", false)]
     public void A_script_id_may_leave_out_the_domain(string id, bool valid) =>
-        Assert.Equal(valid, EntityKind.Script.ValidateOptionalDomain(id).Successful);
+        Assert.Equal(valid, EntityKind.Script.ValidateOptionalDomain(id) is null);
 
     [Fact]
     public void The_errors_name_the_id_and_the_list_command()
     {
         Assert.Equal(
             "light.bed_light is not an automation. Run `haus automation list` to see them.",
-            EntityKind.Automation.Validate("light.bed_light").Message
+            EntityKind.Automation.Validate("light.bed_light")
         );
         Assert.Equal(
             "Scene not found: scene.nope. Run `haus scene list` to see them.",

@@ -1,31 +1,50 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Template;
 
 public sealed class TemplateCommand(IAuthService auth, IHassClient client)
     : HausCommand<TemplateCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string?> TemplateArgument = new("template")
     {
-        [CommandArgument(0, "[template]")]
-        [Description("Jinja2 template to render. Omit to read from --from-file or stdin.")]
+        Description = "Jinja2 template to render. Omit to read from --from-file or stdin.",
+        Arity = ArgumentArity.ZeroOrOne,
+    };
+
+    private static readonly Option<string?> FromFileOption = new("--from-file")
+    {
+        Description = "Read template from a file (use --from-file=- for stdin)",
+        HelpName = "PATH",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<TemplateCommand, Settings>(
+            services,
+            "template",
+            "Render a Jinja2 template against current state",
+            result => new Settings
+            {
+                Template = result.GetValue(TemplateArgument),
+                FromFile = result.GetValue(FromFileOption),
+            },
+            TemplateArgument,
+            FromFileOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public string? Template { get; init; }
 
-        [CommandOption("--from-file <PATH>")]
-        [Description("Read template from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public override ValidationResult Validate() =>
+        public override string? Validate() =>
             Template is not null && FromFile is not null
-                ? ValidationResult.Error(
-                    "Positional template and --from-file are mutually exclusive."
-                )
-                : ValidationResult.Success();
+                ? "Positional template and --from-file are mutually exclusive."
+                : null;
     }
 
     protected override async Task<int> RunAsync(

@@ -1,19 +1,30 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Marketplace;
 
 public sealed class MarketplaceCustomRemoveCommand(IAuthService auth, IHassClient client)
     : HausCommand<MarketplaceCustomRemoveCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> RepositoryArgument = new("repository")
     {
-        [CommandArgument(0, "<repository>")]
-        [Description("owner/name, or the repository ID (from `haus marketplace custom list`)")]
+        Description = "owner/name, or the repository ID (from `haus marketplace custom list`)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<MarketplaceCustomRemoveCommand, Settings>(
+            services,
+            "remove",
+            "Remove a custom repository",
+            result => new Settings { Repository = result.GetRequiredValue(RepositoryArgument) },
+            RepositoryArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Repository { get; init; }
     }
 

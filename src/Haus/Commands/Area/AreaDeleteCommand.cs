@@ -1,19 +1,30 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Area;
 
 public sealed class AreaDeleteCommand(IAuthService auth, IHassClient client)
     : HausCommand<AreaDeleteCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> AreaIdArgument = new("area_id")
     {
-        [CommandArgument(0, "<area_id>")]
-        [Description("Area ID to delete from the registry")]
+        Description = "Area ID to delete from the registry",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<AreaDeleteCommand, Settings>(
+            services,
+            "delete",
+            "Delete an area",
+            result => new Settings { AreaId = result.GetRequiredValue(AreaIdArgument) },
+            AreaIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string AreaId { get; init; }
     }
 

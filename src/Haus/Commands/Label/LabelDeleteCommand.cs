@@ -1,19 +1,30 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Label;
 
 public sealed class LabelDeleteCommand(IAuthService auth, IHassClient client)
     : HausCommand<LabelDeleteCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> LabelIdArgument = new("label_id")
     {
-        [CommandArgument(0, "<label_id>")]
-        [Description("Label ID to delete from the registry")]
+        Description = "Label ID to delete from the registry",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<LabelDeleteCommand, Settings>(
+            services,
+            "delete",
+            "Delete a label",
+            result => new Settings { LabelId = result.GetRequiredValue(LabelIdArgument) },
+            LabelIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string LabelId { get; init; }
     }
 

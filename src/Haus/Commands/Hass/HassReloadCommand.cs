@@ -1,21 +1,31 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Hass;
 
 public sealed class HassReloadCommand(IAuthService auth, IHassClient client)
     : HausCommand<HassReloadCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> DomainArgument = new("domain")
     {
-        [CommandArgument(0, "<domain>")]
-        [Description(
-            "What to reload: a domain (automation, script, scene, template, group, input_boolean, ...), 'all', or 'core'"
-        )]
+        Description =
+            "What to reload: a domain (automation, script, scene, template, group, input_boolean, ...), 'all', or 'core'",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<HassReloadCommand, Settings>(
+            services,
+            "reload",
+            "Reload a domain's config (automation, script, template, ...), 'all', or 'core'",
+            result => new Settings { Domain = result.GetRequiredValue(DomainArgument) },
+            DomainArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Domain { get; init; }
     }
 

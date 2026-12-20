@@ -1,0 +1,154 @@
+using System.CommandLine;
+using System.CommandLine.Invocation;
+using System.CommandLine.Parsing;
+using System.CommandLine.StaticCompletions;
+using Haus.Output;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Haus.Commands;
+
+/// <summary>Builds commands from their options and runs the command line.</summary>
+public static class Cli
+{
+    /// <summary>The exit code of a command line that does not parse or validate.</summary>
+    public const int UsageError = 255;
+
+    /// <summary>
+    /// A command that binds its settings with <paramref name="bind"/>, validates them and runs
+    /// <typeparamref name="TCommand"/>, created with its dependencies from
+    /// <paramref name="services"/>.
+    /// </summary>
+    public static Command Define<TCommand, TSettings>(
+        IServiceProvider services,
+        string name,
+        string description,
+        Func<ParseResult, TSettings> bind,
+        params Symbol[] symbols
+    )
+        where TCommand : CliCommand<TSettings>
+        where TSettings : HausSettings
+    {
+        var command = new Command(name, description);
+        foreach (var symbol in symbols)
+        {
+            if (symbol is Option option)
+                command.Options.Add(option);
+            else if (symbol is Argument argument)
+                command.Arguments.Add(argument);
+        }
+
+        command.SetAction(
+            (result, cancellationToken) =>
+                RunAsync<TCommand, TSettings>(services, bind, result, cancellationToken)
+        );
+        return command;
+    }
+
+    private static async Task<int> RunAsync<TCommand, TSettings>(
+        IServiceProvider services,
+        Func<ParseResult, TSettings> bind,
+        ParseResult result,
+        CancellationToken cancellationToken
+    )
+        where TCommand : CliCommand<TSettings>
+        where TSettings : HausSettings
+    {
+        try
+        {
+            var settings = (TSettings)bind(result).WithOutput(result);
+            if (settings.Validate() is { } error)
+            {
+                OutputHelper.WriteError(settings, error);
+                return UsageError;
+            }
+
+            return await ActivatorUtilities
+                .CreateInstance<TCommand>(services)
+                .ExecuteAsync(settings, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            OutputHelper.WriteError(result.GetValue(OutputOptions.Json), ex.Message);
+            return 1;
+        }
+    }
+
+    // A value such as "@work" would otherwise be read as the name of a file of arguments.
+    private static readonly ParserConfiguration Parsing = new()
+    {
+        ResponseFileTokenReplacer = null,
+    };
+
+    public static ParseResult Parse(Command root, IReadOnlyList<string> args) =>
+        root.Parse(args, Parsing);
+
+    public static async Task<int> InvokeAsync(ParseResult result)
+    {
+        var errors = Errors(result);
+        if (errors.Count == 0)
+            return IsCompletionScript(result)
+                ? WriteCompletionScript(result, Console.Out)
+                : await result.InvokeAsync();
+
+        var json = result.GetValue(OutputOptions.Json);
+        if (json)
+        {
+            OutputHelper.WriteError(json, string.Join(" ", errors));
+            return UsageError;
+        }
+
+        foreach (var error in errors)
+            OutputHelper.WriteError(json, error);
+
+        if (result.Action is ParseErrorAction parseError)
+        {
+            // Its own error lines are replaced by the ones above, and the help it prints by
+            // default would bury them. What is left are its "did you mean" suggestions, and
+            // for a group of commands called without one, the list of its commands.
+            parseError.ShowHelp =
+                result.CommandResult.Command is { Action: null } group
+                && group.Subcommands.Count > 0
+                && result.UnmatchedTokens.Count == 0;
+            result.Invoke(
+                new InvocationConfiguration { Output = Console.Error, Error = TextWriter.Null }
+            );
+        }
+
+        return UsageError;
+    }
+
+    /// <summary>What keeps the command line from running, or nothing if it can run.</summary>
+    internal static IReadOnlyList<string> Errors(ParseResult result) =>
+        [.. UnknownOptions(result), .. result.Errors.Select(e => e.Message)];
+
+    // System.CommandLine gives a token like --bogus to an argument that still takes a value
+    // instead of reporting it as an unknown option. An option-like token is a value only after `--`.
+    private static IEnumerable<string> UnknownOptions(ParseResult result)
+    {
+        var argumentTokens = result
+            .CommandResult.Children.OfType<ArgumentResult>()
+            .SelectMany(argument => argument.Tokens)
+            .ToHashSet(ReferenceEqualityComparer.Instance);
+        return result
+            .Tokens.TakeWhile(token => token.Type != TokenType.DoubleDash)
+            .Where(token =>
+                argumentTokens.Contains(token)
+                && token.Value is ['-', var next, ..]
+                && !char.IsDigit(next)
+            )
+            .Select(token => $"Unrecognized command or argument '{token.Value}'.");
+    }
+
+    private static bool IsCompletionScript(ParseResult result) =>
+        result.CommandResult.Command.Parents.OfType<CompletionsCommandDefinition>().Any();
+
+    // StaticCompletions writes some lines of its scripts with CRLF, which zsh fails to parse
+    // and bash runs as part of the command.
+    internal static int WriteCompletionScript(ParseResult result, TextWriter output)
+    {
+        using var script = new StringWriter();
+        var exitCode = result.Invoke(new InvocationConfiguration { Output = script });
+        output.Write(script.ToString().ReplaceLineEndings("\n"));
+        return exitCode;
+    }
+}

@@ -1,27 +1,52 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Update;
 
 public sealed class UpdateInstallCommand(IAuthService auth, IHassClient client)
     : HausCommand<UpdateInstallCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> EntityIdArgument = new("entity_id")
     {
-        [CommandArgument(0, "<entity_id>")]
-        [Description("Update entity ID (e.g. update.home_assistant_core_update)")]
+        Description = "Update entity ID (e.g. update.home_assistant_core_update)",
+    };
+
+    private static readonly Option<string?> VersionOption = new("--version")
+    {
+        Description = "Install a specific version (defaults to latest)",
+        HelpName = "VERSION",
+    };
+
+    private static readonly Option<bool> BackupOption = new("--backup")
+    {
+        Description = "Create a backup before installing (if supported by the integration)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<UpdateInstallCommand, Settings>(
+            services,
+            "install",
+            "Install an available update",
+            result => new Settings
+            {
+                EntityId = result.GetRequiredValue(EntityIdArgument),
+                Version = result.GetValue(VersionOption),
+                Backup = result.GetValue(BackupOption),
+            },
+            EntityIdArgument,
+            VersionOption,
+            BackupOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string EntityId { get; init; }
 
-        [CommandOption("--version <VERSION>")]
-        [Description("Install a specific version (defaults to latest)")]
         public string? Version { get; init; }
 
-        [CommandOption("--backup")]
-        [Description("Create a backup before installing (if supported by the integration)")]
         public bool Backup { get; init; }
     }
 

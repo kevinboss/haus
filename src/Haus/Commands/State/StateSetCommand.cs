@@ -1,32 +1,56 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.State;
 
 public sealed class StateSetCommand(IAuthService auth, IHassClient client)
     : HausCommand<StateSetCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> EntityIdArgument = new("entity_id")
     {
-        [CommandArgument(0, "<entity_id>")]
-        [Description("Entity ID (e.g. sensor.custom_value)")]
+        Description = "Entity ID (e.g. sensor.custom_value)",
+    };
+
+    private static readonly Argument<string> StateArgument = new("state")
+    {
+        Description = "State value to set",
+    };
+
+    private static readonly Option<string?> AttributesOption = new("--attributes")
+    {
+        Description = "Entity attributes as JSON",
+        HelpName = "JSON",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<StateSetCommand, Settings>(
+            services,
+            "set",
+            "Set state of an entity",
+            result => new Settings
+            {
+                EntityId = result.GetRequiredValue(EntityIdArgument),
+                State = result.GetRequiredValue(StateArgument),
+                Attributes = result.GetValue(AttributesOption),
+            },
+            EntityIdArgument,
+            StateArgument,
+            AttributesOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string EntityId { get; init; }
 
-        [CommandArgument(1, "<state>")]
-        [Description("State value to set")]
         public required string State { get; init; }
 
-        [CommandOption("--attributes <JSON>")]
-        [Description("Entity attributes as JSON")]
         public string? Attributes { get; init; }
 
-        public override ValidationResult Validate() =>
-            JsonInput.ValidateJson(Attributes, "--attributes");
+        public override string? Validate() => JsonInput.ValidateJson(Attributes, "--attributes");
     }
 
     protected override async Task<int> RunAsync(

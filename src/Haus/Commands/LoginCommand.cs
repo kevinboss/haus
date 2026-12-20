@@ -1,44 +1,53 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.Output;
 using JetBrains.Annotations;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands;
 
 [UsedImplicitly]
-public sealed class LoginCommand(IAuthService authService) : AsyncCommand<LoginCommand.Settings>
+public sealed class LoginCommand(IAuthService authService) : CliCommand<LoginCommand.Settings>
 {
     private const string DefaultUrl = "http://homeassistant.local:8123";
     private const string EnvVarUrl = "HASS_URL";
 
-    [UsedImplicitly(ImplicitUseTargetFlags.Members)]
-    public sealed class Settings : CommandSettings, IOutputSettings
+    private static readonly Argument<string?> UrlArgument = new("url")
     {
-        [CommandArgument(0, "[url]")]
-        [Description(
-            "Home Assistant URL (default: HASS_URL env var or http://homeassistant.local:8123)"
-        )]
+        Description =
+            "Home Assistant URL (default: HASS_URL env var or http://homeassistant.local:8123)",
+        Arity = ArgumentArity.ZeroOrOne,
+    };
+
+    private static readonly Option<bool> NoBrowserOption = new("--no-browser")
+    {
+        Description =
+            "Print the login URL instead of opening a browser, then accept the pasted redirect URL",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<LoginCommand, Settings>(
+            services,
+            "login",
+            "Authenticate with Home Assistant via OAuth2 browser login",
+            result => new Settings
+            {
+                Url = result.GetValue(UrlArgument),
+                NoBrowser = result.GetValue(NoBrowserOption),
+            },
+            UrlArgument,
+            NoBrowserOption
+        );
+
+    [UsedImplicitly(ImplicitUseTargetFlags.Members)]
+    public sealed record Settings : HausSettings
+    {
         public string? Url { get; init; }
 
-        [CommandOption("--no-browser")]
-        [Description(
-            "Print the login URL instead of opening a browser, then accept the pasted redirect URL"
-        )]
         public bool NoBrowser { get; init; }
-
-        [CommandOption("--json")]
-        [Description("Output as JSON")]
-        public bool Json { get; init; }
-
-        [CommandOption("--porcelain")]
-        [Description("Plain text output for scripting")]
-        public bool Porcelain { get; init; }
     }
 
     public override async Task<int> ExecuteAsync(
-        CommandContext context,
         Settings settings,
         CancellationToken cancellationToken
     )

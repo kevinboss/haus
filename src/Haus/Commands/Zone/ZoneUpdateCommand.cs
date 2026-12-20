@@ -1,51 +1,111 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Zone;
 
 public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
     : HausCommand<ZoneUpdateCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> ZoneIdArgument = new("zone_id")
     {
-        [CommandArgument(0, "<zone_id>")]
-        [Description("Zone entity ID (e.g. zone.home)")]
+        Description = "Zone entity ID (e.g. zone.home)",
+    };
+
+    private static readonly Option<double?> RadiusOption = new("--radius")
+    {
+        Description = "Set the zone radius in meters",
+        HelpName = "METERS",
+    };
+
+    private static readonly Option<double?> LatOption = new("--lat")
+    {
+        Description = "Set the zone latitude (-90 to 90)",
+        HelpName = "LAT",
+    };
+
+    private static readonly Option<double?> LngOption = new("--lng")
+    {
+        Description = "Set the zone longitude (-180 to 180)",
+        HelpName = "LNG",
+    };
+
+    private static readonly Option<string?> IconOption = new("--icon")
+    {
+        Description = "Set the zone icon (e.g. mdi:home)",
+        HelpName = "ICON",
+    };
+
+    private static readonly Option<bool> PassiveOption = new("--passive")
+    {
+        Description = "Mark zone as passive (won't trigger automations)",
+    };
+
+    private static readonly Option<bool> ActiveOption = new("--active")
+    {
+        Description = "Mark zone as active (default; cancels --passive)",
+    };
+
+    private static readonly Option<string?> DataOption = new("--data")
+    {
+        Description = "Full zone configuration as JSON (replaces all fields)",
+        HelpName = "JSON",
+    };
+
+    private static readonly Option<string?> FromFileOption = new("--from-file")
+    {
+        Description = "Read configuration JSON from a file (use --from-file=- for stdin)",
+        HelpName = "PATH",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<ZoneUpdateCommand, Settings>(
+            services,
+            "update",
+            "Update a zone (radius, coordinates, icon, passive flag)",
+            result => new Settings
+            {
+                ZoneId = result.GetRequiredValue(ZoneIdArgument),
+                Radius = result.GetValue(RadiusOption),
+                Latitude = result.GetValue(LatOption),
+                Longitude = result.GetValue(LngOption),
+                Icon = result.GetValue(IconOption),
+                Passive = result.GetValue(PassiveOption),
+                Active = result.GetValue(ActiveOption),
+                Data = result.GetValue(DataOption),
+                FromFile = result.GetValue(FromFileOption),
+            },
+            ZoneIdArgument,
+            RadiusOption,
+            LatOption,
+            LngOption,
+            IconOption,
+            PassiveOption,
+            ActiveOption,
+            DataOption,
+            FromFileOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string ZoneId { get; init; }
 
-        [CommandOption("--radius <METERS>")]
-        [Description("Set the zone radius in meters")]
         public double? Radius { get; init; }
 
-        [CommandOption("--lat <LAT>")]
-        [Description("Set the zone latitude (-90 to 90)")]
         public double? Latitude { get; init; }
 
-        [CommandOption("--lng <LNG>")]
-        [Description("Set the zone longitude (-180 to 180)")]
         public double? Longitude { get; init; }
 
-        [CommandOption("--icon <ICON>")]
-        [Description("Set the zone icon (e.g. mdi:home)")]
         public string? Icon { get; init; }
 
-        [CommandOption("--passive")]
-        [Description("Mark zone as passive (won't trigger automations)")]
         public bool Passive { get; init; }
 
-        [CommandOption("--active")]
-        [Description("Mark zone as active (default; cancels --passive)")]
         public bool Active { get; init; }
 
-        [CommandOption("--data <JSON>")]
-        [Description("Full zone configuration as JSON (replaces all fields)")]
         public string? Data { get; init; }
 
-        [CommandOption("--from-file <PATH>")]
-        [Description("Read configuration JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
         public bool HasPartialField =>
@@ -56,34 +116,30 @@ public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
             || Passive
             || Active;
 
-        public override ValidationResult Validate()
+        public override string? Validate()
         {
             var jsonResult = JsonInput.ValidateOptional(Data, FromFile);
-            if (!jsonResult.Successful)
+            if (jsonResult is not null)
                 return jsonResult;
 
             var hasFullBody = Data is not null || FromFile is not null;
             if (hasFullBody && HasPartialField)
-                return ValidationResult.Error(
-                    "--data/--from-file cannot be combined with partial flags (--radius, --lat, --lng, --icon, --passive, --active)."
-                );
+                return "--data/--from-file cannot be combined with partial flags (--radius, --lat, --lng, --icon, --passive, --active).";
 
             if (!hasFullBody && !HasPartialField)
-                return ValidationResult.Error(
-                    "Provide at least one field to update (--radius, --lat, --lng, --icon, --passive/--active, --data, --from-file)."
-                );
+                return "Provide at least one field to update (--radius, --lat, --lng, --icon, --passive/--active, --data, --from-file).";
 
             if (Passive && Active)
-                return ValidationResult.Error("Cannot pass both --passive and --active.");
+                return "Cannot pass both --passive and --active.";
 
             if (Radius is <= 0)
-                return ValidationResult.Error("--radius must be positive.");
+                return "--radius must be positive.";
             if (Latitude is < -90 or > 90)
-                return ValidationResult.Error("--lat must be between -90 and 90.");
+                return "--lat must be between -90 and 90.";
             if (Longitude is < -180 or > 180)
-                return ValidationResult.Error("--lng must be between -180 and 180.");
+                return "--lng must be between -180 and 180.";
 
-            return ValidationResult.Success();
+            return null;
         }
     }
 

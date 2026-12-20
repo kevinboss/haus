@@ -1,43 +1,73 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Service;
 
 public sealed class ServiceCallCommand(IAuthService auth, IHassClient client)
     : HausCommand<ServiceCallCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> ServiceArgument = new("domain.service")
     {
-        [CommandArgument(0, "<domain.service>")]
-        [Description("Service to call (e.g. light.turn_on, vacuum.start)")]
+        Description = "Service to call (e.g. light.turn_on, vacuum.start)",
+    };
+
+    private static readonly Option<string?> EntityIdOption = new("--entity")
+    {
+        Description = "Target entity ID (shorthand for --data '{\"entity_id\": \"...\"}'",
+        HelpName = "ENTITY_ID",
+    };
+
+    private static readonly Option<string?> DataOption = new("--data")
+    {
+        Description = "Service data as JSON",
+        HelpName = "JSON",
+    };
+
+    private static readonly Option<string?> FromFileOption = new("--from-file")
+    {
+        Description = "Read service data JSON from a file (use --from-file=- for stdin)",
+        HelpName = "PATH",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<ServiceCallCommand, Settings>(
+            services,
+            "call",
+            "Call a service (e.g. light.turn_on, vacuum.start)",
+            result => new Settings
+            {
+                Service = result.GetRequiredValue(ServiceArgument),
+                EntityId = result.GetValue(EntityIdOption),
+                Data = result.GetValue(DataOption),
+                FromFile = result.GetValue(FromFileOption),
+            },
+            ServiceArgument,
+            EntityIdOption,
+            DataOption,
+            FromFileOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Service { get; init; }
 
-        [CommandOption("--entity <ENTITY_ID>")]
-        [Description("Target entity ID (shorthand for --data '{\"entity_id\": \"...\"}'")]
         public string? EntityId { get; init; }
 
-        [CommandOption("--data <JSON>")]
-        [Description("Service data as JSON")]
         public string? Data { get; init; }
 
-        [CommandOption("--from-file <PATH>")]
-        [Description("Read service data JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
         public string Domain => Service[..Service.IndexOf('.')];
         public string ServiceName => Service[(Service.IndexOf('.') + 1)..];
 
-        public override ValidationResult Validate()
+        public override string? Validate()
         {
             var dot = Service.IndexOf('.');
             if (dot <= 0 || dot >= Service.Length - 1)
-                return ValidationResult.Error(
-                    "Service must be in domain.service format (e.g. light.turn_on)."
-                );
+                return "Service must be in domain.service format (e.g. light.turn_on).";
 
             return JsonInput.ValidateOptional(Data, FromFile);
         }

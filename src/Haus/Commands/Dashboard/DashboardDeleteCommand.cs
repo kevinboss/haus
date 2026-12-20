@@ -1,19 +1,30 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Dashboard;
 
 public sealed class DashboardDeleteCommand(IAuthService auth, IHassClient client)
     : HausCommand<DashboardDeleteCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> UrlPathArgument = new("url_path")
     {
-        [CommandArgument(0, "<url_path>")]
-        [Description("Dashboard URL path to delete")]
+        Description = "Dashboard URL path to delete",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<DashboardDeleteCommand, Settings>(
+            services,
+            "delete",
+            "Delete a dashboard",
+            result => new Settings { UrlPath = result.GetRequiredValue(UrlPathArgument) },
+            UrlPathArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string UrlPath { get; init; }
     }
 

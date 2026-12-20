@@ -1,37 +1,67 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Repair;
 
 public sealed class RepairFixCommand(IAuthService auth, IHassClient client)
     : HausCommand<RepairFixCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> DomainArgument = new("domain")
     {
-        [CommandArgument(0, "<domain>")]
-        [Description("Integration domain that raised the issue (from `haus repair list`)")]
+        Description = "Integration domain that raised the issue (from `haus repair list`)",
+    };
+
+    private static readonly Argument<string> IssueIdArgument = new("issue_id")
+    {
+        Description = "Issue ID (from `haus repair list`)",
+    };
+
+    private static readonly Option<string?> DataOption = new("--data")
+    {
+        Description =
+            "JSON to submit to the fix flow. Omit to inspect a flow that wants input — but note a confirm-only repair has nothing to inspect and is applied immediately",
+        HelpName = "JSON",
+    };
+
+    private static readonly Option<string?> FromFileOption = new("--from-file")
+    {
+        Description = "Read the fix flow JSON from a file (use --from-file=- for stdin)",
+        HelpName = "PATH",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<RepairFixCommand, Settings>(
+            services,
+            "fix",
+            "Run an issue's fix flow (confirm-only repairs complete in one step)",
+            result => new Settings
+            {
+                Domain = result.GetRequiredValue(DomainArgument),
+                IssueId = result.GetRequiredValue(IssueIdArgument),
+                Data = result.GetValue(DataOption),
+                FromFile = result.GetValue(FromFileOption),
+            },
+            DomainArgument,
+            IssueIdArgument,
+            DataOption,
+            FromFileOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Domain { get; init; }
 
-        [CommandArgument(1, "<issue_id>")]
-        [Description("Issue ID (from `haus repair list`)")]
         public required string IssueId { get; init; }
 
-        [CommandOption("--data <JSON>")]
-        [Description(
-            "JSON to submit to the fix flow. Omit to inspect a flow that wants input — but note a confirm-only repair has nothing to inspect and is applied immediately"
-        )]
         public string? Data { get; init; }
 
-        [CommandOption("--from-file <PATH>")]
-        [Description("Read the fix flow JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public override ValidationResult Validate() => JsonInput.ValidateOptional(Data, FromFile);
+        public override string? Validate() => JsonInput.ValidateOptional(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(

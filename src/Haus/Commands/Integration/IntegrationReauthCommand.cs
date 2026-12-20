@@ -1,31 +1,57 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Integration;
 
 public sealed class IntegrationReauthCommand(IAuthService auth, IHassClient client)
     : HausCommand<IntegrationReauthCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> EntryIdArgument = new("entry_id")
     {
-        [CommandArgument(0, "<entry_id>")]
-        [Description("Config entry ID with a pending reauth (from `haus integration list`)")]
+        Description = "Config entry ID with a pending reauth (from `haus integration list`)",
+    };
+
+    private static readonly Option<string?> DataOption = new("--data")
+    {
+        Description = "Credentials JSON to submit; omit to inspect what the flow is asking for",
+        HelpName = "JSON",
+    };
+
+    private static readonly Option<string?> FromFileOption = new("--from-file")
+    {
+        Description = "Read credentials JSON from a file (use --from-file=- for stdin)",
+        HelpName = "PATH",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<IntegrationReauthCommand, Settings>(
+            services,
+            "reauth",
+            "Complete a pending reauthentication flow (fixes credential/401 failures)",
+            result => new Settings
+            {
+                EntryId = result.GetRequiredValue(EntryIdArgument),
+                Data = result.GetValue(DataOption),
+                FromFile = result.GetValue(FromFileOption),
+            },
+            EntryIdArgument,
+            DataOption,
+            FromFileOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string EntryId { get; init; }
 
-        [CommandOption("--data <JSON>")]
-        [Description("Credentials JSON to submit; omit to inspect what the flow is asking for")]
         public string? Data { get; init; }
 
-        [CommandOption("--from-file <PATH>")]
-        [Description("Read credentials JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public override ValidationResult Validate() => JsonInput.ValidateOptional(Data, FromFile);
+        public override string? Validate() => JsonInput.ValidateOptional(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(

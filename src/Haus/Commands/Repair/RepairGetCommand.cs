@@ -1,25 +1,44 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Globalization;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Repair;
 
 public sealed class RepairGetCommand(IAuthService auth, IHassClient client)
     : HausCommand<RepairGetCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> DomainArgument = new("domain")
     {
-        [CommandArgument(0, "<domain>")]
-        [Description("Integration domain that raised the issue (from `haus repair list`)")]
+        Description = "Integration domain that raised the issue (from `haus repair list`)",
+    };
+
+    private static readonly Argument<string> IssueIdArgument = new("issue_id")
+    {
+        Description = "Issue ID (from `haus repair list`)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<RepairGetCommand, Settings>(
+            services,
+            "get",
+            "Show an issue's details and the integration's issue data",
+            result => new Settings
+            {
+                Domain = result.GetRequiredValue(DomainArgument),
+                IssueId = result.GetRequiredValue(IssueIdArgument),
+            },
+            DomainArgument,
+            IssueIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Domain { get; init; }
 
-        [CommandArgument(1, "<issue_id>")]
-        [Description("Issue ID (from `haus repair list`)")]
         public required string IssueId { get; init; }
     }
 

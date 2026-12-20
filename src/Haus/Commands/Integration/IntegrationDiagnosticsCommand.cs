@@ -1,20 +1,31 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Integration;
 
 public sealed class IntegrationDiagnosticsCommand(IAuthService auth, IHassClient client)
     : HausCommand<IntegrationDiagnosticsCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> EntryIdArgument = new("entry_id")
     {
-        [CommandArgument(0, "<entry_id>")]
-        [Description("Config entry ID (from `haus integration list`)")]
+        Description = "Config entry ID (from `haus integration list`)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<IntegrationDiagnosticsCommand, Settings>(
+            services,
+            "diagnostics",
+            "Dump the integration's redacted diagnostics JSON",
+            result => new Settings { EntryId = result.GetRequiredValue(EntryIdArgument) },
+            EntryIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string EntryId { get; init; }
     }
 

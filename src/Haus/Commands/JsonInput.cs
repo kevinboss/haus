@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Haus.HassClient;
-using Spectre.Console;
 
 namespace Haus.Commands;
 
@@ -60,39 +59,37 @@ internal static class JsonInput
         }
     }
 
-    public static ValidationResult ValidateRequired(string? data, string? fromFile)
+    public static string? ValidateRequired(string? data, string? fromFile)
     {
         if (data is null && fromFile is null)
-            return ValidationResult.Error(
-                "Provide --data <JSON> or --from-file <PATH> (use --from-file=- for stdin)."
-            );
+            return "Provide --data <JSON> or --from-file <PATH> (use --from-file=- for stdin).";
         return ValidateOptional(data, fromFile);
     }
 
-    public static ValidationResult ValidateOptional(string? data, string? fromFile)
+    public static string? ValidateOptional(string? data, string? fromFile)
     {
         if (data is not null && fromFile is not null)
-            return ValidationResult.Error("--data and --from-file are mutually exclusive.");
+            return "--data and --from-file are mutually exclusive.";
 
         if (fromFile is not null and not StdinPath && !File.Exists(fromFile))
-            return ValidationResult.Error($"--from-file path not found: {fromFile}.");
+            return $"--from-file path not found: {fromFile}.";
 
         return ValidateJson(data, "--data");
     }
 
     /// <summary>An error naming <paramref name="option"/> when its value is not valid JSON.</summary>
-    public static ValidationResult ValidateJson(string? json, string option)
+    public static string? ValidateJson(string? json, string option)
     {
         if (json is null)
-            return ValidationResult.Success();
+            return null;
         try
         {
             JsonDocument.Parse(json);
-            return ValidationResult.Success();
+            return null;
         }
         catch (JsonException)
         {
-            return ValidationResult.Error($"{option} must be valid JSON.");
+            return $"{option} must be valid JSON.";
         }
     }
 }

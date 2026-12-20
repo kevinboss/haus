@@ -1,38 +1,76 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Label;
 
 public sealed class LabelUpdateCommand(IAuthService auth, IHassClient client)
     : HausCommand<LabelUpdateCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> LabelIdArgument = new("label_id")
     {
-        [CommandArgument(0, "<label_id>")]
-        [Description("Label ID to update (e.g. critical)")]
+        Description = "Label ID to update (e.g. critical)",
+    };
+
+    private static readonly Option<string?> NameOption = new("--name")
+    {
+        Description = "Set display name",
+        HelpName = "NAME",
+    };
+
+    private static readonly Option<string?> ColorOption = new("--color")
+    {
+        Description = "Set color; pass empty to clear",
+        HelpName = "COLOR",
+    };
+
+    private static readonly Option<string?> IconOption = new("--icon")
+    {
+        Description = "Set icon (e.g. mdi:alert); pass empty to clear",
+        HelpName = "ICON",
+    };
+
+    private static readonly Option<string?> DescriptionOption = new("--description")
+    {
+        Description = "Set description; pass empty to clear",
+        HelpName = "TEXT",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<LabelUpdateCommand, Settings>(
+            services,
+            "update",
+            "Update a label (name, color, icon, description)",
+            result => new Settings
+            {
+                LabelId = result.GetRequiredValue(LabelIdArgument),
+                Name = result.GetValue(NameOption),
+                Color = result.GetValue(ColorOption),
+                Icon = result.GetValue(IconOption),
+                Description = result.GetValue(DescriptionOption),
+            },
+            LabelIdArgument,
+            NameOption,
+            ColorOption,
+            IconOption,
+            DescriptionOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string LabelId { get; init; }
 
-        [CommandOption("--name <NAME>")]
-        [Description("Set display name")]
         public string? Name { get; init; }
 
-        [CommandOption("--color <COLOR>")]
-        [Description("Set color; pass empty to clear")]
         public string? Color { get; init; }
 
-        [CommandOption("--icon <ICON>")]
-        [Description("Set icon (e.g. mdi:alert); pass empty to clear")]
         public string? Icon { get; init; }
 
-        [CommandOption("--description <TEXT>")]
-        [Description("Set description; pass empty to clear")]
         public string? Description { get; init; }
 
-        public override ValidationResult Validate()
+        public override string? Validate()
         {
             var hasAnyChange =
                 Name is not null
@@ -40,10 +78,8 @@ public sealed class LabelUpdateCommand(IAuthService auth, IHassClient client)
                 || Icon is not null
                 || Description is not null;
             return hasAnyChange
-                ? ValidationResult.Success()
-                : ValidationResult.Error(
-                    "No fields to update. Pass at least one option (--name, --color, --icon, --description)."
-                );
+                ? null
+                : "No fields to update. Pass at least one option (--name, --color, --icon, --description).";
         }
     }
 

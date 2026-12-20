@@ -1,25 +1,43 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Marketplace;
 
 public sealed class MarketplaceUninstallCommand(IAuthService auth, IHassClient client)
     : HausCommand<MarketplaceUninstallCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> RepositoryArgument = new("repository")
     {
-        [CommandArgument(0, "<repository>")]
-        [Description(
-            "owner/name, or the repository ID (from `haus marketplace list` or a Spook repair)"
-        )]
+        Description =
+            "owner/name, or the repository ID (from `haus marketplace list` or a Spook repair)",
+    };
+
+    private static readonly Option<bool> RestartOption = new("--restart")
+    {
+        Description = "Restart Home Assistant afterwards, so a removed integration is unloaded",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<MarketplaceUninstallCommand, Settings>(
+            services,
+            "uninstall",
+            "Uninstall a repository",
+            result => new Settings
+            {
+                Repository = result.GetRequiredValue(RepositoryArgument),
+                Restart = result.GetValue(RestartOption),
+            },
+            RepositoryArgument,
+            RestartOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Repository { get; init; }
 
-        [CommandOption("--restart")]
-        [Description("Restart Home Assistant afterwards, so a removed integration is unloaded")]
         public bool Restart { get; init; }
     }
 

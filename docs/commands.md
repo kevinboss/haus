@@ -256,6 +256,12 @@ file):
 haus skill install
 ```
 
+Print a completion script for bash, zsh, fish, PowerShell or Nushell:
+
+```bash
+haus completions script fish > ~/.config/fish/completions/haus.fish
+```
+
 Use `--porcelain` and `--json` for shell pipelines:
 
 ```bash

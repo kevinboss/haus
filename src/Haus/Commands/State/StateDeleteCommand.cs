@@ -1,19 +1,30 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.State;
 
 public sealed class StateDeleteCommand(IAuthService auth, IHassClient client)
     : HausCommand<StateDeleteCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> EntityIdArgument = new("entity_id")
     {
-        [CommandArgument(0, "<entity_id>")]
-        [Description("Entity ID to remove from state machine")]
+        Description = "Entity ID to remove from state machine",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<StateDeleteCommand, Settings>(
+            services,
+            "delete",
+            "Remove an entity from the state machine",
+            result => new Settings { EntityId = result.GetRequiredValue(EntityIdArgument) },
+            EntityIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string EntityId { get; init; }
     }
 

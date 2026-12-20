@@ -1,46 +1,103 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Globalization;
 using Haus.Auth;
 using Haus.HassClient;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Helper;
 
 public sealed class HelperCreateCounterCommand(IAuthService auth, IHassClient client)
     : HausCommand<HelperCreateCounterCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Option<string> NameOption = new("--name")
     {
-        [CommandOption("--name <NAME>", isRequired: true)]
-        [Description("Display name")]
+        Description = "Display name",
+        HelpName = "NAME",
+        Required = true,
+    };
+
+    private static readonly Option<string?> ObjectIdOption = new("--object-id")
+    {
+        Description = "Object ID — becomes the entity name",
+        HelpName = "ID",
+    };
+
+    private static readonly Option<string?> IconOption = new("--icon")
+    {
+        Description = "MDI icon",
+        HelpName = "ICON",
+    };
+
+    private static readonly Option<string?> InitialOption = new("--initial")
+    {
+        Description = "Initial value",
+        HelpName = "N",
+    };
+
+    private static readonly Option<int?> MinOption = new("--min")
+    {
+        Description = "Minimum value",
+        HelpName = "N",
+    };
+
+    private static readonly Option<int?> MaxOption = new("--max")
+    {
+        Description = "Maximum value",
+        HelpName = "N",
+    };
+
+    private static readonly Option<int?> StepOption = new("--step")
+    {
+        Description = "Step size",
+        HelpName = "N",
+    };
+
+    private static readonly Option<bool> RestoreOption = new("--restore")
+    {
+        Description = "Restore state across HA restarts",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<HelperCreateCounterCommand, Settings>(
+            services,
+            "create-counter",
+            "Create a counter",
+            result => new Settings
+            {
+                Name = result.GetRequiredValue(NameOption),
+                ObjectId = result.GetValue(ObjectIdOption),
+                Icon = result.GetValue(IconOption),
+                Initial = result.GetValue(InitialOption),
+                Min = result.GetValue(MinOption),
+                Max = result.GetValue(MaxOption),
+                Step = result.GetValue(StepOption),
+                Restore = result.GetValue(RestoreOption),
+            },
+            NameOption,
+            ObjectIdOption,
+            IconOption,
+            InitialOption,
+            MinOption,
+            MaxOption,
+            StepOption,
+            RestoreOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Name { get; init; }
 
-        [CommandOption("--object-id <ID>")]
-        [Description("Object ID — becomes the entity name")]
         public string? ObjectId { get; init; }
 
-        [CommandOption("--icon <ICON>")]
-        [Description("MDI icon")]
         public string? Icon { get; init; }
 
-        [CommandOption("--initial <N>")]
-        [Description("Initial value")]
         public string? Initial { get; init; }
 
-        [CommandOption("--min <N>")]
-        [Description("Minimum value")]
         public int? Min { get; init; }
 
-        [CommandOption("--max <N>")]
-        [Description("Maximum value")]
         public int? Max { get; init; }
 
-        [CommandOption("--step <N>")]
-        [Description("Step size")]
         public int? Step { get; init; }
 
-        [CommandOption("--restore")]
-        [Description("Restore state across HA restarts")]
         public bool Restore { get; init; }
     }
 

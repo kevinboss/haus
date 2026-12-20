@@ -1,45 +1,103 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Helper;
 
 public sealed class HelperCreateTextCommand(IAuthService auth, IHassClient client)
     : HausCommand<HelperCreateTextCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Option<string> NameOption = new("--name")
     {
-        [CommandOption("--name <NAME>", isRequired: true)]
-        [Description("Display name")]
+        Description = "Display name",
+        HelpName = "NAME",
+        Required = true,
+    };
+
+    private static readonly Option<string?> ObjectIdOption = new("--object-id")
+    {
+        Description = "Object ID — becomes the entity name",
+        HelpName = "ID",
+    };
+
+    private static readonly Option<string?> IconOption = new("--icon")
+    {
+        Description = "MDI icon",
+        HelpName = "ICON",
+    };
+
+    private static readonly Option<string?> InitialOption = new("--initial")
+    {
+        Description = "Initial value",
+        HelpName = "VALUE",
+    };
+
+    private static readonly Option<int?> MinOption = new("--min")
+    {
+        Description = "Minimum length",
+        HelpName = "LENGTH",
+    };
+
+    private static readonly Option<int?> MaxOption = new("--max")
+    {
+        Description = "Maximum length",
+        HelpName = "LENGTH",
+    };
+
+    private static readonly Option<string?> ModeOption = new("--mode")
+    {
+        Description = "Display mode: text | password",
+        HelpName = "MODE",
+    };
+
+    private static readonly Option<string?> PatternOption = new("--pattern")
+    {
+        Description = "Regex pattern the value must match",
+        HelpName = "REGEX",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<HelperCreateTextCommand, Settings>(
+            services,
+            "create-text",
+            "Create an input_text",
+            result => new Settings
+            {
+                Name = result.GetRequiredValue(NameOption),
+                ObjectId = result.GetValue(ObjectIdOption),
+                Icon = result.GetValue(IconOption),
+                Initial = result.GetValue(InitialOption),
+                Min = result.GetValue(MinOption),
+                Max = result.GetValue(MaxOption),
+                Mode = result.GetValue(ModeOption),
+                Pattern = result.GetValue(PatternOption),
+            },
+            NameOption,
+            ObjectIdOption,
+            IconOption,
+            InitialOption,
+            MinOption,
+            MaxOption,
+            ModeOption,
+            PatternOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Name { get; init; }
 
-        [CommandOption("--object-id <ID>")]
-        [Description("Object ID — becomes the entity name")]
         public string? ObjectId { get; init; }
 
-        [CommandOption("--icon <ICON>")]
-        [Description("MDI icon")]
         public string? Icon { get; init; }
 
-        [CommandOption("--initial <VALUE>")]
-        [Description("Initial value")]
         public string? Initial { get; init; }
 
-        [CommandOption("--min <LENGTH>")]
-        [Description("Minimum length")]
         public int? Min { get; init; }
 
-        [CommandOption("--max <LENGTH>")]
-        [Description("Maximum length")]
         public int? Max { get; init; }
 
-        [CommandOption("--mode <MODE>")]
-        [Description("Display mode: text | password")]
         public string? Mode { get; init; }
 
-        [CommandOption("--pattern <REGEX>")]
-        [Description("Regex pattern the value must match")]
         public string? Pattern { get; init; }
     }
 

@@ -26,9 +26,13 @@ When you change a command that calls Home Assistant, add a test there for what t
 
 ## Adding or changing commands
 
-Commands inherit `HausCommand<TSettings>` (or `AsyncCommand<TSettings>` when
-authentication is not required) with a nested `Settings` class, and call Home
+Commands inherit `HausCommand<TSettings>` (or `CliCommand<TSettings>` when
+authentication is not required) with a nested `Settings` record, and call Home
 Assistant through `IHassClient`.
+Each declares its options and arguments as System.CommandLine `Option<T>` and
+`Argument<T>` fields, and a static `Define` that names the command and binds its
+settings.
+Add the command to the tree in `src/Haus/CommandTree.cs`.
 
 Every command writes data to stdout through `OutputHelper.WriteResult` so it
 supports human-readable default output, `--porcelain` tab-separated text, and
@@ -42,9 +46,9 @@ accurate.
 
 `Haus.slnx` contains two projects under `src/` and their tests:
 
-- `src/Haus/`: CLI entry point (`Program.cs`), OAuth2 login and token storage
-(`Auth/`), commands grouped by Home Assistant domain (`Commands/`), and output
-formatting (`Output/`).
+- `src/Haus/`: CLI entry point (`Program.cs`), the command tree
+(`CommandTree.cs`), OAuth2 login and token storage (`Auth/`), commands grouped
+by Home Assistant domain (`Commands/`), and output formatting (`Output/`).
 - `src/Haus.HassClient/`: Home Assistant REST and WebSocket client exposed
 through `IHassClient`.
 - `tests/Haus.Tests/`: xUnit tests for both projects.

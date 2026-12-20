@@ -1,26 +1,33 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Skill;
 
-public sealed class SkillInstallCommand : AsyncCommand<SkillInstallCommand.Settings>
+public sealed class SkillInstallCommand : CliCommand<SkillInstallCommand.Settings>
 {
     private const string ResourceName = "Haus.Resources.SKILL.md";
 
-    public sealed class Settings : HausSettings
+    private static readonly Option<bool> ForceOption = new("--force", "-f")
     {
-        [CommandOption("-f|--force")]
-        [Description("Overwrite an existing SKILL.md without prompting")]
+        Description = "Overwrite an existing SKILL.md without prompting",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<SkillInstallCommand, Settings>(
+            services,
+            "install",
+            "Install the Haus skill into Claude Code (~/.claude/skills/haus/)",
+            result => new Settings { Force = result.GetValue(ForceOption) },
+            ForceOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public bool Force { get; init; }
     }
 
-    public override Task<int> ExecuteAsync(
-        CommandContext context,
-        Settings settings,
-        CancellationToken cancellationToken
-    )
+    public override Task<int> ExecuteAsync(Settings settings, CancellationToken cancellationToken)
     {
         var home = Environment.GetEnvironmentVariable("HOME")
             ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);

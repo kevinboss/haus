@@ -1,20 +1,31 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Globalization;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Zone;
 
 public sealed class ZoneGetCommand(IAuthService auth, IHassClient client)
     : HausCommand<ZoneGetCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> ZoneIdArgument = new("zone_id")
     {
-        [CommandArgument(0, "<zone_id>")]
-        [Description("Zone entity ID (e.g. zone.home)")]
+        Description = "Zone entity ID (e.g. zone.home)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<ZoneGetCommand, Settings>(
+            services,
+            "get",
+            "Show full zone details",
+            result => new Settings { ZoneId = result.GetRequiredValue(ZoneIdArgument) },
+            ZoneIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string ZoneId { get; init; }
     }
 

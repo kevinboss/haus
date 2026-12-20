@@ -1,4 +1,4 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
@@ -6,28 +6,55 @@ using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Automation;
 
 public sealed class AutomationCreateCommand(IAuthService auth, IHassClient client)
     : HausCommand<AutomationCreateCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Option<string?> DataOption = new("--data")
     {
-        [CommandOption("--data <JSON>")]
-        [Description("Full automation configuration as JSON (alias, triggers, actions, ...)")]
+        Description = "Full automation configuration as JSON (alias, triggers, actions, ...)",
+        HelpName = "JSON",
+    };
+
+    private static readonly Option<string?> FromFileOption = new("--from-file")
+    {
+        Description = "Read configuration JSON from a file (use --from-file=- for stdin)",
+        HelpName = "PATH",
+    };
+
+    private static readonly Option<string?> ConfigIdOption = new("--config-id")
+    {
+        Description = "Config ID for the new automation (default: millisecond timestamp)",
+        HelpName = "ID",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<AutomationCreateCommand, Settings>(
+            services,
+            "create",
+            "Create a new automation from a JSON configuration",
+            result => new Settings
+            {
+                Data = result.GetValue(DataOption),
+                FromFile = result.GetValue(FromFileOption),
+                ConfigId = result.GetValue(ConfigIdOption),
+            },
+            DataOption,
+            FromFileOption,
+            ConfigIdOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public string? Data { get; init; }
 
-        [CommandOption("--from-file <PATH>")]
-        [Description("Read configuration JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        [CommandOption("--config-id <ID>")]
-        [Description("Config ID for the new automation (default: millisecond timestamp)")]
         public string? ConfigId { get; init; }
 
-        public override ValidationResult Validate() => JsonInput.ValidateRequired(Data, FromFile);
+        public override string? Validate() => JsonInput.ValidateRequired(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(

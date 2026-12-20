@@ -1,9 +1,8 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Hass;
 
@@ -13,25 +12,47 @@ public sealed class HassRestartCommand(IAuthService auth, IHassClient client)
     private const string ValidResult = "valid";
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(5);
 
-    public sealed class Settings : HausSettings
+    private static readonly Option<string?> WaitOption = new("--wait", "-w")
     {
-        [CommandOption("-w|--wait [DURATION]")]
-        [Description(
+        Description =
             "Wait until Home Assistant is running again and no integration is still setting up, "
-                + "for at most DURATION (e.g. 90s, 5m). Default: 5m."
-        )]
-        public FlagValue<string>? Wait { get; init; }
+            + "for at most DURATION (e.g. 90s, 5m). Default: 5m.",
+        HelpName = "DURATION",
+        Arity = ArgumentArity.ZeroOrOne,
+    };
 
-        internal bool Waits => Wait?.IsSet == true;
+    private static readonly Option<bool> ForceOption = new("--force", "-f")
+    {
+        Description = "Restart even when the configuration check finds errors",
+    };
 
-        internal TimeSpan WaitTimeout =>
-            Wait?.Value is { } duration ? DurationParser.Parse(duration) : DefaultTimeout;
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<HassRestartCommand, Settings>(
+            services,
+            "restart",
+            "Restart Home Assistant (homeassistant.restart)",
+            result => new Settings
+            {
+                Waits = result.GetResult(WaitOption) is not null,
+                WaitDuration = result.GetValue(WaitOption),
+                Force = result.GetValue(ForceOption),
+            },
+            WaitOption,
+            ForceOption
+        );
 
-        [CommandOption("-f|--force")]
-        [Description("Restart even when the configuration check finds errors")]
+    public sealed record Settings : HausSettings
+    {
+        public bool Waits { get; init; }
+
+        public string? WaitDuration { get; init; }
+
         public bool Force { get; init; }
 
-        public override ValidationResult Validate()
+        internal TimeSpan WaitTimeout =>
+            WaitDuration is { } duration ? DurationParser.Parse(duration) : DefaultTimeout;
+
+        public override string? Validate()
         {
             try
             {
@@ -39,10 +60,10 @@ public sealed class HassRestartCommand(IAuthService auth, IHassClient client)
             }
             catch (FormatException ex)
             {
-                return ValidationResult.Error(ex.Message);
+                return ex.Message;
             }
 
-            return ValidationResult.Success();
+            return null;
         }
     }
 

@@ -1,33 +1,50 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Marketplace;
 
 public sealed class MarketplaceListCommand(IAuthService auth, IHassClient client)
     : HausCommand<MarketplaceListCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Option<bool> AllOption = new("--all", "-a")
     {
-        [CommandOption("-a|--all")]
-        [Description("List the whole catalog, not only the installed repositories")]
+        Description = "List the whole catalog, not only the installed repositories",
+    };
+
+    private static readonly Option<string?> CategoryOption = new("--category", "-c")
+    {
+        Description =
+            "Only this category: appdaemon, integration, plugin (dashboard), python_script, template, theme",
+        HelpName = "CATEGORY",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<MarketplaceListCommand, Settings>(
+            services,
+            "list",
+            "List installed repositories, or the whole catalog with --all",
+            result => new Settings
+            {
+                All = result.GetValue(AllOption),
+                Category = result.GetValue(CategoryOption),
+            },
+            AllOption,
+            CategoryOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public bool All { get; init; }
 
-        [CommandOption("-c|--category <CATEGORY>")]
-        [Description(
-            "Only this category: appdaemon, integration, plugin (dashboard), python_script, template, theme"
-        )]
         public string? Category { get; init; }
 
-        public override ValidationResult Validate() =>
+        public override string? Validate() =>
             Category is null || MarketplaceRepositories.Categories.Contains(Category)
-                ? ValidationResult.Success()
-                : ValidationResult.Error(
-                    $"--category must be one of: {MarketplaceRepositories.CategoryList}."
-                );
+                ? null
+                : $"--category must be one of: {MarketplaceRepositories.CategoryList}.";
     }
 
     protected override async Task<int> RunAsync(

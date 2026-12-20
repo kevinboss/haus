@@ -1,37 +1,76 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
-using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Helper;
 
 public sealed class HelperCreateTimerCommand(IAuthService auth, IHassClient client)
     : HausCommand<HelperCreateTimerCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Option<string> NameOption = new("--name")
     {
-        [CommandOption("--name <NAME>", isRequired: true)]
-        [Description("Display name")]
+        Description = "Display name",
+        HelpName = "NAME",
+        Required = true,
+    };
+
+    private static readonly Option<string?> ObjectIdOption = new("--object-id")
+    {
+        Description = "Object ID — becomes the entity name",
+        HelpName = "ID",
+    };
+
+    private static readonly Option<string?> IconOption = new("--icon")
+    {
+        Description = "MDI icon",
+        HelpName = "ICON",
+    };
+
+    private static readonly Option<string> DurationOption = new("--duration")
+    {
+        Description = "Timer duration (e.g. 30s, 5m, 1h)",
+        HelpName = "DUR",
+        Required = true,
+    };
+
+    private static readonly Option<bool> RestoreOption = new("--restore")
+    {
+        Description = "Restore running state across HA restarts",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<HelperCreateTimerCommand, Settings>(
+            services,
+            "create-timer",
+            "Create a timer",
+            result => new Settings
+            {
+                Name = result.GetRequiredValue(NameOption),
+                ObjectId = result.GetValue(ObjectIdOption),
+                Icon = result.GetValue(IconOption),
+                Duration = result.GetRequiredValue(DurationOption),
+                Restore = result.GetValue(RestoreOption),
+            },
+            NameOption,
+            ObjectIdOption,
+            IconOption,
+            DurationOption,
+            RestoreOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Name { get; init; }
 
-        [CommandOption("--object-id <ID>")]
-        [Description("Object ID — becomes the entity name")]
         public string? ObjectId { get; init; }
 
-        [CommandOption("--icon <ICON>")]
-        [Description("MDI icon")]
         public string? Icon { get; init; }
 
-        [CommandOption("--duration <DUR>", isRequired: true)]
-        [Description("Timer duration (e.g. 30s, 5m, 1h)")]
         public required string Duration { get; init; }
 
-        [CommandOption("--restore")]
-        [Description("Restore running state across HA restarts")]
         public bool Restore { get; init; }
 
-        public override ValidationResult Validate()
+        public override string? Validate()
         {
             TimeSpan duration;
             try
@@ -40,12 +79,12 @@ public sealed class HelperCreateTimerCommand(IAuthService auth, IHassClient clie
             }
             catch (FormatException ex)
             {
-                return ValidationResult.Error(ex.Message);
+                return ex.Message;
             }
 
             return duration.TotalSeconds > int.MaxValue
-                ? ValidationResult.Error($"Duration '{Duration}' is too long for a timer.")
-                : ValidationResult.Success();
+                ? $"Duration '{Duration}' is too long for a timer."
+                : null;
         }
     }
 

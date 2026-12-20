@@ -77,9 +77,12 @@ public static class OutputHelper
         WriteError(settings, ex.Message);
     }
 
-    public static void WriteError(IOutputSettings settings, string message)
+    public static void WriteError(IOutputSettings settings, string message) =>
+        WriteError(settings.Json, message);
+
+    public static void WriteError(bool json, string message)
     {
-        if (settings.Json)
+        if (json)
             Console.Error.WriteLine(JsonSerializer.Serialize(new { error = message }, JsonOptions));
         else
             StdErr.MarkupLine($"[red]Error:[/] {message.EscapeMarkup()}");

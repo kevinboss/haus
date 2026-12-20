@@ -1,36 +1,59 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Globalization;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Automation;
 
 public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client)
     : HausCommand<AutomationTraceCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> AutomationIdArgument = new("automation_id")
     {
-        [CommandArgument(0, "<automation_id>")]
-        [Description("Automation entity ID (e.g. automation.morning_routine)")]
+        Description = "Automation entity ID (e.g. automation.morning_routine)",
+    };
+
+    private static readonly Option<string?> RunOption = new("--run")
+    {
+        Description = "Show full step tree for a specific run",
+        HelpName = "RUN_ID",
+    };
+
+    private static readonly Option<bool> LastOption = new("--last")
+    {
+        Description = "Show full step tree for the most recent run",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<AutomationTraceCommand, Settings>(
+            services,
+            "trace",
+            "View recent execution traces",
+            result => new Settings
+            {
+                AutomationId = result.GetRequiredValue(AutomationIdArgument),
+                RunId = result.GetValue(RunOption),
+                Last = result.GetValue(LastOption),
+            },
+            AutomationIdArgument,
+            RunOption,
+            LastOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string AutomationId { get; init; }
 
-        [CommandOption("--run <RUN_ID>")]
-        [Description("Show full step tree for a specific run")]
         public string? RunId { get; init; }
 
-        [CommandOption("--last")]
-        [Description("Show full step tree for the most recent run")]
         public bool Last { get; init; }
 
-        public override ValidationResult Validate() =>
-            EntityKind.Automation.Validate(AutomationId) is { Successful: false } invalid ? invalid
-            : RunId is not null && Last
-                ? ValidationResult.Error("--run and --last are mutually exclusive.")
-            : ValidationResult.Success();
+        public override string? Validate() =>
+            EntityKind.Automation.Validate(AutomationId)
+            ?? (RunId is not null && Last ? "--run and --last are mutually exclusive." : null);
     }
 
     protected override async Task<int> RunAsync(

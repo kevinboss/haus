@@ -1,33 +1,57 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Scene;
 
 public sealed class SceneUpdateCommand(IAuthService auth, IHassClient client)
     : HausCommand<SceneUpdateCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> SceneIdArgument = new("scene_id")
     {
-        [CommandArgument(0, "<scene_id>")]
-        [Description("Scene entity ID (e.g. scene.movies)")]
+        Description = "Scene entity ID (e.g. scene.movies)",
+    };
+
+    private static readonly Option<string?> DataOption = new("--data")
+    {
+        Description = "Full scene configuration as JSON",
+        HelpName = "JSON",
+    };
+
+    private static readonly Option<string?> FromFileOption = new("--from-file")
+    {
+        Description = "Read configuration JSON from a file (use --from-file=- for stdin)",
+        HelpName = "PATH",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<SceneUpdateCommand, Settings>(
+            services,
+            "update",
+            "Update a config scene",
+            result => new Settings
+            {
+                SceneId = result.GetRequiredValue(SceneIdArgument),
+                Data = result.GetValue(DataOption),
+                FromFile = result.GetValue(FromFileOption),
+            },
+            SceneIdArgument,
+            DataOption,
+            FromFileOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string SceneId { get; init; }
 
-        [CommandOption("--data <JSON>")]
-        [Description("Full scene configuration as JSON")]
         public string? Data { get; init; }
 
-        [CommandOption("--from-file <PATH>")]
-        [Description("Read configuration JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public override ValidationResult Validate() =>
-            EntityKind.Scene.Validate(SceneId) is { Successful: false } invalid
-                ? invalid
-                : JsonInput.ValidateRequired(Data, FromFile);
+        public override string? Validate() =>
+            EntityKind.Scene.Validate(SceneId) ?? JsonInput.ValidateRequired(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(

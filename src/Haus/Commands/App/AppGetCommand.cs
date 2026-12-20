@@ -1,20 +1,31 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.App;
 
 public sealed class AppGetCommand(IAuthService auth, IHassClient client)
     : HausCommand<AppGetCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> SlugArgument = new("slug")
     {
-        [CommandArgument(0, "<slug>")]
-        [Description("App slug (from `haus app list`)")]
+        Description = "App slug (from `haus app list`)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<AppGetCommand, Settings>(
+            services,
+            "get",
+            "Show an app's details and current options",
+            result => new Settings { Slug = result.GetRequiredValue(SlugArgument) },
+            SlugArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Slug { get; init; }
     }
 

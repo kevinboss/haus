@@ -1,3 +1,4 @@
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -8,7 +9,15 @@ namespace Haus.Commands.Hass;
 public sealed class HassStopCommand(IAuthService auth, IHassClient client)
     : HausCommand<HassStopCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings;
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<HassStopCommand, Settings>(
+            services,
+            "stop",
+            "Stop Home Assistant (homeassistant.stop)",
+            _ => new Settings()
+        );
+
+    public sealed record Settings : HausSettings;
 
     protected override async Task<int> RunAsync(
         Settings settings,

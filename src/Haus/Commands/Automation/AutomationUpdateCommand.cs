@@ -1,33 +1,58 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Automation;
 
 public sealed class AutomationUpdateCommand(IAuthService auth, IHassClient client)
     : HausCommand<AutomationUpdateCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> AutomationIdArgument = new("automation_id")
     {
-        [CommandArgument(0, "<automation_id>")]
-        [Description("Automation entity ID (e.g. automation.morning_routine)")]
+        Description = "Automation entity ID (e.g. automation.morning_routine)",
+    };
+
+    private static readonly Option<string?> DataOption = new("--data")
+    {
+        Description = "Full automation configuration as JSON",
+        HelpName = "JSON",
+    };
+
+    private static readonly Option<string?> FromFileOption = new("--from-file")
+    {
+        Description = "Read configuration JSON from a file (use --from-file=- for stdin)",
+        HelpName = "PATH",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<AutomationUpdateCommand, Settings>(
+            services,
+            "update",
+            "Update an automation's configuration",
+            result => new Settings
+            {
+                AutomationId = result.GetRequiredValue(AutomationIdArgument),
+                Data = result.GetValue(DataOption),
+                FromFile = result.GetValue(FromFileOption),
+            },
+            AutomationIdArgument,
+            DataOption,
+            FromFileOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string AutomationId { get; init; }
 
-        [CommandOption("--data <JSON>")]
-        [Description("Full automation configuration as JSON")]
         public string? Data { get; init; }
 
-        [CommandOption("--from-file <PATH>")]
-        [Description("Read configuration JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public override ValidationResult Validate() =>
-            EntityKind.Automation.Validate(AutomationId) is { Successful: false } invalid
-                ? invalid
-                : JsonInput.ValidateRequired(Data, FromFile);
+        public override string? Validate() =>
+            EntityKind.Automation.Validate(AutomationId)
+            ?? JsonInput.ValidateRequired(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(

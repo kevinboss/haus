@@ -1,59 +1,117 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Entity;
 
 public sealed class EntityUpdateCommand(IAuthService auth, IHassClient client)
     : HausCommand<EntityUpdateCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> EntityIdArgument = new("entity_id")
     {
-        [CommandArgument(0, "<entity_id>")]
-        [Description("Entity ID to update (e.g. sensor.living_room_temperature)")]
+        Description = "Entity ID to update (e.g. sensor.living_room_temperature)",
+    };
+
+    private static readonly Option<string?> NameOption = new("--name")
+    {
+        Description = "Set display name",
+        HelpName = "NAME",
+    };
+
+    private static readonly Option<string?> IconOption = new("--icon")
+    {
+        Description = "Set icon (e.g. mdi:thermometer)",
+        HelpName = "ICON",
+    };
+
+    private static readonly Option<string?> AreaOption = new("--area")
+    {
+        Description = "Set area (e.g. living_room)",
+        HelpName = "AREA_ID",
+    };
+
+    private static readonly Option<string?> NewIdOption = new("--new-id")
+    {
+        Description = "Change the entity ID itself",
+        HelpName = "ENTITY_ID",
+    };
+
+    private static readonly Option<bool> DisableOption = new("--disable")
+    {
+        Description = "Disable the entity",
+    };
+
+    private static readonly Option<bool> EnableOption = new("--enable")
+    {
+        Description = "Re-enable the entity",
+    };
+
+    private static readonly Option<bool> HideOption = new("--hide")
+    {
+        Description = "Hide the entity from the UI",
+    };
+
+    private static readonly Option<bool> ShowOption = new("--show")
+    {
+        Description = "Unhide the entity",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<EntityUpdateCommand, Settings>(
+            services,
+            "update",
+            "Update an entity's registry fields (name, icon, area, disable, hide, new ID)",
+            result => new Settings
+            {
+                EntityId = result.GetRequiredValue(EntityIdArgument),
+                Name = result.GetValue(NameOption),
+                Icon = result.GetValue(IconOption),
+                AreaId = result.GetValue(AreaOption),
+                NewEntityId = result.GetValue(NewIdOption),
+                Disable = result.GetValue(DisableOption),
+                Enable = result.GetValue(EnableOption),
+                Hide = result.GetValue(HideOption),
+                Show = result.GetValue(ShowOption),
+            },
+            EntityIdArgument,
+            NameOption,
+            IconOption,
+            AreaOption,
+            NewIdOption,
+            DisableOption,
+            EnableOption,
+            HideOption,
+            ShowOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string EntityId { get; init; }
 
-        [CommandOption("--name <NAME>")]
-        [Description("Set display name")]
         public string? Name { get; init; }
 
-        [CommandOption("--icon <ICON>")]
-        [Description("Set icon (e.g. mdi:thermometer)")]
         public string? Icon { get; init; }
 
-        [CommandOption("--area <AREA_ID>")]
-        [Description("Set area (e.g. living_room)")]
         public string? AreaId { get; init; }
 
-        [CommandOption("--new-id <ENTITY_ID>")]
-        [Description("Change the entity ID itself")]
         public string? NewEntityId { get; init; }
 
-        [CommandOption("--disable")]
-        [Description("Disable the entity")]
         public bool Disable { get; init; }
 
-        [CommandOption("--enable")]
-        [Description("Re-enable the entity")]
         public bool Enable { get; init; }
 
-        [CommandOption("--hide")]
-        [Description("Hide the entity from the UI")]
         public bool Hide { get; init; }
 
-        [CommandOption("--show")]
-        [Description("Unhide the entity")]
         public bool Show { get; init; }
 
-        public override ValidationResult Validate()
+        public override string? Validate()
         {
             if (Disable && Enable)
-                return ValidationResult.Error("Cannot pass both --disable and --enable.");
+                return "Cannot pass both --disable and --enable.";
             if (Hide && Show)
-                return ValidationResult.Error("Cannot pass both --hide and --show.");
+                return "Cannot pass both --hide and --show.";
 
             var hasAnyChange =
                 Name is not null
@@ -65,10 +123,8 @@ public sealed class EntityUpdateCommand(IAuthService auth, IHassClient client)
                 || Hide
                 || Show;
             return hasAnyChange
-                ? ValidationResult.Success()
-                : ValidationResult.Error(
-                    "No fields to update. Pass at least one option (--name, --icon, --area, --new-id, --disable, --enable, --hide, --show)."
-                );
+                ? null
+                : "No fields to update. Pass at least one option (--name, --icon, --area, --new-id, --disable, --enable, --hide, --show).";
         }
     }
 

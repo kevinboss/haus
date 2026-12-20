@@ -1,32 +1,60 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Globalization;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Logbook;
 
 public sealed class LogbookListCommand(IAuthService auth, IHassClient client)
     : HausCommand<LogbookListCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Option<string?> EntityOption = new("--entity", "-e")
     {
-        [CommandOption("-e|--entity <ENTITY_ID>")]
-        [Description("Filter to a single entity")]
+        Description = "Filter to a single entity",
+        HelpName = "ENTITY_ID",
+    };
+
+    private static readonly Option<string> SinceOption = new("--since", "-s")
+    {
+        Description = "How far back from --until to look (e.g. 30m, 1h, 2d)",
+        HelpName = "DURATION",
+        DefaultValueFactory = _ => "1h",
+    };
+
+    private static readonly Option<string?> UntilOption = new("--until", "-u")
+    {
+        Description = "End timestamp (ISO 8601). Default: now.",
+        HelpName = "ISO_TIMESTAMP",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<LogbookListCommand, Settings>(
+            services,
+            "list",
+            "List logbook entries",
+            result => new Settings
+            {
+                EntityId = result.GetValue(EntityOption),
+                Since = result.GetRequiredValue(SinceOption),
+                Until = result.GetValue(UntilOption),
+            },
+            EntityOption,
+            SinceOption,
+            UntilOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public string? EntityId { get; init; }
 
-        [CommandOption("-s|--since <DURATION>")]
-        [Description("How far back from --until to look (e.g. 30m, 1h, 2d). Default: 1h.")]
         public string Since { get; init; } = "1h";
 
-        [CommandOption("-u|--until <ISO_TIMESTAMP>")]
-        [Description("End timestamp (ISO 8601). Default: now.")]
         public string? Until { get; init; }
 
-        public override ValidationResult Validate()
+        public override string? Validate()
         {
             try
             {
@@ -34,7 +62,7 @@ public sealed class LogbookListCommand(IAuthService auth, IHassClient client)
             }
             catch (FormatException ex)
             {
-                return ValidationResult.Error(ex.Message);
+                return ex.Message;
             }
 
             if (
@@ -46,9 +74,9 @@ public sealed class LogbookListCommand(IAuthService auth, IHassClient client)
                     out _
                 )
             )
-                return ValidationResult.Error("--until must be an ISO 8601 timestamp.");
+                return "--until must be an ISO 8601 timestamp.";
 
-            return ValidationResult.Success();
+            return null;
         }
     }
 

@@ -1,10 +1,9 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Text.RegularExpressions;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Statistics;
 
@@ -13,26 +12,51 @@ public sealed class StatisticsClearCommand(IAuthService auth, IHassClient client
 {
     private const string OrphanedIssue = "no_state";
 
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string[]> StatisticIdsArgument = new("statistic_ids")
     {
-        [CommandArgument(0, "[statistic_ids]")]
-        [Description(
-            "Statistic IDs to clear. * matches any characters and ? matches one (e.g. 'sensor.a1_mini_*')"
-        )]
+        Description =
+            "Statistic IDs to clear. * matches any characters and ? matches one (e.g. 'sensor.a1_mini_*')",
+        Arity = ArgumentArity.ZeroOrMore,
+    };
+
+    private static readonly Option<bool> OrphanedOption = new("--orphaned")
+    {
+        Description = "Also clear every statistic whose entity no longer exists",
+    };
+
+    private static readonly Option<bool> YesOption = new("--yes", "-y")
+    {
+        Description = "Clear without asking first",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<StatisticsClearCommand, Settings>(
+            services,
+            "clear",
+            "Delete the long-term statistics of IDs, globs or --orphaned",
+            result => new Settings
+            {
+                StatisticIds = result.GetValue(StatisticIdsArgument) ?? [],
+                Orphaned = result.GetValue(OrphanedOption),
+                Yes = result.GetValue(YesOption),
+            },
+            StatisticIdsArgument,
+            OrphanedOption,
+            YesOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public string[] StatisticIds { get; init; } = [];
 
-        [CommandOption("--orphaned")]
-        [Description("Also clear every statistic whose entity no longer exists")]
         public bool Orphaned { get; init; }
 
-        [CommandOption("-y|--yes")]
-        [Description("Clear without asking first")]
         public bool Yes { get; init; }
 
-        public override ValidationResult Validate() =>
+        public override string? Validate() =>
             StatisticIds.Length > 0 || Orphaned
-                ? ValidationResult.Success()
-                : ValidationResult.Error("Name the statistics to clear, or pass --orphaned.");
+                ? null
+                : "Name the statistics to clear, or pass --orphaned.";
     }
 
     internal sealed record Selection(

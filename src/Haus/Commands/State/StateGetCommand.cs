@@ -1,21 +1,32 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Globalization;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.State;
 
 public sealed class StateGetCommand(IAuthService auth, IHassClient client)
     : HausCommand<StateGetCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> EntityIdArgument = new("entity_id")
     {
-        [CommandArgument(0, "<entity_id>")]
-        [Description("Entity ID (e.g. light.kitchen, vacuum.l40_ultra)")]
+        Description = "Entity ID (e.g. light.kitchen, vacuum.l40_ultra)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<StateGetCommand, Settings>(
+            services,
+            "get",
+            "Get state and attributes of an entity",
+            result => new Settings { EntityId = result.GetRequiredValue(EntityIdArgument) },
+            EntityIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string EntityId { get; init; }
     }
 

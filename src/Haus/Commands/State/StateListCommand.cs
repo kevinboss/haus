@@ -1,3 +1,4 @@
+using System.CommandLine;
 using System.Globalization;
 using System.Text.Json.Serialization;
 using Haus.Auth;
@@ -11,7 +12,15 @@ namespace Haus.Commands.State;
 public sealed class StateListCommand(IAuthService auth, IHassClient client)
     : HausCommand<StateListCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings;
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<StateListCommand, Settings>(
+            services,
+            "list",
+            "List all entity states",
+            _ => new Settings()
+        );
+
+    public sealed record Settings : HausSettings;
 
     protected override async Task<int> RunAsync(
         Settings settings,

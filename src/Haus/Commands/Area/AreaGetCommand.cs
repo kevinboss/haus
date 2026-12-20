@@ -1,19 +1,30 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Area;
 
 public sealed class AreaGetCommand(IAuthService auth, IHassClient client)
     : HausCommand<AreaGetCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> AreaIdArgument = new("area_id")
     {
-        [CommandArgument(0, "<area_id>")]
-        [Description("Area ID (e.g. living_room)")]
+        Description = "Area ID (e.g. living_room)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<AreaGetCommand, Settings>(
+            services,
+            "get",
+            "Show area registry details",
+            result => new Settings { AreaId = result.GetRequiredValue(AreaIdArgument) },
+            AreaIdArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string AreaId { get; init; }
     }
 

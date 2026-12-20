@@ -1,9 +1,8 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Matter;
 
@@ -13,35 +12,51 @@ public sealed class MatterCommissionCommand(IAuthService auth, IHassClient clien
     private const string QrPrefix = "MT:";
     private static readonly int[] ManualCodeLengths = [11, 21];
 
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> CodeArgument = new("code")
     {
-        [CommandArgument(0, "<code>")]
-        [Description(
-            "Setup code: the MT:... QR payload or the numeric pairing code (dashes allowed)"
-        )]
+        Description =
+            "Setup code: the MT:... QR payload or the numeric pairing code (dashes allowed)",
+    };
+
+    private static readonly Option<bool> NetworkOnlyOption = new("--network-only")
+    {
+        Description =
+            "Only look for the device on the IP network (already shared from another controller). Default also onboards over Bluetooth.",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<MatterCommissionCommand, Settings>(
+            services,
+            "commission",
+            "Commission a new Matter device with its setup code",
+            result => new Settings
+            {
+                Code = result.GetRequiredValue(CodeArgument),
+                NetworkOnly = result.GetValue(NetworkOnlyOption),
+            },
+            CodeArgument,
+            NetworkOnlyOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string Code { get; init; }
 
-        [CommandOption("--network-only")]
-        [Description(
-            "Only look for the device on the IP network (already shared from another controller). Default also onboards over Bluetooth."
-        )]
         public bool NetworkOnly { get; init; }
 
         public string NormalizedCode =>
             IsQrPayload(Code) ? Code.Trim() : new string(Code.Where(char.IsDigit).ToArray());
 
-        public override ValidationResult Validate()
+        public override string? Validate()
         {
             if (IsQrPayload(Code))
-                return ValidationResult.Success();
+                return null;
 
             var digits = Code.Where(char.IsDigit).Count();
             var onlyDigitsAndSeparators = Code.All(c => char.IsDigit(c) || c is '-' or ' ');
             return onlyDigitsAndSeparators && ManualCodeLengths.Contains(digits)
-                ? ValidationResult.Success()
-                : ValidationResult.Error(
-                    "Code must be an MT:... QR payload or an 11- or 21-digit pairing code."
-                );
+                ? null
+                : "Code must be an MT:... QR payload or an 11- or 21-digit pairing code.";
         }
 
         private static bool IsQrPayload(string code) =>

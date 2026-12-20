@@ -43,7 +43,22 @@ public sealed class InputTests(HassFixture hass) : IDisposable
         var run = await hass.HausAsync("status", "--bogus");
 
         Assert.True(run.ExitCode == ExitCodes.InvalidSettings, run.ToString());
-        Assert.Contains("Unknown option 'bogus'", run.Text, StringComparison.Ordinal);
+        Assert.Empty(run.Out);
+        Assert.Contains(
+            "Unrecognized command or argument '--bogus'.",
+            run.Err,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public async Task A_command_line_error_comes_as_json_with_json()
+    {
+        var run = await hass.HausAsync("status", "--bogus", "--json");
+
+        Assert.True(run.ExitCode == ExitCodes.InvalidSettings, run.ToString());
+        Assert.Empty(run.Out);
+        Assert.Equal("Unrecognized command or argument '--bogus'.", run.JsonError);
     }
 
     [Fact]
@@ -52,6 +67,7 @@ public sealed class InputTests(HassFixture hass) : IDisposable
         var run = await hass.HausAsync("log", "--level", "warn");
 
         Assert.True(run.ExitCode == ExitCodes.InvalidSettings, run.ToString());
+        Assert.Empty(run.Out);
         Assert.Contains("--level must be one of:", run.Text, StringComparison.Ordinal);
     }
 
@@ -66,7 +82,8 @@ public sealed class InputTests(HassFixture hass) : IDisposable
         var run = await hass.HausAsync(args);
 
         Assert.True(run.ExitCode == ExitCodes.InvalidSettings, run.ToString());
-        Assert.Contains($"missing required option '{option}'", run.Text, StringComparison.Ordinal);
+        Assert.Empty(run.Out);
+        Assert.Contains($"Option '--{option}' is required.", run.Err, StringComparison.Ordinal);
     }
 
     [Fact]

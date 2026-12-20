@@ -1,41 +1,71 @@
-using System.ComponentModel;
+using System.CommandLine;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Area;
 
 public sealed class AreaUpdateCommand(IAuthService auth, IHassClient client)
     : HausCommand<AreaUpdateCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> AreaIdArgument = new("area_id")
     {
-        [CommandArgument(0, "<area_id>")]
-        [Description("Area ID to update (e.g. living_room)")]
+        Description = "Area ID to update (e.g. living_room)",
+    };
+
+    private static readonly Option<string?> NameOption = new("--name")
+    {
+        Description = "Set display name",
+        HelpName = "NAME",
+    };
+
+    private static readonly Option<string?> IconOption = new("--icon")
+    {
+        Description = "Set icon (e.g. mdi:sofa); pass empty to clear",
+        HelpName = "ICON",
+    };
+
+    private static readonly Option<string?> FloorOption = new("--floor")
+    {
+        Description = "Set floor (e.g. ground_floor); pass empty to clear",
+        HelpName = "FLOOR_ID",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<AreaUpdateCommand, Settings>(
+            services,
+            "update",
+            "Update an area (name, icon, floor)",
+            result => new Settings
+            {
+                AreaId = result.GetRequiredValue(AreaIdArgument),
+                Name = result.GetValue(NameOption),
+                Icon = result.GetValue(IconOption),
+                FloorId = result.GetValue(FloorOption),
+            },
+            AreaIdArgument,
+            NameOption,
+            IconOption,
+            FloorOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string AreaId { get; init; }
 
-        [CommandOption("--name <NAME>")]
-        [Description("Set display name")]
         public string? Name { get; init; }
 
-        [CommandOption("--icon <ICON>")]
-        [Description("Set icon (e.g. mdi:sofa); pass empty to clear")]
         public string? Icon { get; init; }
 
-        [CommandOption("--floor <FLOOR_ID>")]
-        [Description("Set floor (e.g. ground_floor); pass empty to clear")]
         public string? FloorId { get; init; }
 
-        public override ValidationResult Validate()
+        public override string? Validate()
         {
             var hasAnyChange = Name is not null || Icon is not null || FloorId is not null;
             return hasAnyChange
-                ? ValidationResult.Success()
-                : ValidationResult.Error(
-                    "No fields to update. Pass at least one option (--name, --icon, --floor)."
-                );
+                ? null
+                : "No fields to update. Pass at least one option (--name, --icon, --floor).";
         }
     }
 

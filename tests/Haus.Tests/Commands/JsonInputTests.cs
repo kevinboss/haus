@@ -20,17 +20,17 @@ public sealed class JsonInputTests : IDisposable
     {
         var path = Path.Combine(_dir, "missing.json");
 
-        var result = JsonInput.ValidateOptional(null, path);
-
-        Assert.False(result.Successful);
-        Assert.Equal($"--from-file path not found: {path}.", result.Message);
+        Assert.Equal(
+            $"--from-file path not found: {path}.",
+            JsonInput.ValidateOptional(null, path)
+        );
     }
 
     [Fact]
     public void An_existing_file_and_stdin_pass_validation()
     {
-        Assert.True(JsonInput.ValidateOptional(null, FileWith("{}")).Successful);
-        Assert.True(JsonInput.ValidateOptional(null, "-").Successful);
+        Assert.Null(JsonInput.ValidateOptional(null, FileWith("{}")));
+        Assert.Null(JsonInput.ValidateOptional(null, "-"));
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class JsonInputTests : IDisposable
     public void Invalid_json_is_reported_under_the_option_it_came_from() =>
         Assert.Equal(
             "--attributes must be valid JSON.",
-            JsonInput.ValidateJson("{bad", "--attributes").Message
+            JsonInput.ValidateJson("{bad", "--attributes")
         );
 
     [Fact]

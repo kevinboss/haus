@@ -1,10 +1,9 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Text.RegularExpressions;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Search;
 
@@ -29,22 +28,42 @@ public sealed partial class SearchRelatedCommand(IAuthService auth, IHassClient 
         "script_blueprint",
     ];
 
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> ItemIdArgument = new("item_id")
     {
-        [CommandArgument(0, "<item_id>")]
-        [Description("ID of the item to search from (entity ID, device ID, area ID, ...)")]
+        Description = "ID of the item to search from (entity ID, device ID, area ID, ...)",
+    };
+
+    private static readonly Option<string?> TypeOption = new("--type", "-t")
+    {
+        Description =
+            "Item type of <item_id>: area, automation, config_entry, device, entity, floor, group, integration, label, person, scene, script, automation_blueprint, script_blueprint. Default: detected from the ID's shape (entity ID, config entry ID or device ID). An automation, group, person, scene or script entity ID is searched as that type, which finds what it references. Use -t entity to find what references it.",
+        HelpName = "TYPE",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<SearchRelatedCommand, Settings>(
+            services,
+            "related",
+            "List automations, scripts, devices, areas and other items related to an item",
+            result => new Settings
+            {
+                ItemId = result.GetRequiredValue(ItemIdArgument),
+                Type = result.GetValue(TypeOption),
+            },
+            ItemIdArgument,
+            TypeOption
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string ItemId { get; init; }
 
-        [CommandOption("-t|--type <TYPE>")]
-        [Description(
-            "Item type of <item_id>: area, automation, config_entry, device, entity, floor, group, integration, label, person, scene, script, automation_blueprint, script_blueprint. Default: detected from the ID's shape (entity ID, config entry ID or device ID). An automation, group, person, scene or script entity ID is searched as that type, which finds what it references. Use -t entity to find what references it."
-        )]
         public string? Type { get; init; }
 
-        public override ValidationResult Validate() =>
+        public override string? Validate() =>
             Type is null || ItemTypes.Contains(Type)
-                ? ValidationResult.Success()
-                : ValidationResult.Error($"--type must be one of: {string.Join(", ", ItemTypes)}.");
+                ? null
+                : $"--type must be one of: {string.Join(", ", ItemTypes)}.";
     }
 
     protected override async Task<int> RunAsync(

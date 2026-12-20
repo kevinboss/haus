@@ -1,21 +1,32 @@
-using System.ComponentModel;
+using System.CommandLine;
 using System.Globalization;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace Haus.Commands.Dashboard;
 
 public sealed class DashboardGetCommand(IAuthService auth, IHassClient client)
     : HausCommand<DashboardGetCommand.Settings>(auth)
 {
-    public sealed class Settings : HausSettings
+    private static readonly Argument<string> UrlPathArgument = new("url_path")
     {
-        [CommandArgument(0, "<url_path>")]
-        [Description("Dashboard URL path ('lovelace' for the default)")]
+        Description = "Dashboard URL path ('lovelace' for the default)",
+    };
+
+    public static Command Define(IServiceProvider services) =>
+        Cli.Define<DashboardGetCommand, Settings>(
+            services,
+            "get",
+            "Get dashboard registry props and view summary",
+            result => new Settings { UrlPath = result.GetRequiredValue(UrlPathArgument) },
+            UrlPathArgument
+        );
+
+    public sealed record Settings : HausSettings
+    {
         public required string UrlPath { get; init; }
     }
 
