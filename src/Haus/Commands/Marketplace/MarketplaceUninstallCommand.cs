@@ -1,0 +1,75 @@
+using System.ComponentModel;
+using Haus.Auth;
+using Haus.HassClient;
+using Haus.Output;
+using Spectre.Console;
+using Spectre.Console.Cli;
+
+namespace Haus.Commands.Marketplace;
+
+public sealed class MarketplaceUninstallCommand(IAuthService auth, IHassClient client)
+    : HausCommand<MarketplaceUninstallCommand.Settings>(auth)
+{
+    public sealed class Settings : HausSettings
+    {
+        [CommandArgument(0, "<repository>")]
+        [Description(
+            "owner/name, or the repository ID (from `haus marketplace list` or a Spook repair)"
+        )]
+        public required string Repository { get; init; }
+
+        [CommandOption("--restart")]
+        [Description("Restart Home Assistant afterwards, so a removed integration is unloaded")]
+        public bool Restart { get; init; }
+    }
+
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
+    {
+        var repository = await MarketplaceRepositories.FindAsync(
+            client,
+            settings.Repository,
+            cancellationToken
+        );
+        if (repository is null)
+        {
+            OutputHelper.WriteError(
+                settings,
+                MarketplaceRepositories.NotFound(settings.Repository)
+            );
+            return 1;
+        }
+        if (!repository.Installed)
+        {
+            OutputHelper.WriteError(settings, $"{repository.FullName} is not installed.");
+            return 1;
+        }
+
+        await client.Marketplace.UninstallAsync(repository.Id, cancellationToken);
+
+        OutputHelper.WriteResult(
+            settings,
+            new
+            {
+                action = "uninstalled",
+                repository = repository.FullName,
+                id = repository.Id,
+            },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[green]Uninstalled[/] [bold]{repository.FullName.EscapeMarkup()}[/]"
+                ),
+            () => Console.WriteLine(repository.FullName)
+        );
+        await MarketplaceRepositories.FinishAsync(
+            client,
+            settings,
+            repository,
+            settings.Restart,
+            cancellationToken
+        );
+        return 0;
+    }
+}

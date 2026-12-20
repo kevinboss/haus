@@ -519,6 +519,20 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
             cancellationToken
         );
 
+    public Task<JsonElement> SendMarketplaceCommandAsync(
+        string prefix,
+        string command,
+        IReadOnlyDictionary<string, object?>? fields = null,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var payload = fields is null
+            ? new Dictionary<string, object?>()
+            : new Dictionary<string, object?>(fields);
+        payload["type"] = $"{prefix}/{command}";
+        return SendAsync(payload, cancellationToken);
+    }
+
     public Task<JsonElement> CreateHelperAsync(
         string domain,
         IReadOnlyDictionary<string, object?> fields,

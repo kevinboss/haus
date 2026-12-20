@@ -749,6 +749,34 @@ The recorder deletes in its own queue, and Home Assistant can stop waiting for i
 Haus then checks `statistics list` again and reports the statistics as cleared once they are gone.
 If they still show up, it prints a warning, reports the deletion as queued, and exits with 0.
 
+### marketplace — Custom integrations, cards and themes (HACS)
+The Marketplace is HACS built into Home Assistant since 2026.11.
+`hacs` is an alias for `marketplace`, and the commands also work with standalone HACS on older instances.
+A `<repository>` is `owner/name` or the numeric repository ID, which Spook's repairs and the Marketplace's own URLs use.
+Categories: `appdaemon`, `integration`, `plugin` (dashboard cards), `python_script`, `template`, `theme`.
+
+```bash
+dotnet run --project src/Haus -- marketplace list [--all] [-c|--category <CATEGORY>]
+dotnet run --project src/Haus -- marketplace get <repository>
+dotnet run --project src/Haus -- marketplace install <repository> [--version <TAG>] [--restart]
+dotnet run --project src/Haus -- marketplace uninstall <repository> [--restart]
+dotnet run --project src/Haus -- marketplace custom list
+dotnet run --project src/Haus -- marketplace custom add <url> -c <CATEGORY>
+dotnet run --project src/Haus -- marketplace custom remove <repository>
+```
+`list` shows the installed repositories with installed and available version, and marks available updates in yellow.
+`--all` lists the whole catalog (thousands of entries), and `--category` filters the request to one category.
+`get` adds the name, domain, custom flag, stars, description, update entity, local path, and whether pre-releases are shown.
+
+`install` installs a repository, or updates an installed one to the latest release or to `--version`.
+`uninstall` removes its files.
+An integration only takes effect after a restart: `--restart` restarts Home Assistant right away, and without it the command says so.
+To get rid of a custom integration completely, remove its entry with `integration remove` first, then `marketplace uninstall` it.
+
+`custom add` adds a GitHub repository that is not in the catalog.
+The Marketplace reports a failed add only in the log, so haus checks the list afterwards and fails if the repository did not show up (`haus log` has the reason).
+`custom remove` takes a custom repository off the list. An installed one has to be uninstalled first.
+
 ## Usage Notes
 
 - Requires prior `haus login` or env vars `HASS_URL`/`HASS_TOKEN`

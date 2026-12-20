@@ -99,6 +99,7 @@ Dependency direction: `Haus → Haus.HassClient`. `Haus.HassClient` takes an `IT
   - `repair`: repair issue list/get/fix/ignore/unignore commands (HA repairs / issue registry).
   - `search`: search related command.
   - `statistics`: statistics list/validate/clear commands (recorder long-term statistics).
+  - `marketplace`: marketplace (alias hacs) list/get/install/uninstall + custom list/add/remove commands.
   - `app`: app list/get/configure/start/stop/restart commands (Supervisor apps).
   - `matter`: matter commission command.
   - `skill`: skill install command.

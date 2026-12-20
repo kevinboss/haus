@@ -16,6 +16,7 @@ using Haus.Commands.Integration;
 using Haus.Commands.Label;
 using Haus.Commands.Log;
 using Haus.Commands.Logbook;
+using Haus.Commands.Marketplace;
 using Haus.Commands.Matter;
 using Haus.Commands.Repair;
 using Haus.Commands.Scene;
@@ -356,6 +357,39 @@ app.Configure(config =>
             .WithDescription("Create a backup (--partial for config-only, else full)");
         backup.AddCommand<BackupDeleteCommand>("delete").WithDescription("Delete a backup");
     });
+    config
+        .AddBranch("marketplace", marketplace =>
+        {
+            marketplace.SetDescription(
+                "Manage Marketplace (HACS) repositories: custom integrations, cards and themes"
+            );
+            marketplace
+                .AddCommand<MarketplaceListCommand>("list")
+                .WithDescription("List installed repositories, or the whole catalog with --all");
+            marketplace
+                .AddCommand<MarketplaceGetCommand>("get")
+                .WithDescription("Show one repository's details");
+            marketplace
+                .AddCommand<MarketplaceInstallCommand>("install")
+                .WithDescription("Install a repository, or update it to the latest release");
+            marketplace
+                .AddCommand<MarketplaceUninstallCommand>("uninstall")
+                .WithDescription("Uninstall a repository");
+            marketplace.AddBranch("custom", custom =>
+            {
+                custom.SetDescription("Manage custom repositories");
+                custom
+                    .AddCommand<MarketplaceCustomListCommand>("list")
+                    .WithDescription("List the custom repositories");
+                custom
+                    .AddCommand<MarketplaceCustomAddCommand>("add")
+                    .WithDescription("Add a GitHub repository to the Marketplace");
+                custom
+                    .AddCommand<MarketplaceCustomRemoveCommand>("remove")
+                    .WithDescription("Remove a custom repository");
+            });
+        })
+        .WithAlias("hacs");
     config.AddBranch("statistics", statistics =>
     {
         statistics.SetDescription("Manage the recorder's long-term statistics");

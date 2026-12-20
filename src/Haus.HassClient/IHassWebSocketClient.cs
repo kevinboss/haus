@@ -201,6 +201,15 @@ public interface IHassWebSocketClient
         CancellationToken cancellationToken = default
     );
 
+    // Marketplace commands. prefix is the domain they are registered under ("marketplace", or "hacs" for standalone HACS).
+    // command is the rest of the type, e.g. "repositories/list".
+    Task<JsonElement> SendMarketplaceCommandAsync(
+        string prefix,
+        string command,
+        IReadOnlyDictionary<string, object?>? fields = null,
+        CancellationToken cancellationToken = default
+    );
+
     // {domain}/create — generic helper create (input_boolean, input_text, counter, timer, ...)
     Task<JsonElement> CreateHelperAsync(
         string domain,

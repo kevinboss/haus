@@ -37,4 +37,5 @@ public interface IHassClient
     IMatterClient Matter { get; }
     IAppsClient Apps { get; }
     ISearchClient Search { get; }
+    IMarketplaceClient Marketplace { get; }
 }

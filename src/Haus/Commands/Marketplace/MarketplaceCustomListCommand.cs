@@ -1,0 +1,63 @@
+using System.ComponentModel;
+using Haus.Auth;
+using Haus.HassClient;
+using Haus.Output;
+using Spectre.Console;
+using Spectre.Console.Cli;
+
+namespace Haus.Commands.Marketplace;
+
+public sealed class MarketplaceCustomListCommand(IAuthService auth, IHassClient client)
+    : HausCommand<MarketplaceCustomListCommand.Settings>(auth)
+{
+    public sealed class Settings : HausSettings;
+
+    protected override async Task<int> RunAsync(
+        Settings settings,
+        CancellationToken cancellationToken
+    )
+    {
+        var custom = (await client.Marketplace.ListAsync(cancellationToken: cancellationToken))
+            .Where(r => r.Custom)
+            .OrderBy(r => r.FullName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        OutputHelper.WriteResult(
+            settings,
+            custom,
+            () =>
+            {
+                var table = new Table()
+                    .Border(TableBorder.Rounded)
+                    .AddColumn("Repository")
+                    .AddColumn("Category")
+                    .AddColumn("Installed")
+                    .AddColumn("ID");
+                foreach (var r in custom)
+                    table.AddRow(
+                        r.FullName.EscapeMarkup(),
+                        r.Category.EscapeMarkup(),
+                        r.Installed ? (r.InstalledVersion ?? "").EscapeMarkup() : "[dim]-[/]",
+                        r.Id.EscapeMarkup()
+                    );
+                AnsiConsole.Write(table);
+                AnsiConsole.MarkupLine($"[dim]{custom.Count} custom repositories[/]");
+            },
+            () =>
+                OutputHelper.WriteColumns(
+                    ["REPOSITORY", "CATEGORY", "INSTALLED", "ID"],
+                    custom.Select(r =>
+                        new[]
+                        {
+                            r.FullName,
+                            r.Category,
+                            r.Installed ? r.InstalledVersion ?? "" : "",
+                            r.Id,
+                        }
+                    )
+                )
+        );
+
+        return 0;
+    }
+}

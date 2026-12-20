@@ -25,7 +25,7 @@
 </p>
 
 Haus is a scriptable command-line client for Home Assistant built on .NET.
-You can inspect entity states, call services, edit automations and dashboards, manage registries and integrations, read logs or history, and clean up long-term statistics from your terminal.
+From your terminal, you can inspect entity states, call services, edit automations and dashboards, manage registries and integrations, read logs or history, clean up long-term statistics, and manage Marketplace (HACS) repositories.
 
 It authenticates via OAuth2 browser login or `HASS_URL` and `HASS_TOKEN`, talking directly to the Home Assistant REST and WebSocket APIs.
 
