@@ -44,7 +44,7 @@ public abstract class HausCommand<TSettings>(IAuthService auth) : AsyncCommand<T
             return 1;
         }
 
-        OutputHelper.ConfigureConsole(settings.Wide);
+        OutputHelper.ConfigureConsole(settings);
         try
         {
             if (

@@ -63,13 +63,13 @@ public sealed class MarketplaceUninstallCommand(IAuthService auth, IHassClient c
                 ),
             () => Console.WriteLine(repository.FullName)
         );
-        await MarketplaceRepositories.FinishAsync(
-            client,
-            settings,
-            repository,
-            settings.Restart,
-            cancellationToken
-        );
+        if (MarketplaceRepositories.NeedsRestart(repository))
+        {
+            if (settings.Restart)
+                await MarketplaceRepositories.RestartAsync(client, settings, cancellationToken);
+            else
+                MarketplaceRepositories.WriteRestartHint(settings);
+        }
         return 0;
     }
 }

@@ -54,15 +54,19 @@ public sealed class StatisticsClearCommand(IAuthService auth, IHassClient client
         if (selection.Unmatched.Count > 0)
             return WriteUnmatched(settings, selection.Unmatched);
 
-        var confirmed = true;
-        if (selection.StatisticIds.Count > 0)
+        if (selection.StatisticIds.Count == 0)
         {
-            if (!settings.Yes && !Confirm(settings, selection.StatisticIds))
-                return 1;
-            confirmed = await ClearAsync(selection.StatisticIds, cancellationToken);
+            WriteCleared(settings, selection.StatisticIds);
+            return 0;
         }
 
-        WriteCleared(settings, selection.StatisticIds, confirmed);
+        if (!settings.Yes && !Confirm(settings, selection.StatisticIds))
+            return 1;
+
+        if (await ClearAsync(selection.StatisticIds, cancellationToken))
+            WriteCleared(settings, selection.StatisticIds);
+        else
+            WriteQueued(settings, selection.StatisticIds);
         return 0;
     }
 
@@ -153,34 +157,41 @@ public sealed class StatisticsClearCommand(IAuthService auth, IHassClient client
         return false;
     }
 
-    private static void WriteCleared(
-        Settings settings,
-        IReadOnlyList<string> statisticIds,
-        bool confirmed
-    )
-    {
-        if (!confirmed)
-            OutputHelper.WriteWarning(
-                settings,
-                "Home Assistant queued the deletion but did not finish it in time. "
-                    + "Run `haus statistics list` in a while to check that they are gone."
-            );
-
+    private static void WriteCleared(Settings settings, IReadOnlyList<string> statisticIds) =>
         OutputHelper.WriteResult(
             settings,
-            new { action = confirmed ? "cleared" : "queued", statistic_ids = statisticIds },
+            new { action = "cleared", statistic_ids = statisticIds },
             () =>
                 AnsiConsole.MarkupLine(
-                    statisticIds.Count == 0 ? "[dim]Nothing to clear.[/]"
-                    : confirmed ? $"[green]Cleared[/] {Count(statisticIds.Count)}."
-                    : $"[yellow]Queued[/] the deletion of {Count(statisticIds.Count)}."
+                    statisticIds.Count == 0
+                        ? "[dim]Nothing to clear.[/]"
+                        : $"[green]Cleared[/] {Count(statisticIds.Count)}."
                 ),
-            () =>
-            {
-                foreach (var id in statisticIds)
-                    Console.WriteLine(id);
-            }
+            () => WriteIds(statisticIds)
         );
+
+    private static void WriteQueued(Settings settings, IReadOnlyList<string> statisticIds)
+    {
+        OutputHelper.WriteWarning(
+            settings,
+            "Home Assistant queued the deletion but did not finish it in time. "
+                + "Run `haus statistics list` in a while to check that they are gone."
+        );
+        OutputHelper.WriteResult(
+            settings,
+            new { action = "queued", statistic_ids = statisticIds },
+            () =>
+                AnsiConsole.MarkupLine(
+                    $"[yellow]Queued[/] the deletion of {Count(statisticIds.Count)}."
+                ),
+            () => WriteIds(statisticIds)
+        );
+    }
+
+    private static void WriteIds(IReadOnlyList<string> statisticIds)
+    {
+        foreach (var id in statisticIds)
+            Console.WriteLine(id);
     }
 
     private static string Count(int count) => count == 1 ? "1 statistic" : $"{count} statistics";

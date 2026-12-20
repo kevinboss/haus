@@ -56,29 +56,23 @@ internal static class MarketplaceRepositories
         $"No repository '{repository}' in the Marketplace. "
         + "Pass owner/name or the repository ID, as `haus marketplace list --all` shows them.";
 
-    /// <summary>
-    /// Restarts Home Assistant when asked to, or says that an installed or uninstalled integration
-    /// only takes effect after a restart.
-    /// </summary>
-    public static async Task FinishAsync(
+    /// <summary>An installed or uninstalled integration only takes effect after a restart.</summary>
+    public static bool NeedsRestart(MarketplaceRepository repository) =>
+        repository.Category == IntegrationCategory;
+
+    public static async Task RestartAsync(
         IHassClient client,
         IOutputSettings settings,
-        MarketplaceRepository repository,
-        bool restart,
         CancellationToken cancellationToken
     )
     {
-        if (repository.Category != IntegrationCategory)
-            return;
+        await client.Core.RestartAsync(cancellationToken);
+        if (!settings.Json && !settings.Porcelain)
+            AnsiConsole.MarkupLine("[green]Restart requested.[/]");
+    }
 
-        if (restart)
-        {
-            await client.Core.RestartAsync(cancellationToken);
-            if (!settings.Json && !settings.Porcelain)
-                AnsiConsole.MarkupLine("[green]Restart requested.[/]");
-            return;
-        }
-
+    public static void WriteRestartHint(IOutputSettings settings)
+    {
         if (!settings.Json && !settings.Porcelain)
             AnsiConsole.MarkupLine(
                 "[dim]Home Assistant picks up the change after a restart: haus hass restart[/]"

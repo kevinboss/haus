@@ -48,13 +48,13 @@ public sealed class MarketplaceInstallCommand(IAuthService auth, IHassClient cli
         var after = await client.Marketplace.GetAsync(before.Id, cancellationToken);
 
         WriteInstalled(settings, before, after);
-        await MarketplaceRepositories.FinishAsync(
-            client,
-            settings,
-            after,
-            settings.Restart,
-            cancellationToken
-        );
+        if (MarketplaceRepositories.NeedsRestart(after))
+        {
+            if (settings.Restart)
+                await MarketplaceRepositories.RestartAsync(client, settings, cancellationToken);
+            else
+                MarketplaceRepositories.WriteRestartHint(settings);
+        }
         return 0;
     }
 

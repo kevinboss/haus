@@ -8,6 +8,9 @@ public interface IOutputSettings
 {
     bool Json { get; }
     bool Porcelain { get; }
+
+    /// <summary>Show long table cells in full instead of cutting them to the console width.</summary>
+    bool Wide => false;
 }
 
 public static class OutputHelper
@@ -24,20 +27,20 @@ public static class OutputHelper
 
     /// <summary>
     /// Sizes output to <c>COLUMNS</c> when it is set. Output that goes to a pipe or a file
-    /// otherwise stays 80 columns wide, or has no limit with <paramref name="wide"/>.
-    /// Tables are cut to that width unless <paramref name="wide"/> is set.
+    /// otherwise stays 80 columns wide, or has no limit with <see cref="IOutputSettings.Wide"/>.
+    /// Tables are cut to that width unless <see cref="IOutputSettings.Wide"/> is set.
     /// </summary>
-    public static void ConfigureConsole(bool wide)
+    public static void ConfigureConsole(IOutputSettings settings)
     {
         if (
             int.TryParse(Environment.GetEnvironmentVariable(ColumnsVariable), out var columns)
             && columns > 0
         )
             AnsiConsole.Profile.Width = columns;
-        else if (wide && Console.IsOutputRedirected)
+        else if (settings.Wide && Console.IsOutputRedirected)
             AnsiConsole.Profile.Width = UnlimitedWidth;
 
-        if (!wide)
+        if (!settings.Wide)
             AnsiConsole.Console.Pipeline.Attach(new TableFitter());
     }
 
