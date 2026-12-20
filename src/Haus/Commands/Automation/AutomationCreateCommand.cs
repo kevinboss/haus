@@ -1,7 +1,5 @@
 using System.CommandLine;
 using System.Globalization;
-using System.Net;
-using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -69,7 +67,7 @@ public sealed class AutomationCreateCommand(IAuthService auth, IHassClient clien
                 .UtcNow.ToUnixTimeMilliseconds()
                 .ToString(CultureInfo.InvariantCulture);
 
-        if (await ConfigIdExists(configId, cancellationToken))
+        if (await client.AutomationConfig.ExistsAsync(configId, cancellationToken))
         {
             OutputHelper.WriteError(
                 settings,
@@ -128,18 +126,5 @@ public sealed class AutomationCreateCommand(IAuthService auth, IHassClient clien
                 cancellationToken
             );
         return desiredEntityId;
-    }
-
-    private async Task<bool> ConfigIdExists(string configId, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await client.AutomationConfig.GetAsync<JsonElement>(configId, cancellationToken);
-            return true;
-        }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
-        {
-            return false;
-        }
     }
 }

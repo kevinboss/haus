@@ -53,6 +53,38 @@ public sealed class CreateTests(HassFixture hass)
     }
 
     [Fact]
+    public async Task Script_create_refuses_an_object_id_in_use()
+    {
+        await hass.SucceedsAsync(
+            "script",
+            "create",
+            "--object-id",
+            "taken",
+            "--data",
+            """{"alias":"First","sequence":[]}"""
+        );
+
+        var run = await hass.HausAsync(
+            "script",
+            "create",
+            "--json",
+            "--object-id",
+            "taken",
+            "--data",
+            """{"alias":"Second","sequence":[]}"""
+        );
+
+        Assert.True(run.ExitCode == ExitCodes.Failure, run.ToString());
+        Assert.Equal(
+            "Object ID 'taken' is already in use. Pick a different --object-id.",
+            run.JsonError
+        );
+        var kept = await hass.SucceedsAsync("script", "get", "script.taken", "--json");
+        Assert.Equal("First", kept.Json.GetProperty("alias").GetString());
+        await hass.HausAsync("script", "delete", "script.taken");
+    }
+
+    [Fact]
     public async Task Scene_create_names_the_entity_home_assistant_registered()
     {
         var run = await hass.HausAsync(

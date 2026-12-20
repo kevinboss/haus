@@ -65,6 +65,15 @@ public sealed class ScriptCreateCommand(IAuthService auth, IHassClient client)
         var objectId = ScriptGetCommand.StripPrefix(settings.ObjectId);
         var config = JsonInput.ReadAs<ScriptConfig>(settings.Data, settings.FromFile)!;
 
+        if (await client.ScriptConfig.ExistsAsync(objectId, cancellationToken))
+        {
+            OutputHelper.WriteError(
+                settings,
+                $"Object ID '{objectId}' is already in use. Pick a different --object-id."
+            );
+            return 1;
+        }
+
         await client.ScriptConfig.SaveAsync(objectId, config, cancellationToken);
 
         var entry = await EntityKind.Script.WaitForEntityAsync(client, objectId, cancellationToken);

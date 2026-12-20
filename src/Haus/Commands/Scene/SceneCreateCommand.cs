@@ -1,7 +1,5 @@
 using System.CommandLine;
 using System.Globalization;
-using System.Net;
-using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -69,7 +67,7 @@ public sealed class SceneCreateCommand(IAuthService auth, IHassClient client)
                 .UtcNow.ToUnixTimeMilliseconds()
                 .ToString(CultureInfo.InvariantCulture);
 
-        if (await ConfigIdExists(configId, cancellationToken))
+        if (await client.SceneConfig.ExistsAsync(configId, cancellationToken))
         {
             OutputHelper.WriteError(
                 settings,
@@ -104,18 +102,5 @@ public sealed class SceneCreateCommand(IAuthService auth, IHassClient client)
         );
 
         return 0;
-    }
-
-    private async Task<bool> ConfigIdExists(string configId, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await client.SceneConfig.GetAsync<JsonElement>(configId, cancellationToken);
-            return true;
-        }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
-        {
-            return false;
-        }
     }
 }

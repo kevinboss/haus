@@ -349,7 +349,7 @@ Shows alias, mode, fields, and a sequence summary. Use `--json` for the full con
 ```bash
 dotnet run --project src/Haus -- script create --object-id <ID> (--data '<JSON>' | --from-file <PATH>)
 ```
-`--object-id` is the part after `script.` and becomes the entity name (e.g. `notify_all_phones` → `script.notify_all_phones`). Provide the configuration via `--data` (inline JSON) or `--from-file` (path; use `--from-file=-` for stdin). Useful for wrapping multi-target service calls (e.g. `notify.send_message` to several phones) into a single reusable script. Like `automation create`, it waits up to five seconds for Home Assistant to load the script, and exits 1 if it doesn't (the script is saved in `scripts.yaml`).
+`--object-id` is the part after `script.` and becomes the entity name (e.g. `notify_all_phones` → `script.notify_all_phones`). Provide the configuration via `--data` (inline JSON) or `--from-file` (path; use `--from-file=-` for stdin). Useful for wrapping multi-target service calls (e.g. `notify.send_message` to several phones) into a single reusable script. Fails if a script already uses the object ID. `script update` replaces an existing one. Like `automation create`, it waits up to five seconds for Home Assistant to load the script, and exits 1 if it doesn't (the script is saved in `scripts.yaml`).
 
 ### script update — Update a script's configuration
 ```bash
