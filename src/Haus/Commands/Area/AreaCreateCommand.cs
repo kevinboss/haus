@@ -12,7 +12,7 @@ public sealed class AreaCreateCommand(IAuthService auth, IHassClient client)
 {
     public sealed class Settings : HausSettings
     {
-        [CommandOption("--name <NAME>")]
+        [CommandOption("--name <NAME>", isRequired: true)]
         [Description("Display name for the new area (e.g. 'Living Room')")]
         public required string Name { get; init; }
 

@@ -10,7 +10,7 @@ public sealed class HelperCreateBooleanCommand(IAuthService auth, IHassClient cl
 {
     public sealed class Settings : HausSettings
     {
-        [CommandOption("--name <NAME>")]
+        [CommandOption("--name <NAME>", isRequired: true)]
         [Description("Display name (HA derives the entity_id from this unless --object-id is set)")]
         public required string Name { get; init; }
 

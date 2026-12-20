@@ -16,6 +16,8 @@ public sealed class AutomationGetCommand(IAuthService auth, IHassClient client)
         [CommandArgument(0, "<automation_id>")]
         [Description("Automation entity ID (e.g. automation.morning_routine)")]
         public required string AutomationId { get; init; }
+
+        public override ValidationResult Validate() => EntityKind.Automation.Validate(AutomationId);
     }
 
     protected override async Task<int> RunAsync(

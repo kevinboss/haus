@@ -12,7 +12,7 @@ public sealed class LabelCreateCommand(IAuthService auth, IHassClient client)
 {
     public sealed class Settings : HausSettings
     {
-        [CommandOption("--name <NAME>")]
+        [CommandOption("--name <NAME>", isRequired: true)]
         [Description("Display name for the new label (e.g. 'Critical')")]
         public required string Name { get; init; }
 

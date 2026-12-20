@@ -235,6 +235,15 @@ public sealed class HassApiClient : IHassApiClient, IDisposable
             cancellationToken
         );
 
+    public Task<OptionsFlowStep> GetOptionsFlowAsync(
+        string flowId,
+        CancellationToken cancellationToken = default
+    ) =>
+        GetAsync<OptionsFlowStep>(
+            $"/api/config/config_entries/options/flow/{Uri.EscapeDataString(flowId)}",
+            cancellationToken
+        );
+
     public Task<OptionsFlowStep> ConfigureOptionsFlowAsync(
         string flowId,
         object userInput,

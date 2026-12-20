@@ -33,18 +33,7 @@ public sealed class DashboardConfigSaveCommand(IAuthService auth, IHassClient cl
         CancellationToken cancellationToken
     )
     {
-        var json = TextInput.Resolve(settings.Data, settings.FromFile)!;
-        JsonElement config;
-        try
-        {
-            using var doc = JsonDocument.Parse(json);
-            config = doc.RootElement.Clone();
-        }
-        catch (JsonException ex)
-        {
-            OutputHelper.WriteError(settings, $"Invalid JSON: {ex.Message}");
-            return 1;
-        }
+        var config = JsonInput.Read(settings.Data, settings.FromFile)!.Value;
         if (config.ValueKind != JsonValueKind.Object || !config.TryGetProperty("views", out _))
         {
             OutputHelper.WriteError(
@@ -54,14 +43,13 @@ public sealed class DashboardConfigSaveCommand(IAuthService auth, IHassClient cl
             return 1;
         }
 
-        var dashboards = await client.Lovelace.ListDashboardsAsync(cancellationToken);
-        var entry = dashboards.FirstOrDefault(d => d.UrlPath == settings.UrlPath);
+        var entry = await DashboardLookup.FindAsync(client, settings.UrlPath, cancellationToken);
         if (entry is null)
         {
-            OutputHelper.WriteError(settings, $"No dashboard with url_path '{settings.UrlPath}'.");
+            OutputHelper.WriteError(settings, DashboardLookup.NotFound(settings.UrlPath));
             return 1;
         }
-        if (!string.Equals(entry.Mode, "storage", StringComparison.Ordinal))
+        if (DashboardLookup.IsRegistered(entry) && entry.Mode != DashboardLookup.StorageMode)
         {
             OutputHelper.WriteError(
                 settings,
@@ -70,10 +58,11 @@ public sealed class DashboardConfigSaveCommand(IAuthService auth, IHassClient cl
             return 1;
         }
 
-        var configUrlPath = string.Equals(settings.UrlPath, "lovelace", StringComparison.Ordinal)
-            ? null
-            : settings.UrlPath;
-        await client.Lovelace.SaveConfigAsync(configUrlPath, config, cancellationToken);
+        await client.Lovelace.SaveConfigAsync(
+            DashboardLookup.ConfigUrlPath(settings.UrlPath),
+            config,
+            cancellationToken
+        );
 
         OutputHelper.WriteResult(
             settings,

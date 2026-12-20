@@ -1,13 +1,41 @@
 using Haus.Commands;
 using Haus.Commands.Entity;
+using Haus.Commands.Hass;
 using Haus.Commands.Helper;
+using Haus.Commands.Log;
 using Haus.Commands.Service;
 using Haus.Commands.Zone;
+using Spectre.Console.Cli;
 
 namespace Haus.Tests.Commands;
 
 public sealed class CommandSettingsTests
 {
+    [Fact]
+    public void Restart_waits_as_long_as_wait_says()
+    {
+        var settings = new HassRestartCommand.Settings
+        {
+            Wait = new FlagValue<string> { IsSet = true, Value = "90s" },
+        };
+
+        Assert.True(settings.Waits);
+        Assert.Equal(TimeSpan.FromSeconds(90), settings.WaitTimeout);
+    }
+
+    [Fact]
+    public void Restart_waits_five_minutes_when_wait_has_no_duration()
+    {
+        var settings = new HassRestartCommand.Settings
+        {
+            Wait = new FlagValue<string> { IsSet = true },
+        };
+
+        Assert.True(settings.Waits);
+        Assert.Equal(TimeSpan.FromMinutes(5), settings.WaitTimeout);
+        Assert.False(new HassRestartCommand.Settings().Waits);
+    }
+
     [Fact]
     public void Service_call_splits_the_service_at_the_first_dot()
     {
@@ -174,7 +202,7 @@ public sealed class CommandSettingsTests
             JsonInput.ValidateRequired("{}", "config.json").Message
         );
         Assert.True(JsonInput.ValidateRequired("""{"alias":"x"}""", null).Successful);
-        Assert.True(JsonInput.ValidateRequired(null, "config.json").Successful);
+        Assert.True(JsonInput.ValidateRequired(null, "-").Successful);
     }
 
     [Fact]
@@ -205,6 +233,55 @@ public sealed class CommandSettingsTests
 
         Assert.False(result.Successful);
         Assert.Equal(expectedMessage, result.Message);
+    }
+
+    [Fact]
+    public void Log_accepts_a_level_in_any_case()
+    {
+        Assert.True(
+            new LogCommand.Settings { Level = "WARNING", Limit = 5 }
+                .Validate()
+                .Successful
+        );
+    }
+
+    [Fact]
+    public void Log_rejects_an_unknown_level()
+    {
+        var result = new LogCommand.Settings { Level = "warn" }.Validate();
+
+        Assert.False(result.Successful);
+        Assert.Equal(
+            "--level must be one of: debug, info, warning, error, critical.",
+            result.Message
+        );
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public void Log_rejects_a_limit_below_one(int limit)
+    {
+        var result = new LogCommand.Settings { Limit = limit }.Validate();
+
+        Assert.False(result.Successful);
+        Assert.Equal("--limit must be positive.", result.Message);
+    }
+
+    [Theory]
+    [InlineData(10, 1)]
+    [InlineData(5, 5)]
+    public void Number_helper_rejects_a_max_not_above_min(double min, double max)
+    {
+        var result = new HelperCreateNumberCommand.Settings
+        {
+            Name = "Volume",
+            Min = min,
+            Max = max,
+        }.Validate();
+
+        Assert.False(result.Successful);
+        Assert.Equal("--max must be greater than --min.", result.Message);
     }
 
     private static HelperCreateTimerCommand.Settings Timer(string duration) =>

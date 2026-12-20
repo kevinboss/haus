@@ -19,7 +19,17 @@ internal sealed record FlowField(
 )
 {
     public bool IsSection => Type == FlowForm.SectionType;
+
+    public bool IsConstant => Type == FlowForm.ConstantType;
+
+    /// <summary>The values a select field offers; empty for every other field.</summary>
+    public IReadOnlyList<FlowChoice> Choices { get; init; } = [];
+
+    /// <summary>Whether a select field takes a list of its choices.</summary>
+    public bool Multiple { get; init; }
 }
+
+internal sealed record FlowChoice(string Value, string Label);
 
 internal sealed record FilledForm(JsonObject Values, IReadOnlyList<string> UnknownFields);
 
@@ -30,9 +40,12 @@ internal sealed record FilledForm(JsonObject Values, IReadOnlyList<string> Unkno
 internal static partial class FlowForm
 {
     public const string SectionType = "expandable";
+    public const string ConstantType = "constant";
     public const string Masked = "••••••";
 
     private const string PasswordType = "password";
+    private const string SelectType = "select";
+    private const string MultiSelectType = "multi_select";
 
     public static IReadOnlyList<FlowField> Parse(JsonElement? dataSchema) =>
         dataSchema is { ValueKind: JsonValueKind.Array } fields
@@ -47,15 +60,69 @@ internal static partial class FlowForm
             field.TryGetProperty("required", out var r) && r.ValueKind == JsonValueKind.True;
         var children =
             type == SectionType && field.TryGetProperty("schema", out var s) ? Parse(s) : [];
+        var (choices, multiple) = ChoicesOf(field, type);
         return new FlowField(
             name,
             type,
             required,
-            CurrentValue(field),
+            CurrentValue(field, type),
             IsSecret(field, name),
             children
-        );
+        )
+        {
+            Choices = choices,
+            Multiple = multiple,
+        };
     }
+
+    // A voluptuous vol.In or cv.multi_select comes as type select or multi_select with options
+    // as [value, label] pairs or a value-to-label object. A select selector lists strings or
+    // {value, label} objects.
+    private static (IReadOnlyList<FlowChoice> Choices, bool Multiple) ChoicesOf(
+        JsonElement field,
+        string type
+    )
+    {
+        if (type is SelectType or MultiSelectType && field.TryGetProperty("options", out var o))
+            return (Choices(o), type == MultiSelectType);
+        if (
+            field.TryGetProperty("selector", out var selector)
+            && selector.ValueKind == JsonValueKind.Object
+            && selector.TryGetProperty(SelectType, out var select)
+            && select.ValueKind == JsonValueKind.Object
+            && select.TryGetProperty("options", out var options)
+        )
+            return (
+                Choices(options),
+                select.TryGetProperty("multiple", out var m) && m.ValueKind == JsonValueKind.True
+            );
+        return ([], false);
+    }
+
+    private static List<FlowChoice> Choices(JsonElement options) =>
+        options.ValueKind switch
+        {
+            JsonValueKind.Object => options
+                .EnumerateObject()
+                .Select(p => new FlowChoice(p.Name, p.Value.ToString()))
+                .ToList(),
+            JsonValueKind.Array => options.EnumerateArray().Select(Choice).ToList(),
+            _ => [],
+        };
+
+    private static FlowChoice Choice(JsonElement option) =>
+        option.ValueKind switch
+        {
+            JsonValueKind.Array when option.GetArrayLength() == 2 => new(
+                option[0].ToString(),
+                option[1].ToString()
+            ),
+            JsonValueKind.Object when option.TryGetProperty("value", out var v) => new(
+                v.ToString(),
+                option.TryGetProperty("label", out var l) ? l.ToString() : v.ToString()
+            ),
+            _ => new(option.ToString(), option.ToString()),
+        };
 
     private static string TypeOf(JsonElement field)
     {
@@ -69,9 +136,11 @@ internal static partial class FlowForm
     }
 
     // The frontend shows suggested_value over default, and options flows put the current
-    // setting in one of the two.
-    private static JsonNode? CurrentValue(JsonElement field)
+    // setting in one of the two. A constant field must be submitted with its fixed value.
+    private static JsonNode? CurrentValue(JsonElement field, string type)
     {
+        if (type == ConstantType && field.TryGetProperty("value", out var constant))
+            return JsonNode.Parse(constant.GetRawText());
         if (
             field.TryGetProperty("description", out var description)
             && description.ValueKind == JsonValueKind.Object

@@ -16,7 +16,7 @@ public sealed class MarketplaceCustomAddCommand(IAuthService auth, IHassClient c
         [Description("GitHub URL of the repository, e.g. https://github.com/owner/name")]
         public required string Url { get; init; }
 
-        [CommandOption("-c|--category <CATEGORY>")]
+        [CommandOption("-c|--category <CATEGORY>", isRequired: true)]
         [Description(
             "Category: appdaemon, integration, plugin (dashboard), python_script, template, theme"
         )]

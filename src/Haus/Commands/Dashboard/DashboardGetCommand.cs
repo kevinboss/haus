@@ -24,41 +24,32 @@ public sealed class DashboardGetCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var dashboards = await client.Lovelace.ListDashboardsAsync(cancellationToken);
-        var entry = dashboards.FirstOrDefault(d => d.UrlPath == settings.UrlPath);
+        var entry = await DashboardLookup.FindAsync(client, settings.UrlPath, cancellationToken);
         if (entry is null)
         {
-            OutputHelper.WriteError(settings, $"No dashboard with url_path '{settings.UrlPath}'.");
+            OutputHelper.WriteError(settings, DashboardLookup.NotFound(settings.UrlPath));
             return 1;
         }
 
-        var configUrlPath = string.Equals(settings.UrlPath, "lovelace", StringComparison.Ordinal)
-            ? null
-            : settings.UrlPath;
-        JsonElement config = default;
-        var hasConfig = false;
-        try
-        {
-            config = await client.Lovelace.GetConfigAsync(configUrlPath, cancellationToken);
-            hasConfig = config.ValueKind == JsonValueKind.Object;
-        }
-        catch (InvalidOperationException)
-        {
-            // YAML-mode dashboards or empty dashboards may not return a config; keep going with registry data.
-        }
+        var config = await DashboardLookup.GetConfigAsync(
+            client,
+            settings.UrlPath,
+            cancellationToken
+        );
 
         OutputHelper.WriteResult(
             settings,
-            new { registry = entry, config = hasConfig ? (object)config : null },
-            () => WriteHumanOutput(entry, hasConfig ? config : default),
-            () => WritePorcelainOutput(entry, hasConfig ? config : default)
+            new { registry = entry, config },
+            () => WriteHumanOutput(entry, config),
+            () => WritePorcelainOutput(entry, config ?? default)
         );
 
         return 0;
     }
 
-    private static void WriteHumanOutput(DashboardRegistryEntry entry, JsonElement config)
+    private static void WriteHumanOutput(DashboardRegistryEntry entry, JsonElement? saved)
     {
+        var registryId = DashboardLookup.IsRegistered(entry) ? entry.Id : "—";
         AnsiConsole.MarkupLine($"[bold]{entry.UrlPath.EscapeMarkup()}[/]");
         AnsiConsole.MarkupLine($"[dim]Title:[/]        {entry.Title.EscapeMarkup()}");
         AnsiConsole.MarkupLine($"[dim]Icon:[/]         {(entry.Icon ?? "—").EscapeMarkup()}");
@@ -69,12 +60,14 @@ public sealed class DashboardGetCommand(IAuthService auth, IHassClient client)
         AnsiConsole.MarkupLine(
             $"[dim]Admin only:[/]   {(entry.RequireAdmin ? "[yellow]yes[/]" : "[dim]no[/]")}"
         );
-        AnsiConsole.MarkupLine($"[dim]Registry ID:[/]  {entry.Id.EscapeMarkup()}");
+        AnsiConsole.MarkupLine($"[dim]Registry ID:[/]  {registryId.EscapeMarkup()}");
         AnsiConsole.WriteLine();
 
-        if (config.ValueKind != JsonValueKind.Object)
+        if (saved is not { ValueKind: JsonValueKind.Object } config)
         {
-            AnsiConsole.MarkupLine("[dim]No view config available (YAML-mode or empty).[/]");
+            AnsiConsole.MarkupLine(
+                $"[dim]{DashboardLookup.NoSavedConfig(entry.UrlPath).EscapeMarkup()}[/]"
+            );
             return;
         }
 

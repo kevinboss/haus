@@ -15,6 +15,8 @@ public sealed class AutomationDeleteCommand(IAuthService auth, IHassClient clien
         [CommandArgument(0, "<automation_id>")]
         [Description("Automation entity ID (e.g. automation.morning_routine)")]
         public required string AutomationId { get; init; }
+
+        public override ValidationResult Validate() => EntityKind.Automation.Validate(AutomationId);
     }
 
     protected override async Task<int> RunAsync(

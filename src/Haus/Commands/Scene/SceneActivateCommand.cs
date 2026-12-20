@@ -23,9 +23,9 @@ public sealed class SceneActivateCommand(IAuthService auth, IHassClient client)
         public double? Transition { get; init; }
 
         public override ValidationResult Validate() =>
-            Transition is < 0
-                ? ValidationResult.Error("--transition must be non-negative.")
-                : ValidationResult.Success();
+            EntityKind.Scene.Validate(SceneId) is { Successful: false } invalid ? invalid
+            : Transition is < 0 ? ValidationResult.Error("--transition must be non-negative.")
+            : ValidationResult.Success();
     }
 
     protected override async Task<int> RunAsync(
@@ -36,6 +36,12 @@ public sealed class SceneActivateCommand(IAuthService auth, IHassClient client)
         var payload = new Dictionary<string, object?> { ["entity_id"] = settings.SceneId };
         if (settings.Transition is not null)
             payload["transition"] = settings.Transition;
+
+        if (!await EntityKind.ExistsAsync(client, settings.SceneId, cancellationToken))
+        {
+            OutputHelper.WriteError(settings, EntityKind.Scene.NotFound(settings.SceneId));
+            return 1;
+        }
 
         await client.Services.CallAsync("scene", "turn_on", payload, cancellationToken);
 

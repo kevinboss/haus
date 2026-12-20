@@ -17,7 +17,7 @@ dotnet csharpier format .
 - **HA Communication**: in-house `Haus.HassClient` library. `IHassClient` groups the API by topic and hides whether a call goes over REST (`IHassApiClient`) or WebSocket (`IHassWebSocketClient`). No third-party HA SDK.
 - **Serialization**: `System.Text.Json`
 - **DI**: `Microsoft.Extensions.DependencyInjection`
-- **Testing**: xUnit v3 on Microsoft.Testing.Platform in `tests/Haus.Tests` (`dotnet test --project tests/Haus.Tests`). It covers logic that runs without Home Assistant, with the REST client behind a fake `HttpMessageHandler`. Check commands that call Home Assistant by running them against an instance.
+- **Testing**: xUnit v3 on Microsoft.Testing.Platform in `tests/Haus.Tests` (`dotnet test --project tests/Haus.Tests`). It covers logic that runs without Home Assistant, with the REST client behind a fake `HttpMessageHandler`. `tests/Haus.IntegrationTests` runs the `haus` build as a process against Home Assistant in a Testcontainers container. Run it with `dotnet test --project tests/Haus.IntegrationTests` (needs Docker). When you change a command that calls Home Assistant, add a test there.
 
 ## Project Structure
 
@@ -35,7 +35,8 @@ src/
     ├── Output/              #   OutputHelper (table vs JSON rendering)
     └── Program.cs           #   DI + command registration
 tests/
-└── Haus.Tests/              # xUnit tests for both projects
+├── Haus.Tests/              # xUnit tests for both projects
+└── Haus.IntegrationTests/   # haus against Home Assistant in a container (Testcontainers)
 ```
 
 Dependency direction: `Haus → Haus.HassClient`. `Haus.HassClient` takes an `ITokenProvider` instead of `IAuthService`, so it has no dependency on the CLI's OAuth2 flow.

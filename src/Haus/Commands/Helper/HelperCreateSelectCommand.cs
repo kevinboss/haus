@@ -10,7 +10,7 @@ public sealed class HelperCreateSelectCommand(IAuthService auth, IHassClient cli
 {
     public sealed class Settings : HausSettings
     {
-        [CommandOption("--name <NAME>")]
+        [CommandOption("--name <NAME>", isRequired: true)]
         [Description("Display name")]
         public required string Name { get; init; }
 
@@ -22,7 +22,7 @@ public sealed class HelperCreateSelectCommand(IAuthService auth, IHassClient cli
         [Description("MDI icon")]
         public string? Icon { get; init; }
 
-        [CommandOption("--options <CSV>")]
+        [CommandOption("--options <CSV>", isRequired: true)]
         [Description("Comma-separated list of options")]
         public required string Options { get; init; }
 

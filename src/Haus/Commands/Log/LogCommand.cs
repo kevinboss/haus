@@ -11,6 +11,8 @@ namespace Haus.Commands.Log;
 public sealed class LogCommand(IAuthService auth, IHassClient client)
     : HausCommand<LogCommand.Settings>(auth)
 {
+    private static readonly string[] Levels = ["debug", "info", "warning", "error", "critical"];
+
     public sealed class Settings : HausSettings
     {
         [CommandOption("-n|--limit <COUNT>")]
@@ -18,12 +20,23 @@ public sealed class LogCommand(IAuthService auth, IHassClient client)
         public int? Limit { get; init; }
 
         [CommandOption("-l|--level <LEVEL>")]
-        [Description("Filter by level (error, warning, info, debug)")]
+        [Description("Filter by level (debug, info, warning, error, critical)")]
         public string? Level { get; init; }
 
         [CommandOption("--with-trace")]
         [Description("Include exception stack traces")]
         public bool WithTrace { get; init; }
+
+        public override ValidationResult Validate()
+        {
+            if (Level is not null && !Levels.Contains(Level, StringComparer.OrdinalIgnoreCase))
+                return ValidationResult.Error(
+                    $"--level must be one of: {string.Join(", ", Levels)}."
+                );
+            if (Limit is <= 0)
+                return ValidationResult.Error("--limit must be positive.");
+            return ValidationResult.Success();
+        }
     }
 
     protected override async Task<int> RunAsync(
@@ -39,7 +52,7 @@ public sealed class LogCommand(IAuthService auth, IHassClient client)
                 .Where(e => string.Equals(e.Level, level, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-        if (settings.Limit is { } n and > 0)
+        if (settings.Limit is { } n)
             entries = entries.Take(n).ToList();
 
         OutputHelper.WriteResult(

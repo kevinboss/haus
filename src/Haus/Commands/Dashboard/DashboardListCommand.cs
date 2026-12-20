@@ -15,7 +15,7 @@ public sealed class DashboardListCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var entries = await client.Lovelace.ListDashboardsAsync(cancellationToken);
+        var entries = await DashboardLookup.ListAsync(client, cancellationToken);
 
         OutputHelper.WriteResult(
             settings,

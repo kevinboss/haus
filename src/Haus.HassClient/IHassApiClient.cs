@@ -135,6 +135,12 @@ public interface IHassApiClient
         CancellationToken cancellationToken = default
     );
 
+    // GET /api/config/config_entries/options/flow/{flow_id}
+    Task<OptionsFlowStep> GetOptionsFlowAsync(
+        string flowId,
+        CancellationToken cancellationToken = default
+    );
+
     // POST /api/config/config_entries/options/flow/{flow_id} body=user_input
     Task<OptionsFlowStep> ConfigureOptionsFlowAsync(
         string flowId,

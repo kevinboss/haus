@@ -10,12 +10,19 @@ Install the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), th
 dotnet build
 dotnet run --project src/Haus -- <command> [options]
 dotnet test --project tests/Haus.Tests
+dotnet test --project tests/Haus.IntegrationTests
 dotnet csharpier format .
 ```
 
-The test suite covers what runs without Home Assistant: the REST client's requests and error handling against a fake HTTP handler, JSON models, command settings validation, automation summaries and the porcelain and JSON output.
+`tests/Haus.Tests` covers what runs without Home Assistant: the REST client's requests and error handling against a fake HTTP handler, JSON models, command settings validation, automation summaries and the porcelain and JSON output.
 
-Check commands that call Home Assistant by running the ones your change touches against a Home Assistant instance.
+`tests/Haus.IntegrationTests` runs the `haus` build as a process against a real Home Assistant.
+It needs Docker.
+[Testcontainers](https://dotnet.testcontainers.org/) starts one container for the whole run from the image in `tests/Haus.IntegrationTests/Dockerfile` with the configuration in `tests/Haus.IntegrationTests/hass-config/`.
+The test fixture then onboards a test user.
+The `demo` and `kitchen_sink` integrations give that Home Assistant instance entities, options flows and repairs.
+
+When you change a command that calls Home Assistant, add a test there for what the change does.
 
 ## Adding or changing commands
 
@@ -41,6 +48,7 @@ formatting (`Output/`).
 - `src/Haus.HassClient/`: Home Assistant REST and WebSocket client exposed
 through `IHassClient`.
 - `tests/Haus.Tests/`: xUnit tests for both projects.
+- `tests/Haus.IntegrationTests/`: tests that run `haus` against Home Assistant in a container.
 
 Other files:
 

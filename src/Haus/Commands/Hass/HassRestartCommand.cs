@@ -11,18 +11,21 @@ public sealed class HassRestartCommand(IAuthService auth, IHassClient client)
     : HausCommand<HassRestartCommand.Settings>(auth)
 {
     private const string ValidResult = "valid";
+    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(5);
 
     public sealed class Settings : HausSettings
     {
-        [CommandOption("-w|--wait")]
+        [CommandOption("-w|--wait [DURATION]")]
         [Description(
-            "Wait until Home Assistant is running again and no integration is still setting up"
+            "Wait until Home Assistant is running again and no integration is still setting up, "
+                + "for at most DURATION (e.g. 90s, 5m). Default: 5m."
         )]
-        public bool Wait { get; init; }
+        public FlagValue<string>? Wait { get; init; }
 
-        [CommandOption("-t|--timeout <DURATION>")]
-        [Description("How long --wait waits (e.g. 90s, 5m). Default: 5m.")]
-        public string Timeout { get; init; } = "5m";
+        internal bool Waits => Wait?.IsSet == true;
+
+        internal TimeSpan WaitTimeout =>
+            Wait?.Value is { } duration ? DurationParser.Parse(duration) : DefaultTimeout;
 
         [CommandOption("-f|--force")]
         [Description("Restart even when the configuration check finds errors")]
@@ -32,7 +35,7 @@ public sealed class HassRestartCommand(IAuthService auth, IHassClient client)
         {
             try
             {
-                _ = DurationParser.Parse(Timeout);
+                _ = WaitTimeout;
             }
             catch (FormatException ex)
             {
@@ -53,14 +56,14 @@ public sealed class HassRestartCommand(IAuthService auth, IHassClient client)
 
         await client.Core.RestartAsync(cancellationToken);
 
-        if (!settings.Wait)
+        if (!settings.Waits)
         {
             WriteRequested(settings);
             return 0;
         }
 
         var outcome = await new RestartWaiter(client).WaitAsync(
-            DurationParser.Parse(settings.Timeout),
+            settings.WaitTimeout,
             cancellationToken
         );
         WriteOutcome(settings, outcome);

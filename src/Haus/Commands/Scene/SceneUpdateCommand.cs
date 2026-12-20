@@ -24,7 +24,10 @@ public sealed class SceneUpdateCommand(IAuthService auth, IHassClient client)
         [Description("Read configuration JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public override ValidationResult Validate() => JsonInput.ValidateRequired(Data, FromFile);
+        public override ValidationResult Validate() =>
+            EntityKind.Scene.Validate(SceneId) is { Successful: false } invalid
+                ? invalid
+                : JsonInput.ValidateRequired(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(
@@ -42,8 +45,7 @@ public sealed class SceneUpdateCommand(IAuthService auth, IHassClient client)
             return 1;
         }
 
-        var json = TextInput.Resolve(settings.Data, settings.FromFile)!;
-        var config = ParseTyped<SceneConfig>(json);
+        var config = JsonInput.ReadAs<SceneConfig>(settings.Data, settings.FromFile)!;
 
         await client.SceneConfig.SaveAsync(state.Attributes.Id, config, cancellationToken);
 

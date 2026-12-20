@@ -24,7 +24,10 @@ public sealed class ScriptUpdateCommand(IAuthService auth, IHassClient client)
         [Description("Read configuration JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public override ValidationResult Validate() => JsonInput.ValidateRequired(Data, FromFile);
+        public override ValidationResult Validate() =>
+            EntityKind.Script.ValidateOptionalDomain(ScriptId) is { Successful: false } invalid
+                ? invalid
+                : JsonInput.ValidateRequired(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(
@@ -33,8 +36,7 @@ public sealed class ScriptUpdateCommand(IAuthService auth, IHassClient client)
     )
     {
         var objectId = ScriptGetCommand.StripPrefix(settings.ScriptId);
-        var json = TextInput.Resolve(settings.Data, settings.FromFile)!;
-        var config = ParseTyped<ScriptConfig>(json);
+        var config = JsonInput.ReadAs<ScriptConfig>(settings.Data, settings.FromFile)!;
 
         await client.ScriptConfig.SaveAsync(objectId, config, cancellationToken);
 

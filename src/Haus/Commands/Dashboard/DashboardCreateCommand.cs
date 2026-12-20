@@ -12,11 +12,11 @@ public sealed class DashboardCreateCommand(IAuthService auth, IHassClient client
 {
     public sealed class Settings : HausSettings
     {
-        [CommandOption("--url-path <PATH>")]
+        [CommandOption("--url-path <PATH>", isRequired: true)]
         [Description("URL path for the new dashboard (e.g. 'kitchen-tablet'; must be unique)")]
         public required string UrlPath { get; init; }
 
-        [CommandOption("--title <TITLE>")]
+        [CommandOption("--title <TITLE>", isRequired: true)]
         [Description("Display title shown in the sidebar")]
         public required string Title { get; init; }
 

@@ -35,10 +35,8 @@ public sealed class AutomationCreateCommand(IAuthService auth, IHassClient clien
         CancellationToken cancellationToken
     )
     {
-        var json = TextInput.Resolve(settings.Data, settings.FromFile)!;
-        var config = ParseTyped<AutomationConfig>(json);
+        var config = JsonInput.ReadAs<AutomationConfig>(settings.Data, settings.FromFile)!;
 
-        var configIdProvided = settings.ConfigId is not null;
         var configId = settings.ConfigId
             ?? DateTimeOffset
                 .UtcNow.ToUnixTimeMilliseconds()
@@ -55,9 +53,20 @@ public sealed class AutomationCreateCommand(IAuthService auth, IHassClient clien
 
         await client.AutomationConfig.SaveAsync(configId, config, cancellationToken);
 
-        var entityId = configIdProvided
-            ? await AlignConfigIdAsync(configId, cancellationToken)
-            : null;
+        var entry = await EntityKind.Automation.WaitForEntityAsync(
+            client,
+            configId,
+            cancellationToken
+        );
+        if (entry is null)
+        {
+            OutputHelper.WriteError(settings, EntityKind.Automation.NotLoaded(configId));
+            return 1;
+        }
+
+        var entityId = settings.ConfigId is null
+            ? entry.EntityId
+            : await AlignEntityIdAsync(entry.EntityId, configId, cancellationToken);
 
         OutputHelper.WriteResult(
             settings,
@@ -70,39 +79,28 @@ public sealed class AutomationCreateCommand(IAuthService auth, IHassClient clien
             () =>
             {
                 AnsiConsole.MarkupLine($"[green]Created[/] [bold]{configId.EscapeMarkup()}[/]");
-                if (entityId is not null)
-                    AnsiConsole.MarkupLine($"[dim]Entity:[/] [bold]{entityId.EscapeMarkup()}[/]");
+                AnsiConsole.MarkupLine($"[dim]Entity:[/] [bold]{entityId.EscapeMarkup()}[/]");
             },
-            () => Console.WriteLine(entityId is null ? configId : $"{configId}\t{entityId}")
+            () => Console.WriteLine($"{configId}\t{entityId}")
         );
 
         return 0;
     }
 
-    private async Task<string?> AlignConfigIdAsync(
+    private async Task<string> AlignEntityIdAsync(
+        string entityId,
         string configId,
         CancellationToken cancellationToken
     )
     {
-        var desiredEntityId = $"automation.{configId}";
-        for (var attempt = 0; attempt < 10; attempt++)
-        {
-            var entries = await client.EntityRegistry.ListAsync(cancellationToken);
-            var entry = entries.SingleOrDefault(e =>
-                e.Platform == "automation" && e.UniqueId == configId
+        var desiredEntityId = $"{EntityKind.Automation.Domain}.{configId}";
+        if (entityId != desiredEntityId)
+            await client.EntityRegistry.UpdateAsync(
+                entityId,
+                new(NewEntityId: desiredEntityId),
+                cancellationToken
             );
-            if (entry is not null)
-            {
-                await client.EntityRegistry.UpdateAsync(
-                    entry.EntityId,
-                    new(NewEntityId: desiredEntityId),
-                    cancellationToken
-                );
-                return desiredEntityId;
-            }
-            await Task.Delay(200, cancellationToken);
-        }
-        return null;
+        return desiredEntityId;
     }
 
     private async Task<bool> ConfigIdExists(string configId, CancellationToken cancellationToken)

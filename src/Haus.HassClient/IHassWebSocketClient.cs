@@ -99,8 +99,8 @@ public interface IHassWebSocketClient
     // backup/info — core backup integration (works without Supervisor)
     Task<IReadOnlyList<BackupInfo>> ListBackupsAsync(CancellationToken cancellationToken = default);
 
-    // backup/details {backup_id} — returns the `backup` object
-    Task<JsonElement> GetBackupAsync(
+    // backup/details {backup_id} — returns the `backup` object, null for an unknown ID
+    Task<JsonElement?> GetBackupAsync(
         string backupId,
         CancellationToken cancellationToken = default
     );
@@ -118,8 +118,11 @@ public interface IHassWebSocketClient
         CancellationToken cancellationToken = default
     );
 
-    // backup/delete {backup_id}
-    Task DeleteBackupAsync(string backupId, CancellationToken cancellationToken = default);
+    // backup/delete {backup_id} — returns the error of each storage agent that failed
+    Task<IReadOnlyDictionary<string, string>> DeleteBackupAsync(
+        string backupId,
+        CancellationToken cancellationToken = default
+    );
 
     // lovelace/dashboards/list
     Task<IReadOnlyList<DashboardRegistryEntry>> ListDashboardsAsync(

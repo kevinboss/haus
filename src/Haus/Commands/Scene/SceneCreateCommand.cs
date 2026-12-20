@@ -35,8 +35,7 @@ public sealed class SceneCreateCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var json = TextInput.Resolve(settings.Data, settings.FromFile)!;
-        var config = ParseTyped<SceneConfig>(json);
+        var config = JsonInput.ReadAs<SceneConfig>(settings.Data, settings.FromFile)!;
 
         var configId = settings.ConfigId
             ?? DateTimeOffset
@@ -54,11 +53,27 @@ public sealed class SceneCreateCommand(IAuthService auth, IHassClient client)
 
         await client.SceneConfig.SaveAsync(configId, config, cancellationToken);
 
+        var entry = await EntityKind.Scene.WaitForEntityAsync(client, configId, cancellationToken);
+        if (entry is null)
+        {
+            OutputHelper.WriteError(settings, EntityKind.Scene.NotLoaded(configId));
+            return 1;
+        }
+
         OutputHelper.WriteResult(
             settings,
-            new { action = "created", id = configId },
-            () => AnsiConsole.MarkupLine($"[green]Created[/] [bold]{configId.EscapeMarkup()}[/]"),
-            () => Console.WriteLine(configId)
+            new
+            {
+                action = "created",
+                id = configId,
+                entity_id = entry.EntityId,
+            },
+            () =>
+            {
+                AnsiConsole.MarkupLine($"[green]Created[/] [bold]{configId.EscapeMarkup()}[/]");
+                AnsiConsole.MarkupLine($"[dim]Entity:[/] [bold]{entry.EntityId.EscapeMarkup()}[/]");
+            },
+            () => Console.WriteLine($"{configId}\t{entry.EntityId}")
         );
 
         return 0;

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using Haus.Auth;
 using Haus.HassClient;
+using Spectre.Console;
 using Spectre.Console.Cli;
 
 namespace Haus.Commands.Helper;
@@ -11,7 +12,7 @@ public sealed class HelperCreateNumberCommand(IAuthService auth, IHassClient cli
 {
     public sealed class Settings : HausSettings
     {
-        [CommandOption("--name <NAME>")]
+        [CommandOption("--name <NAME>", isRequired: true)]
         [Description("Display name")]
         public required string Name { get; init; }
 
@@ -23,11 +24,11 @@ public sealed class HelperCreateNumberCommand(IAuthService auth, IHassClient cli
         [Description("MDI icon")]
         public string? Icon { get; init; }
 
-        [CommandOption("--min <N>")]
+        [CommandOption("--min <N>", isRequired: true)]
         [Description("Minimum value")]
         public required double Min { get; init; }
 
-        [CommandOption("--max <N>")]
+        [CommandOption("--max <N>", isRequired: true)]
         [Description("Maximum value")]
         public required double Max { get; init; }
 
@@ -46,6 +47,11 @@ public sealed class HelperCreateNumberCommand(IAuthService auth, IHassClient cli
         [CommandOption("--unit <UNIT>")]
         [Description("Unit of measurement")]
         public string? Unit { get; init; }
+
+        public override ValidationResult Validate() =>
+            Max > Min
+                ? ValidationResult.Success()
+                : ValidationResult.Error("--max must be greater than --min.");
     }
 
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)

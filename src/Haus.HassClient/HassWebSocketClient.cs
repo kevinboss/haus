@@ -202,7 +202,7 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
         return result.Deserialize<BackupInfoResult>(HassJsonOptions.Default)?.Backups ?? [];
     }
 
-    public async Task<JsonElement> GetBackupAsync(
+    public async Task<JsonElement?> GetBackupAsync(
         string backupId,
         CancellationToken cancellationToken = default
     )
@@ -211,7 +211,9 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
             new() { ["type"] = "backup/details", ["backup_id"] = backupId },
             cancellationToken
         );
-        return result.TryGetProperty("backup", out var b) ? b.Clone() : result;
+        return result.TryGetProperty("backup", out var b) && b.ValueKind == JsonValueKind.Object
+            ? b.Clone()
+            : null;
     }
 
     public async Task<IReadOnlyList<BackupAgent>> ListBackupAgentsAsync(
@@ -246,11 +248,21 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
             ?? new BackupGenerateResult(null);
     }
 
-    public Task DeleteBackupAsync(string backupId, CancellationToken cancellationToken = default) =>
-        SendAsync(
+    public async Task<IReadOnlyDictionary<string, string>> DeleteBackupAsync(
+        string backupId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var result = await SendAsync(
             new() { ["type"] = "backup/delete", ["backup_id"] = backupId },
             cancellationToken
         );
+        return
+            result.TryGetProperty("agent_errors", out var errors)
+            && errors.ValueKind == JsonValueKind.Object
+            ? errors.EnumerateObject().ToDictionary(e => e.Name, e => e.Value.ToString())
+            : new Dictionary<string, string>();
+    }
 
     public async Task<IReadOnlyList<LabelEntry>> ListLabelRegistryAsync(
         CancellationToken cancellationToken = default

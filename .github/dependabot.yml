@@ -28,6 +28,13 @@ updates:
         update-types:
           - "minor"
           - "patch"
+  - package-ecosystem: "docker"
+    directory: "/tests/Haus.IntegrationTests"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
   - package-ecosystem: "dotnet-sdk"
     directory: "/"
     schedule:

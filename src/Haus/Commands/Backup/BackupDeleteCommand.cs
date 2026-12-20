@@ -22,7 +22,23 @@ public sealed class BackupDeleteCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        await client.Backup.DeleteAsync(settings.BackupId, cancellationToken);
+        if (await client.Backup.GetAsync(settings.BackupId, cancellationToken) is null)
+        {
+            OutputHelper.WriteError(settings, BackupGetCommand.BackupNotFound(settings.BackupId));
+            return 1;
+        }
+
+        var errors = await client.Backup.DeleteAsync(settings.BackupId, cancellationToken);
+        if (errors.Count > 0)
+        {
+            OutputHelper.WriteError(
+                settings,
+                $"Could not delete backup {settings.BackupId} from "
+                    + string.Join("; ", errors.Select(e => $"{e.Key}: {e.Value}"))
+                    + "."
+            );
+            return 1;
+        }
 
         OutputHelper.WriteResult(
             settings,

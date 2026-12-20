@@ -25,7 +25,7 @@ public sealed class IntegrationReauthCommand(IAuthService auth, IHassClient clie
         [Description("Read credentials JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public override ValidationResult Validate() => ValidateJsonData(Data);
+        public override ValidationResult Validate() => JsonInput.ValidateOptional(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(
@@ -33,6 +33,8 @@ public sealed class IntegrationReauthCommand(IAuthService auth, IHassClient clie
         CancellationToken cancellationToken
     )
     {
+        var input = JsonInput.Read(settings.Data, settings.FromFile);
+
         // Reauth flows are system-initiated: HA creates one when an integration's credentials fail.
         // We can only find and complete it — not start it.
         var flows = await client.Integration.ListInProgressFlowsAsync(cancellationToken);
@@ -52,9 +54,8 @@ public sealed class IntegrationReauthCommand(IAuthService auth, IHassClient clie
         }
 
         var step = await client.Integration.GetFlowAsync(flow.FlowId, cancellationToken);
-        var raw = TextInput.Resolve(settings.Data, settings.FromFile);
 
-        if (raw is null)
+        if (input is not { } userInput)
         {
             OutputHelper.WriteResult(
                 settings,
@@ -74,7 +75,6 @@ public sealed class IntegrationReauthCommand(IAuthService auth, IHassClient clie
             return 0;
         }
 
-        var userInput = JsonSerializer.Deserialize<JsonElement>(raw);
         var result = await client.Integration.SubmitFlowAsync(
             flow.FlowId,
             userInput,

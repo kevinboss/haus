@@ -32,7 +32,7 @@ public sealed class EventFireCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var data = ParseJsonData(TextInput.Resolve(settings.Data, settings.FromFile));
+        var data = JsonInput.ReadAs<Dictionary<string, object>>(settings.Data, settings.FromFile);
 
         var result = await client.Events.FireAsync(settings.EventType, data, cancellationToken);
 

@@ -22,7 +22,30 @@ public sealed class IntegrationReloadCommand(IAuthService auth, IHassClient clie
         CancellationToken cancellationToken
     )
     {
+        var entry = await FindAsync(settings.EntryId, cancellationToken);
+        if (entry is null)
+            return Fail(
+                settings,
+                $"Config entry not found: {settings.EntryId}. Run `haus integration list` to see them."
+            );
+        if (entry.DisabledBy is not null)
+            return Fail(
+                settings,
+                $"{settings.EntryId} is disabled, so there is nothing to reload. "
+                    + $"Run `haus integration enable {settings.EntryId}`, which loads it."
+            );
+
         var result = await client.Integration.ReloadAsync(settings.EntryId, cancellationToken);
+
+        // Home Assistant answers a reload that leaves the entry unloaded with success too, so
+        // only the entry's state afterwards tells whether it worked.
+        var reloaded = await FindAsync(settings.EntryId, cancellationToken);
+        if (reloaded?.State is { } state && state != LoadedState)
+            return Fail(
+                settings,
+                $"Reloaded {settings.EntryId}, but it is now {state}"
+                    + (reloaded.Reason is { } reason ? $": {reason}." : ".")
+            );
 
         OutputHelper.WriteResult(
             settings,
@@ -46,5 +69,19 @@ public sealed class IntegrationReloadCommand(IAuthService auth, IHassClient clie
         );
 
         return 0;
+    }
+
+    private const string LoadedState = "loaded";
+
+    private async Task<ConfigEntry?> FindAsync(string entryId, CancellationToken cancellationToken)
+    {
+        var entries = await client.Integration.ListAsync(cancellationToken);
+        return entries.FirstOrDefault(e => e.EntryId == entryId);
+    }
+
+    private static int Fail(Settings settings, string message)
+    {
+        OutputHelper.WriteError(settings, message);
+        return 1;
     }
 }

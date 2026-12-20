@@ -15,6 +15,8 @@ public sealed class SceneDeleteCommand(IAuthService auth, IHassClient client)
         [CommandArgument(0, "<scene_id>")]
         [Description("Scene entity ID (e.g. scene.movies)")]
         public required string SceneId { get; init; }
+
+        public override ValidationResult Validate() => EntityKind.Scene.Validate(SceneId);
     }
 
     protected override async Task<int> RunAsync(

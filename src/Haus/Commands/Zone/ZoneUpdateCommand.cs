@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -151,12 +150,8 @@ public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var rawJson = TextInput.Resolve(settings.Data, settings.FromFile);
-        if (rawJson is not null)
-        {
-            var parsed = JsonSerializer.Deserialize<ZoneUpdate>(rawJson, HassJsonOptions.Default);
-            return parsed ?? throw new InvalidOperationException("--data deserialized to null.");
-        }
+        if (JsonInput.ReadAs<ZoneUpdate>(settings.Data, settings.FromFile) is { } given)
+            return given;
 
         var current = await client.States.GetAsync<ZoneState>(settings.ZoneId, cancellationToken);
         var a = current.Attributes;

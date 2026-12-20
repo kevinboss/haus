@@ -9,6 +9,10 @@ public interface IIntegrationClient
         string entryId,
         CancellationToken cancellationToken = default
     );
+    Task<OptionsFlowStep> GetOptionsAsync(
+        string flowId,
+        CancellationToken cancellationToken = default
+    );
     Task<OptionsFlowStep> ConfigureOptionsAsync(
         string flowId,
         object userInput,
@@ -63,6 +67,11 @@ internal sealed class IntegrationClient(IHassWebSocketClient ws, IHassApiClient 
         string entryId,
         CancellationToken cancellationToken = default
     ) => rest.InitOptionsFlowAsync(entryId, cancellationToken);
+
+    public Task<OptionsFlowStep> GetOptionsAsync(
+        string flowId,
+        CancellationToken cancellationToken = default
+    ) => rest.GetOptionsFlowAsync(flowId, cancellationToken);
 
     public Task<OptionsFlowStep> ConfigureOptionsAsync(
         string flowId,

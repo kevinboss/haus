@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Haus.Commands.Integration;
 using Haus.HassClient;
 using Haus.Tests.HassClient;
@@ -109,39 +110,73 @@ public sealed class OptionsFlowWalkerTests
     }
 
     [Fact]
-    public async Task Walk_to_stops_at_the_step_without_submitting_it()
+    public async Task Ask_asks_again_for_a_rejected_step_and_shows_it_the_errors()
     {
         var flow = new FakeFlow(
-            Step("form", "init", InitFields, lastStep: false),
-            Step("form", "Lan", LanFields, lastStep: true)
+            Step("form", "init", InitFields),
+            Step("form", "init", InitFields, errors: """{"printer_mode":"invalid"}"""),
+            Step("create_entry")
         );
+        var asked = new List<OptionsFlowStep>();
 
-        var walk = await new OptionsFlowWalker(flow.Client()).WalkToAsync(
+        var walk = await new OptionsFlowWalker(flow.Client()).AskAsync(
             "e1",
-            Inputs(),
-            "Lan",
+            (step, _) =>
+            {
+                asked.Add(step);
+                return Task.FromResult(new JsonObject { ["printer_mode"] = "cloud" });
+            },
             Ct
         );
 
-        Assert.Equal("Lan", walk.Step.StepId);
-        Assert.Single(flow.Submitted);
-        Assert.Equal(1, flow.Aborts);
+        Assert.Equal("create_entry", walk.Step.Type);
+        Assert.Equal(2, asked.Count);
+        Assert.NotNull(asked[1].Errors);
+        Assert.Equal(["init"], walk.Steps);
+        Assert.Equal(0, flow.Aborts);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(null)]
-    public async Task Walk_to_never_submits_a_step_that_may_save(bool? lastStep)
+    [Fact]
+    public async Task Start_and_continue_leave_the_flow_open()
     {
-        var flow = new FakeFlow(Step("form", "init", InitFields, lastStep: lastStep));
+        var flow = new FakeFlow(
+            Step("form", "init", InitFields, lastStep: false),
+            Step("form", "Lan", LanFields)
+        );
+        var walker = new OptionsFlowWalker(flow.Client());
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new OptionsFlowWalker(flow.Client()).WalkToAsync("e1", Inputs(), "Lan", Ct)
+        var first = await walker.StartAsync("e1", Ct);
+        var next = await walker.ContinueAsync(first, [], Ct);
+
+        Assert.Equal("Lan", next.StepId);
+        Assert.Equal(["""{"printer_mode":"lan"}"""], flow.Submitted);
+        Assert.Equal(0, flow.Aborts);
+    }
+
+    [Fact]
+    public async Task Input_the_schema_refuses_with_http_400_comes_back_as_the_step_with_its_errors()
+    {
+        var client = InterfaceFake<IIntegrationClient>.Create(
+            new()
+            {
+                [nameof(IIntegrationClient.ConfigureOptionsAsync)] = _ =>
+                    Task.FromException<OptionsFlowStep>(
+                        new HassApiException(
+                            System.Net.HttpStatusCode.BadRequest,
+                            """{"errors":{"cache_size":"expected int"}}"""
+                        )
+                    ),
+            }
         );
 
-        Assert.Contains("would save the options", ex.Message);
-        Assert.Empty(flow.Submitted);
-        Assert.Equal(1, flow.Aborts);
+        var next = await new OptionsFlowWalker(client).ContinueAsync(
+            Step("form", "Lan", LanFields),
+            new JsonObject { ["cache_size"] = "lots" },
+            Ct
+        );
+
+        Assert.Equal("Lan", next.StepId);
+        Assert.Equal("""{"cache_size":"expected int"}""", next.Errors?.GetRawText());
     }
 
     [Fact]

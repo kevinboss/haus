@@ -24,7 +24,10 @@ public sealed class AutomationUpdateCommand(IAuthService auth, IHassClient clien
         [Description("Read configuration JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public override ValidationResult Validate() => JsonInput.ValidateRequired(Data, FromFile);
+        public override ValidationResult Validate() =>
+            EntityKind.Automation.Validate(AutomationId) is { Successful: false } invalid
+                ? invalid
+                : JsonInput.ValidateRequired(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(
@@ -45,8 +48,7 @@ public sealed class AutomationUpdateCommand(IAuthService auth, IHassClient clien
             return 1;
         }
 
-        var json = TextInput.Resolve(settings.Data, settings.FromFile)!;
-        var config = ParseTyped<AutomationConfig>(json);
+        var config = JsonInput.ReadAs<AutomationConfig>(settings.Data, settings.FromFile)!;
         await client.AutomationConfig.SaveAsync(state.Attributes.Id, config, cancellationToken);
 
         OutputHelper.WriteResult(

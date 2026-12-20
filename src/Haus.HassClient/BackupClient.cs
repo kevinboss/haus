@@ -5,13 +5,23 @@ namespace Haus.HassClient;
 public interface IBackupClient
 {
     Task<IReadOnlyList<BackupInfo>> ListAsync(CancellationToken cancellationToken = default);
-    Task<JsonElement> GetAsync(string backupId, CancellationToken cancellationToken = default);
+
+    /// <summary>The backup's details, or null when there is no backup with this ID.</summary>
+    Task<JsonElement?> GetAsync(string backupId, CancellationToken cancellationToken = default);
     Task<BackupGenerateResult> CreateAsync(
         string? name,
         bool full,
         CancellationToken cancellationToken = default
     );
-    Task DeleteAsync(string backupId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes the backup from every storage agent that holds it, and returns the error of each
+    /// agent that failed. Home Assistant reports an unknown ID as a success.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, string>> DeleteAsync(
+        string backupId,
+        CancellationToken cancellationToken = default
+    );
 }
 
 internal sealed class BackupClient(IHassWebSocketClient ws) : IBackupClient
@@ -20,7 +30,7 @@ internal sealed class BackupClient(IHassWebSocketClient ws) : IBackupClient
         CancellationToken cancellationToken = default
     ) => ws.ListBackupsAsync(cancellationToken);
 
-    public Task<JsonElement> GetAsync(
+    public Task<JsonElement?> GetAsync(
         string backupId,
         CancellationToken cancellationToken = default
     ) => ws.GetBackupAsync(backupId, cancellationToken);
@@ -39,6 +49,8 @@ internal sealed class BackupClient(IHassWebSocketClient ws) : IBackupClient
         return await ws.GenerateBackupAsync(agentIds, name, full, cancellationToken);
     }
 
-    public Task DeleteAsync(string backupId, CancellationToken cancellationToken = default) =>
-        ws.DeleteBackupAsync(backupId, cancellationToken);
+    public Task<IReadOnlyDictionary<string, string>> DeleteAsync(
+        string backupId,
+        CancellationToken cancellationToken = default
+    ) => ws.DeleteBackupAsync(backupId, cancellationToken);
 }

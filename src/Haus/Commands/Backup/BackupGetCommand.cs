@@ -24,7 +24,11 @@ public sealed class BackupGetCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var doc = await client.Backup.GetAsync(settings.BackupId, cancellationToken);
+        if (await client.Backup.GetAsync(settings.BackupId, cancellationToken) is not { } doc)
+        {
+            OutputHelper.WriteError(settings, BackupNotFound(settings.BackupId));
+            return 1;
+        }
 
         OutputHelper.WriteResult(
             settings,
@@ -95,4 +99,7 @@ public sealed class BackupGetCommand(IAuthService auth, IHassClient client)
         )
             Kv(key);
     }
+
+    internal static string BackupNotFound(string backupId) =>
+        $"Backup not found: {backupId}. Run `haus backup list` to see them.";
 }

@@ -25,7 +25,8 @@ public sealed class StateSetCommand(IAuthService auth, IHassClient client)
         [Description("Entity attributes as JSON")]
         public string? Attributes { get; init; }
 
-        public override ValidationResult Validate() => ValidateJsonData(Attributes);
+        public override ValidationResult Validate() =>
+            JsonInput.ValidateJson(Attributes, "--attributes");
     }
 
     protected override async Task<int> RunAsync(

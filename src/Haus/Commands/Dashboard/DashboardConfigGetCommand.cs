@@ -24,10 +24,20 @@ public sealed class DashboardConfigGetCommand(IAuthService auth, IHassClient cli
         CancellationToken cancellationToken
     )
     {
-        var configUrlPath = string.Equals(settings.UrlPath, "lovelace", StringComparison.Ordinal)
-            ? null
-            : settings.UrlPath;
-        var config = await client.Lovelace.GetConfigAsync(configUrlPath, cancellationToken);
+        if (await DashboardLookup.FindAsync(client, settings.UrlPath, cancellationToken) is null)
+        {
+            OutputHelper.WriteError(settings, DashboardLookup.NotFound(settings.UrlPath));
+            return 1;
+        }
+
+        if (
+            await DashboardLookup.GetConfigAsync(client, settings.UrlPath, cancellationToken)
+            is not { } config
+        )
+        {
+            OutputHelper.WriteError(settings, DashboardLookup.NoSavedConfig(settings.UrlPath));
+            return 1;
+        }
 
         OutputHelper.WriteResult(
             settings,

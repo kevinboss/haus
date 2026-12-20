@@ -35,8 +35,8 @@ public sealed class AppConfigureCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        using var doc = JsonDocument.Parse(TextInput.Resolve(settings.Data, settings.FromFile)!);
-        if (doc.RootElement.ValueKind != JsonValueKind.Object)
+        var input = JsonInput.Read(settings.Data, settings.FromFile)!.Value;
+        if (input.ValueKind != JsonValueKind.Object)
         {
             OutputHelper.WriteError(
                 settings,
@@ -44,9 +44,7 @@ public sealed class AppConfigureCommand(IAuthService auth, IHassClient client)
             );
             return 1;
         }
-        var changes = doc
-            .RootElement.EnumerateObject()
-            .ToDictionary(p => p.Name, p => p.Value.Clone());
+        var changes = input.EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
 
         var options = await client.Apps.SetOptionsAsync(settings.Slug, changes, cancellationToken);
 

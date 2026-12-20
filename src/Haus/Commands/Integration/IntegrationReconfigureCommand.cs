@@ -25,7 +25,7 @@ public sealed class IntegrationReconfigureCommand(IAuthService auth, IHassClient
         [Description("Read settings JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        public override ValidationResult Validate() => ValidateJsonData(Data);
+        public override ValidationResult Validate() => JsonInput.ValidateOptional(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(
@@ -33,6 +33,8 @@ public sealed class IntegrationReconfigureCommand(IAuthService auth, IHassClient
         CancellationToken cancellationToken
     )
     {
+        var input = JsonInput.Read(settings.Data, settings.FromFile);
+
         // Reconfigure is user-startable, but needs the integration domain (handler) to begin.
         var entries = await client.Integration.ListAsync(cancellationToken);
         var entry = entries.FirstOrDefault(e => e.EntryId == settings.EntryId);
@@ -56,8 +58,7 @@ public sealed class IntegrationReconfigureCommand(IAuthService auth, IHassClient
             return 1;
         }
 
-        var raw = TextInput.Resolve(settings.Data, settings.FromFile);
-        if (raw is null)
+        if (input is not { } userInput)
         {
             OutputHelper.WriteResult(
                 settings,
@@ -86,7 +87,6 @@ public sealed class IntegrationReconfigureCommand(IAuthService auth, IHassClient
             return 0;
         }
 
-        var userInput = JsonSerializer.Deserialize<JsonElement>(raw);
         var result = await client.Integration.SubmitFlowAsync(
             step.FlowId,
             userInput,

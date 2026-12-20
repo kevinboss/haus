@@ -11,7 +11,7 @@ public sealed class HelperCreateTimerCommand(IAuthService auth, IHassClient clie
 {
     public sealed class Settings : HausSettings
     {
-        [CommandOption("--name <NAME>")]
+        [CommandOption("--name <NAME>", isRequired: true)]
         [Description("Display name")]
         public required string Name { get; init; }
 
@@ -23,7 +23,7 @@ public sealed class HelperCreateTimerCommand(IAuthService auth, IHassClient clie
         [Description("MDI icon")]
         public string? Icon { get; init; }
 
-        [CommandOption("--duration <DUR>")]
+        [CommandOption("--duration <DUR>", isRequired: true)]
         [Description("Timer duration (e.g. 30s, 5m, 1h)")]
         public required string Duration { get; init; }
 

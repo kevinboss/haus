@@ -110,4 +110,59 @@ public sealed class FlowFormTests
                 .ValueKind
         );
     }
+
+    private static FlowField Only(string json) =>
+        FlowForm.Parse(JsonSerializer.Deserialize<JsonElement>($"[{json}]"))[0];
+
+    [Fact]
+    public void A_constant_field_is_filled_with_its_fixed_value()
+    {
+        var field = Only(
+            """{"type":"constant","value":"Constant Value","name":"constant","required":true}"""
+        );
+
+        var filled = FlowForm.Fill([field], null);
+
+        Assert.Equal("""{"constant":"Constant Value"}""", filled.Values.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData(
+        """{"type":"select","name":"m","options":[["lan","LAN"],["cloud","Cloud"]]}""",
+        false
+    )]
+    [InlineData(
+        """{"type":"multi_select","name":"m","options":{"lan":"LAN","cloud":"Cloud"}}""",
+        true
+    )]
+    [InlineData(
+        """{"name":"m","selector":{"select":{"options":[{"value":"lan","label":"LAN"},{"value":"cloud","label":"Cloud"}],"multiple":true}}}""",
+        true
+    )]
+    public void Choices_come_from_select_options_in_each_of_their_shapes(string json, bool multiple)
+    {
+        var field = Only(json);
+
+        Assert.Equal(
+            [new FlowChoice("lan", "LAN"), new FlowChoice("cloud", "Cloud")],
+            field.Choices
+        );
+        Assert.Equal(multiple, field.Multiple);
+    }
+
+    [Theory]
+    [InlineData("""{"type":"integer","name":"n","default":15}""", "20", "20")]
+    [InlineData("""{"type":"integer","name":"n"}""", "lots", null)]
+    [InlineData("""{"type":"string","name":"s","default":"a"}""", "42", "\"42\"")]
+    [InlineData(
+        """{"name":"e","selector":{"entity":{}},"default":["light.a"]}""",
+        """["light.b"]""",
+        """["light.b"]"""
+    )]
+    [InlineData("""{"name":"t","selector":{"text":{}}}""", "{not json", "\"{not json\"")]
+    public void An_answer_is_json_for_number_and_non_string_fields_and_text_otherwise(
+        string json,
+        string answer,
+        string? expected
+    ) => Assert.Equal(expected, FlowPrompt.Answer(Only(json), answer)?.ToJsonString());
 }

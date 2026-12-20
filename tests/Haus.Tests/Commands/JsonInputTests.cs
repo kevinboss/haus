@@ -1,0 +1,80 @@
+using Haus.Commands;
+
+namespace Haus.Tests.Commands;
+
+public sealed class JsonInputTests : IDisposable
+{
+    private readonly string _dir = Directory.CreateTempSubdirectory("haus-json-input-").FullName;
+
+    public void Dispose() => Directory.Delete(_dir, recursive: true);
+
+    private string FileWith(string content)
+    {
+        var path = Path.Combine(_dir, $"{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, content);
+        return path;
+    }
+
+    [Fact]
+    public void A_missing_from_file_path_fails_validation_and_names_the_path()
+    {
+        var path = Path.Combine(_dir, "missing.json");
+
+        var result = JsonInput.ValidateOptional(null, path);
+
+        Assert.False(result.Successful);
+        Assert.Equal($"--from-file path not found: {path}.", result.Message);
+    }
+
+    [Fact]
+    public void An_existing_file_and_stdin_pass_validation()
+    {
+        Assert.True(JsonInput.ValidateOptional(null, FileWith("{}")).Successful);
+        Assert.True(JsonInput.ValidateOptional(null, "-").Successful);
+    }
+
+    [Fact]
+    public void Read_parses_the_file_and_names_a_file_that_is_not_json()
+    {
+        Assert.Equal(5, JsonInput.Read(null, FileWith("""{"a":5}"""))?.GetProperty("a").GetInt32());
+
+        var bad = FileWith("{oops");
+        var ex = Assert.Throws<InvalidOperationException>(() => JsonInput.Read(null, bad));
+        Assert.Equal($"--from-file {bad} is not valid JSON.", ex.Message);
+    }
+
+    [Fact]
+    public void Invalid_json_is_reported_under_the_option_it_came_from() =>
+        Assert.Equal(
+            "--attributes must be valid JSON.",
+            JsonInput.ValidateJson("{bad", "--attributes").Message
+        );
+
+    [Fact]
+    public void Read_without_input_is_null() => Assert.Null(JsonInput.Read(null, null));
+
+    private sealed record Sample(int Count);
+
+    [Fact]
+    public void ReadAs_deserializes_with_the_home_assistant_naming() =>
+        Assert.Equal(3, JsonInput.ReadAs<Sample>("""{"count":3}""", null)?.Count);
+
+    [Fact]
+    public void ReadAs_names_the_file_whose_json_has_another_shape()
+    {
+        var file = FileWith("""{"count":"three"}""");
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            JsonInput.ReadAs<Sample>(null, file)
+        );
+
+        Assert.StartsWith(
+            $"--from-file {file} does not match the expected Sample shape:",
+            ex.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void ReadAs_without_input_is_null() => Assert.Null(JsonInput.ReadAs<Sample>(null, null));
+}

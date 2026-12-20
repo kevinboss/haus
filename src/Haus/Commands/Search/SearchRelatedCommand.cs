@@ -37,7 +37,7 @@ public sealed partial class SearchRelatedCommand(IAuthService auth, IHassClient 
 
         [CommandOption("-t|--type <TYPE>")]
         [Description(
-            "Item type of <item_id>: area, automation, config_entry, device, entity, floor, group, integration, label, person, scene, script, automation_blueprint, script_blueprint. Default: detected from the ID's shape (entity ID, config entry ID or device ID)."
+            "Item type of <item_id>: area, automation, config_entry, device, entity, floor, group, integration, label, person, scene, script, automation_blueprint, script_blueprint. Default: detected from the ID's shape (entity ID, config entry ID or device ID). An automation, group, person, scene or script entity ID is searched as that type, which finds what it references. Use -t entity to find what references it."
         )]
         public string? Type { get; init; }
 
@@ -85,10 +85,23 @@ public sealed partial class SearchRelatedCommand(IAuthService auth, IHassClient 
         return 0;
     }
 
+    // Home Assistant searches these entities as their own item type, which finds what they
+    // reference. As an entity, the search finds what references them instead.
+    private static readonly string[] EntityItemTypes =
+    [
+        "automation",
+        "group",
+        "person",
+        "scene",
+        "script",
+    ];
+
     internal static string? DetectType(string itemId) =>
         itemId switch
         {
-            _ when EntityId().IsMatch(itemId) => "entity",
+            _ when EntityId().IsMatch(itemId) => EntityItemTypes.FirstOrDefault(t =>
+                itemId.StartsWith($"{t}.", StringComparison.Ordinal)
+            ) ?? "entity",
             _ when Ulid().IsMatch(itemId) => "config_entry",
             _ when DeviceId().IsMatch(itemId) => "device",
             _ => null,

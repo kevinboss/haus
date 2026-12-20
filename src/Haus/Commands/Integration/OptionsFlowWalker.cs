@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Haus.HassClient;
@@ -80,7 +81,7 @@ internal sealed record FlowWalk(
 
 /// <summary>
 /// Carries an options flow through its forms and menus. Each form is submitted with the
-/// caller's input for its step and the current values for every other field.
+/// input for its step and the current values for every other field.
 /// </summary>
 internal sealed class OptionsFlowWalker(IIntegrationClient integration)
 {
@@ -93,30 +94,48 @@ internal sealed class OptionsFlowWalker(IIntegrationClient integration)
     /// Submits every step until the flow ends, which saves the options on success. A form that
     /// comes back for the same step was rejected, and is returned as it is.
     /// </summary>
-    public Task<FlowWalk> SubmitAsync(
+    public async Task<FlowWalk> SubmitAsync(
         string entryId,
         StepInputs inputs,
         CancellationToken cancellationToken
-    ) => WalkAsync(entryId, inputs, _ => false, (_, _) => { }, cancellationToken);
-
-    /// <summary>
-    /// Walks to <paramref name="stepId"/> and returns that step without submitting it. Only
-    /// forms Home Assistant marks as not the last step are submitted on the way, so the walk
-    /// never saves the options.
-    /// </summary>
-    public Task<FlowWalk> WalkToAsync(
-        string entryId,
-        StepInputs inputs,
-        string stepId,
-        CancellationToken cancellationToken
-    ) =>
-        WalkAsync(
-            entryId,
-            inputs,
-            step => step.StepId == stepId,
-            (step, visited) => EnsureNotLastStep(step, stepId, visited),
+    )
+    {
+        var step = await integration.InitOptionsAsync(entryId, cancellationToken);
+        var byStep = inputs.ByStepFrom(step.StepId);
+        string? submitted = null;
+        var walk = await WalkAsync(
+            step,
+            (current, _) =>
+            {
+                if (current.Type == FormType && current.StepId == submitted)
+                    return Task.FromResult<JsonObject?>(null);
+                submitted = current.StepId;
+                return Task.FromResult<JsonObject?>(
+                    byStep.GetValueOrDefault(current.StepId ?? "") ?? []
+                );
+            },
             cancellationToken
         );
+        return walk with { UnusedSteps = byStep.Keys.Except(walk.Steps).ToList() };
+    }
+
+    /// <summary>
+    /// Submits every step with the input <paramref name="ask"/> returns for it, until the flow
+    /// ends. A rejected form comes back to <paramref name="ask"/> with its errors.
+    /// </summary>
+    public async Task<FlowWalk> AskAsync(
+        string entryId,
+        Func<OptionsFlowStep, CancellationToken, Task<JsonObject>> ask,
+        CancellationToken cancellationToken
+    )
+    {
+        var step = await integration.InitOptionsAsync(entryId, cancellationToken);
+        return await WalkAsync(
+            step,
+            async (current, ct) => await ask(current, ct),
+            cancellationToken
+        );
+    }
 
     /// <summary>Starts the flow, returns its first step, and closes the flow again.</summary>
     public async Task<OptionsFlowStep> FirstStepAsync(
@@ -125,79 +144,101 @@ internal sealed class OptionsFlowWalker(IIntegrationClient integration)
     )
     {
         var step = await integration.InitOptionsAsync(entryId, cancellationToken);
-        if (step.Type is FormType or MenuType)
+        if (IsOpen(step))
             await AbortAsync(step.FlowId);
         return step;
     }
 
+    /// <summary>Starts the flow and leaves it open, to be continued with <see cref="ContinueAsync"/>.</summary>
+    public Task<OptionsFlowStep> StartAsync(string entryId, CancellationToken cancellationToken) =>
+        integration.InitOptionsAsync(entryId, cancellationToken);
+
+    /// <summary>The step an open flow is waiting at.</summary>
+    public Task<OptionsFlowStep> CurrentStepAsync(
+        string flowId,
+        CancellationToken cancellationToken
+    ) => integration.GetOptionsAsync(flowId, cancellationToken);
+
+    /// <summary>
+    /// Submits <paramref name="input"/> to the step an open flow is waiting at and returns the
+    /// next one. The flow stays open unless that step ends it.
+    /// </summary>
+    public Task<OptionsFlowStep> ContinueAsync(
+        OptionsFlowStep step,
+        JsonObject input,
+        CancellationToken cancellationToken
+    ) => SubmitStepAsync(step, input, cancellationToken);
+
+    public static bool IsOpen(OptionsFlowStep step) => step.Type is FormType or MenuType;
+
     private async Task<FlowWalk> WalkAsync(
-        string entryId,
-        StepInputs inputs,
-        Func<OptionsFlowStep, bool> isTarget,
-        Action<OptionsFlowStep, IReadOnlyList<string>> beforeSubmit,
+        OptionsFlowStep step,
+        Func<OptionsFlowStep, CancellationToken, Task<JsonObject?>> inputFor,
         CancellationToken cancellationToken
     )
     {
-        var step = await integration.InitOptionsAsync(entryId, cancellationToken);
-        var byStep = inputs.ByStepFrom(step.StepId);
         var visited = new List<string>();
         try
         {
-            while (step.Type is FormType or MenuType && !isTarget(step))
+            while (IsOpen(step) && await inputFor(step, cancellationToken) is { } input)
             {
                 var id = step.StepId ?? "";
-                visited.Add(id);
+                if (visited.LastOrDefault() != id)
+                    visited.Add(id);
                 if (visited.Count > MaxSteps)
                     throw new InvalidOperationException(
                         $"The options flow did not end after {MaxSteps} steps."
                     );
-                beforeSubmit(step, visited);
-
-                var next = await SubmitStepAsync(
-                    step,
-                    byStep.GetValueOrDefault(id),
-                    cancellationToken
-                );
-                var rejected = next.Type == FormType && next.StepId == id;
-                step = next;
-                if (rejected)
-                    break;
+                step = await SubmitStepAsync(step, input, cancellationToken);
             }
-
-            if (isTarget(step))
-                visited.Add(step.StepId ?? "");
-            return new FlowWalk(step, visited, byStep.Keys.Except(visited).ToList());
+            return new FlowWalk(step, visited, []);
         }
         finally
         {
-            if (step.Type is FormType or MenuType)
+            if (IsOpen(step))
                 await AbortAsync(step.FlowId);
         }
     }
 
-    private static void EnsureNotLastStep(
+    // Home Assistant answers input that fails the step's schema with HTTP 400 and
+    // {"errors": {...}} instead of the form, and keeps the flow at that step.
+    private async Task<OptionsFlowStep> SubmitStepAsync(
         OptionsFlowStep step,
-        string target,
-        IReadOnlyList<string> visited
+        JsonObject input,
+        CancellationToken cancellationToken
     )
     {
-        if (step.Type == FormType && step.LastStep != false)
-            throw new InvalidOperationException(
-                $"The flow went through {Path(visited)} without reaching '{target}'. "
-                    + $"'{step.StepId}' is its last step, and submitting it would save the options."
-            );
+        var values = step.Type == MenuType ? MenuChoice(step, input) : FormValues(step, input);
+        try
+        {
+            return await integration.ConfigureOptionsAsync(step.FlowId, values, cancellationToken);
+        }
+        catch (HassApiException ex)
+            when (ex.StatusCode == HttpStatusCode.BadRequest
+                && SchemaErrors(ex.Message) is { } errors
+            )
+        {
+            return step with { Errors = errors };
+        }
     }
 
-    private Task<OptionsFlowStep> SubmitStepAsync(
-        OptionsFlowStep step,
-        JsonObject? input,
-        CancellationToken cancellationToken
-    ) =>
-        integration.ConfigureOptionsAsync(
-            step.FlowId,
-            step.Type == MenuType ? MenuChoice(step, input) : FormValues(step, input),
-            cancellationToken
-        );
+    private static JsonElement? SchemaErrors(string body)
+    {
+        try
+        {
+            return
+                JsonSerializer.Deserialize<JsonElement>(body)
+                    is { ValueKind: JsonValueKind.Object } o
+                && o.TryGetProperty("errors", out var errors)
+                && errors.ValueKind == JsonValueKind.Object
+                ? errors.Clone()
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 
     private static JsonObject FormValues(OptionsFlowStep step, JsonObject? input)
     {
@@ -240,7 +281,8 @@ internal sealed class OptionsFlowWalker(IIntegrationClient integration)
         }
         catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException)
         {
-            // Home Assistant drops an abandoned flow on its own, so a failed abort leaves nothing behind.
+            // A flow that can't be aborted stays open until Home Assistant restarts, and holds
+            // nothing that blocks a new flow for the same entry.
         }
     }
 

@@ -153,12 +153,17 @@ Other helper creation commands are `create-text`, `create-number`,
 
 List integration config entries, inspect their options schema, submit options,
 reload or toggle entries, finish pending reauth flows, reconfigure connections,
-and download redacted diagnostics:
+and download redacted diagnostics.
+`integration configure` without input asks for each field in a terminal, and
+`--start` with `--flow <FLOW_ID>` goes through a multi-step options flow one
+step per call:
 
 ```bash
 haus integration list
 haus integration get 01KKCVMQESC1RV1YQ39ANVHT78
 haus integration configure 01KKCVMQESC1RV1YQ39ANVHT78 --data '{"notify": []}'
+haus integration configure 01KKCVMQESC1RV1YQ39ANVHT78
+haus integration configure 01KKCVMQESC1RV1YQ39ANVHT78 --start
 haus integration reload 01KKCVMQESC1RV1YQ39ANVHT78
 haus integration disable 01KKCVMQESC1RV1YQ39ANVHT78
 haus integration enable 01KKCVMQESC1RV1YQ39ANVHT78

@@ -72,7 +72,7 @@ internal static class ConfigFlow
         WritePorcelainSchema(step);
     }
 
-    private static IEnumerable<(string Id, string Label)> MenuOptions(OptionsFlowStep step) =>
+    public static IEnumerable<(string Id, string Label)> MenuOptions(OptionsFlowStep step) =>
         step.MenuOptions switch
         {
             { ValueKind: JsonValueKind.Array } a => a.EnumerateArray()

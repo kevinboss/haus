@@ -45,6 +45,7 @@ var app = new CommandApp(registrar);
 app.Configure(config =>
 {
     config.SetApplicationName("haus");
+    config.UseStrictParsing();
     config.UseAssemblyInformationalVersion();
     config
         .AddCommand<LoginCommand>("login")

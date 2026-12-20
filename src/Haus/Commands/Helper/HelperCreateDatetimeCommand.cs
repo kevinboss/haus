@@ -11,7 +11,7 @@ public sealed class HelperCreateDatetimeCommand(IAuthService auth, IHassClient c
 {
     public sealed class Settings : HausSettings
     {
-        [CommandOption("--name <NAME>")]
+        [CommandOption("--name <NAME>", isRequired: true)]
         [Description("Display name")]
         public required string Name { get; init; }
 

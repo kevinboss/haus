@@ -66,15 +66,14 @@ public sealed class RepairFixCommand(IAuthService auth, IHassClient client)
             return 1;
         }
 
+        var input = JsonInput.Read(settings.Data, settings.FromFile);
         var label = $"{settings.Domain}/{settings.IssueId}";
         var step = await client.Repairs.StartFixAsync(issue, cancellationToken);
 
         if (step.Type is "create_entry" or "abort" or "external_step")
             return Finish(settings, step, label);
 
-        var raw = TextInput.Resolve(settings.Data, settings.FromFile);
-
-        if (raw is null && !ConfigFlow.IsConfirmation(step))
+        if (input is null && !ConfigFlow.IsConfirmation(step))
         {
             await client.Repairs.AbortFixAsync(step.FlowId, cancellationToken);
 
@@ -100,7 +99,7 @@ public sealed class RepairFixCommand(IAuthService auth, IHassClient client)
             return 0;
         }
 
-        object userInput = raw is null ? new { } : JsonSerializer.Deserialize<JsonElement>(raw);
+        object userInput = input is { } given ? given : new { };
 
         var result = await client.Repairs.SubmitFixAsync(
             issue,

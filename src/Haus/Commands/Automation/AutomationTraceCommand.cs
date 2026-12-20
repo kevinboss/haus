@@ -27,9 +27,10 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
         public bool Last { get; init; }
 
         public override ValidationResult Validate() =>
-            RunId is not null && Last
+            EntityKind.Automation.Validate(AutomationId) is { Successful: false } invalid ? invalid
+            : RunId is not null && Last
                 ? ValidationResult.Error("--run and --last are mutually exclusive.")
-                : ValidationResult.Success();
+            : ValidationResult.Success();
     }
 
     protected override async Task<int> RunAsync(

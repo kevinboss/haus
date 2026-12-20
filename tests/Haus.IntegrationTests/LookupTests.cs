@@ -1,0 +1,65 @@
+namespace Haus.IntegrationTests;
+
+public sealed class LookupTests(HassFixture hass)
+{
+    [Theory]
+    [InlineData("get")]
+    [InlineData("delete")]
+    public async Task Backup_commands_fail_on_an_unknown_backup(string command)
+    {
+        var run = await hass.HausAsync("backup", command, "no_such_backup");
+
+        Assert.True(run.ExitCode == ExitCodes.Failure, run.ToString());
+        Assert.Contains(
+            "Backup not found: no_such_backup. Run `haus backup list` to see them.",
+            run.Text,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public async Task Automation_commands_refuse_an_entity_of_another_domain()
+    {
+        var run = await hass.HausAsync("automation", "enable", "light.kitchen_lights");
+
+        Assert.True(run.ExitCode == ExitCodes.InvalidSettings, run.ToString());
+        Assert.Contains(
+            "light.kitchen_lights is not an automation. Run `haus automation list` to see them.",
+            run.Text,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public async Task Automation_enable_fails_on_an_unknown_automation()
+    {
+        var run = await hass.HausAsync("automation", "enable", "automation.no_such_one");
+
+        Assert.True(run.ExitCode == ExitCodes.Failure, run.ToString());
+        Assert.Contains(
+            "Automation not found: automation.no_such_one.",
+            run.Text,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public async Task Search_finds_what_an_automation_references()
+    {
+        var created = await hass.HausAsync(
+            "automation",
+            "create",
+            "--config-id",
+            "search_check",
+            "--data",
+            """{"alias":"Search check","triggers":[{"trigger":"event","event_type":"search_check"}],"actions":[{"action":"light.turn_on","target":{"entity_id":"light.kitchen_lights"}}]}"""
+        );
+        Assert.True(created.ExitCode == ExitCodes.Success, created.ToString());
+
+        var run = await hass.HausAsync("search", "related", "automation.search_check", "--json");
+
+        Assert.True(run.ExitCode == ExitCodes.Success, run.ToString());
+        Assert.Contains("light.kitchen_lights", run.Out, StringComparison.Ordinal);
+        await hass.HausAsync("automation", "delete", "automation.search_check");
+    }
+}

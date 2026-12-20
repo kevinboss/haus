@@ -125,7 +125,7 @@ Example: `entity rename sensor.temp_123 "Living Room Temperature"`
 ```bash
 dotnet run --project src/Haus -- entity rename-id <old_entity_id> <new_entity_id>
 ```
-Example: `entity rename-id automation.sunday_morning_cleaning automation.weekly_cleaning`. The new ID must share the same domain prefix. **Only the registry entry is renamed — HA does not rewrite references.** Automations, scripts, groups, template entities, and dashboards that use the old ID keep pointing at it (groups go unavailable, templates break). Before a rename, run `search related <old_entity_id>` to see what uses the ID, then update those items after the rename. The command prints a reminder to stderr. (`entity update --new-id` does the same thing as part of the kitchen-sink update command, with the same caveat and warning.)
+Example: `entity rename-id automation.sunday_morning_cleaning automation.weekly_cleaning`. The new ID must share the same domain prefix. **Only the registry entry is renamed — HA does not rewrite references.** Automations, scripts, groups, template entities, and dashboards that use the old ID keep pointing at it (groups go unavailable, templates break). Before a rename, run `search related <old_entity_id> -t entity` to see what uses the ID, then update those items after the rename. The command prints a reminder to stderr. (`entity update --new-id` does the same thing as part of the kitchen-sink update command, with the same caveat and warning.)
 
 ### search related — Find what references an item
 ```bash
@@ -133,6 +133,8 @@ dotnet run --project src/Haus -- search related <item_id> [-t|--type <TYPE>]
 ```
 Lists the automations, scripts, scenes, groups, devices, areas, integrations and other items related to an item.
 Without `--type`, haus works out the type from the ID: `domain.object_id` is an entity, a 26-character ULID is a config entry, and 32 hex characters are a device.
+An entity ID of an automation, group, person, scene or script is searched as that type, which finds what it references (entities, devices, areas, labels, its blueprint) and what it belongs to.
+`-t entity` finds what references it instead, such as a script that calls the automation.
 Any other ID needs `--type`, for example an area or a label. Types: `area`, `automation`, `automation_blueprint`, `config_entry`, `device`, `entity`, `floor`, `group`, `integration`, `label`, `person`, `scene`, `script`, `script_blueprint`.
 Home Assistant only finds references it tracks, such as targets and `entity_id` fields. An entity ID passed as script data, or a script called through `action: script.<name>`, does not show up.
 
@@ -316,7 +318,7 @@ Wraps `automation.turn_off`. Safe to re-run.
 ```bash
 dotnet run --project src/Haus -- automation create (--data '<JSON>' | --from-file <PATH>) [--config-id <ID>]
 ```
-Provide the configuration via `--data` (inline JSON) or `--from-file` (path; use `--from-file=-` for stdin) — exactly one is required. `--config-id` sets the storage config ID; omit it to auto-generate a millisecond-timestamp ID (same convention as the HA UI). When `--config-id` is provided, the entity_id is aligned to `automation.<config-id>` (HA's alias-derived default is overridden). Without it, the entity_id stays alias-derived. Fails if the chosen config ID is already in use.
+Provide the configuration via `--data` (inline JSON) or `--from-file` (path; use `--from-file=-` for stdin) — exactly one is required. `--config-id` sets the storage config ID; omit it to auto-generate a millisecond-timestamp ID (same convention as the HA UI). When `--config-id` is provided, the entity_id is aligned to `automation.<config-id>` (HA's alias-derived default is overridden). Without it, the entity_id stays alias-derived. Fails if the chosen config ID is already in use. The output names the entity_id. Home Assistant saves the config to `automations.yaml` and loads it afterwards, so the command waits up to five seconds for the entity. If none appears, it exits 1: the automation is saved, but `configuration.yaml` probably lacks `automation: !include automations.yaml`.
 
 ### automation update — Update an automation's configuration
 ```bash
@@ -347,7 +349,7 @@ Shows alias, mode, fields, and a sequence summary. Use `--json` for the full con
 ```bash
 dotnet run --project src/Haus -- script create --object-id <ID> (--data '<JSON>' | --from-file <PATH>)
 ```
-`--object-id` is the part after `script.` and becomes the entity name (e.g. `notify_all_phones` → `script.notify_all_phones`). Provide the configuration via `--data` (inline JSON) or `--from-file` (path; use `--from-file=-` for stdin). Useful for wrapping multi-target service calls (e.g. `notify.send_message` to several phones) into a single reusable script.
+`--object-id` is the part after `script.` and becomes the entity name (e.g. `notify_all_phones` → `script.notify_all_phones`). Provide the configuration via `--data` (inline JSON) or `--from-file` (path; use `--from-file=-` for stdin). Useful for wrapping multi-target service calls (e.g. `notify.send_message` to several phones) into a single reusable script. Like `automation create`, it waits up to five seconds for Home Assistant to load the script, and exits 1 if it doesn't (the script is saved in `scripts.yaml`).
 
 ### script update — Update a script's configuration
 ```bash
@@ -377,7 +379,7 @@ For config scenes: shows name, icon, entities and their target states. For runti
 ```bash
 dotnet run --project src/Haus -- scene create (--data '<JSON>' | --from-file <PATH>) [--config-id <ID>]
 ```
-JSON requires `name` and `entities` (a dict mapping entity_id → state string or `{state, ...attrs}` object). `--config-id` sets the storage config ID; omit to auto-generate. Fails if the chosen config ID is already in use.
+JSON requires `name` and `entities` (a dict mapping entity_id → state string or `{state, ...attrs}` object). `--config-id` sets the storage config ID; omit to auto-generate. Fails if the chosen config ID is already in use. The output names the entity_id. Like `automation create`, it waits up to five seconds for Home Assistant to load the scene, and exits 1 if it doesn't (the scene is saved in `scenes.yaml`).
 
 ### scene update — Update a config scene
 ```bash
@@ -401,13 +403,17 @@ Wraps `scene.turn_on`. `--transition` applies to compatible entities (e.g. light
 ```bash
 dotnet run --project src/Haus -- dashboard list
 ```
-Shows every dashboard from the Lovelace registry (`lovelace/dashboards/list`), including the default "Overview" dashboard. Columns: url_path, title, icon, mode (storage/yaml), sidebar visibility, admin-only.
+Shows every dashboard from the Lovelace registry (`lovelace/dashboards/list`), including the default dashboard (`lovelace`). Columns: url_path, title, icon, mode (storage/yaml/auto-gen), sidebar visibility, admin-only.
+
+HA only gives the default dashboard a registry entry on the first start after its config was saved. Until then haus lists it as "Overview" with mode `auto-gen` or, once saved, `storage`. In `auto-gen` mode, HA generates the dashboard from the entities.
 
 ### dashboard get — Show dashboard registry props and view summary
 ```bash
 dotnet run --project src/Haus -- dashboard get <url_path>
 ```
-Use `lovelace` for the default dashboard. Combines `lovelace/dashboards/list` (registry props) with `lovelace/config` (view summary). `--json` returns `{registry, config}`. For dashboards with no saved config yet, the view summary is omitted.
+Combines `lovelace/dashboards/list` (registry props) with `lovelace/config` (view summary). `--json` returns `{registry, config}`.
+
+Use `lovelace` for the default dashboard. For a dashboard with no saved config yet, the view summary is replaced by a hint and `config` is left out. The default dashboard without a registry entry has an empty `id`.
 
 ### dashboard create — Create a new dashboard
 ```bash
@@ -427,11 +433,13 @@ dotnet run --project src/Haus -- dashboard delete <url_path>
 ```
 Removes the dashboard registry entry via `lovelace/dashboards/delete`. HA may refuse to delete the default dashboard.
 
+`update` and `delete` exit 1 on the default dashboard while it has no registry entry, and say to save its config and restart Home Assistant.
+
 ### dashboard config get — Get a dashboard's view config
 ```bash
 dotnet run --project src/Haus -- dashboard config get <url_path>
 ```
-Returns the views/cards config via `lovelace/config`. Default: human-readable summary table of views (title, path, icon, card count). Use `--json` for the full config body — useful for piping into a script that mutates it before calling `dashboard config save`.
+Returns the views/cards config via `lovelace/config`. Default: human-readable summary table of views (title, path, icon, card count). Use `--json` for the full config body, for example to pipe into a script that edits it before calling `dashboard config save`. If a dashboard has no saved config yet, HA generates it from the entities, so the command exits 1 and tells you to save one.
 
 ### dashboard config save — Replace a dashboard's view config
 ```bash
@@ -476,41 +484,56 @@ Shows every config entry (an instance of an integration, e.g. one Dreame vacuum,
 ### integration get — Show config entry details and options schema
 ```bash
 dotnet run --project src/Haus -- integration get <entry_id>
-dotnet run --project src/Haus -- integration get <entry_id> --step <STEP_ID> [--data '<JSON>' | --from-file <PATH>] [--step-data <STEP=JSON>]...
 ```
 Shows entry metadata (domain, title, state, source, supports_options) and, if the entry supports an options flow, the first step's fields (name, type, default, required) or menu options.
 The defaults are the entry's current options.
 Fields inside a section show as `section.field`.
 Current values of secret fields (password fields, and names like `access_code`, `token` or `email`) show as `••••••`, also in `--json`.
 The flow is closed again afterwards, so nothing changes.
-
-`--step` shows a later step of a multi-step flow.
-haus submits the steps before it with `--data` or `--from-file` (for the first step), `--step-data` and the current values, and closes the flow at the requested step.
-It only submits steps that Home Assistant marks as not the last one, so looking never saves anything.
-If the flow would end before reaching the step, the error names the steps it went through.
+Later steps of a multi-step flow only appear after the step before them is submitted. Run `integration configure --start`, or run `integration configure` in a terminal, to step through them.
 
 ### integration configure — Submit options for a config entry
 ```bash
 dotnet run --project src/Haus -- integration configure <entry_id> (--data '<JSON>' | --from-file <PATH>)
 dotnet run --project src/Haus -- integration configure <entry_id> --step-data 'Lan={"cache_size": 5}'
+dotnet run --project src/Haus -- integration configure <entry_id>
+dotnet run --project src/Haus -- integration configure <entry_id> --start
+dotnet run --project src/Haus -- integration configure <entry_id> --flow <FLOW_ID> [--data '<JSON>' | --from-file <PATH>]
 ```
-Runs the options flow to the end and saves the options.
+You can go through the options flow all at once, interactively in a terminal, or one step per call.
+
+**All at once** with `--data`, `--from-file` or `--step-data`: haus runs the flow to the end and saves the options.
 `--data` (or `--from-file`, `--from-file=-` for stdin) gives input for the first step, and repeatable `--step-data STEP=JSON` gives input for a step by its step ID.
 Every field you leave out keeps its current value, inside sections too, so pass only the fields that change.
 A step without input is submitted with its current values.
 A menu step takes `{"next_step_id": "<option>"}`, and without it the error lists the options.
-
-On success it returns the saved options, with secret values masked in the default output.
-
 A name that is not a field of its step is an error that lists the step's fields.
 If Home Assistant rejects a step, the error names the step and its errors, and nothing is saved.
 Input for a step the flow never reached comes with a warning.
+
+**Asked field by field** when run in a terminal without input: haus asks for each field of each step, with the current value as the answer an empty line gives.
+Booleans are yes/no, select fields offer their choices, number fields only take numbers, and secret fields are hidden (an empty answer keeps the current one).
+Fields whose current value is a list or an object take JSON.
+A rejected step shows its errors and is asked again.
+Without a terminal, or with `--json`/`--porcelain`, it fails with a message instead of asking.
+
+**One step per call** for scripts and agents that need to see each step before they fill it:
+`--start` starts the flow and shows its first step and `flow_id`, without submitting anything.
+`--flow <FLOW_ID> --data '<JSON>'` submits the step the flow is at (fields left out keep their current values) and shows the next step, until the last step saves the options.
+`--flow <FLOW_ID>` without `--data` shows the step the flow is at.
+A rejected step shows its errors, and the flow stays at that step.
+`--porcelain` prints `flow_id`, `step_id` and `type`, a blank line, then the fields as with `integration get`. `--json` prints the step.
+A flow stays open in Home Assistant until it ends or Home Assistant restarts.
+
+Home Assistant does not return the saved options, so success only names the entry (and the steps, when there were several).
 
 ### integration reload — Reload a config entry
 ```bash
 dotnet run --project src/Haus -- integration reload <entry_id>
 ```
 The UI's reload button. Applies to entries in `loaded`/`setup_error`/`setup_retry` state. If the integration can't hot-unload, HA reports that a restart is required (the command tells you). Errors with `Entry cannot be reloaded` when the entry isn't in a reloadable state.
+A disabled entry is an error that points to `integration enable`, which loads it.
+If the entry isn't `loaded` after the reload, for example `setup_retry` because a device is offline, the command fails and names the state and HA's reason.
 
 ### integration enable — Enable a disabled config entry
 ```bash
@@ -649,7 +672,7 @@ dotnet run --project src/Haus -- log [-n|--limit <COUNT>] [-l|--level <LEVEL>] [
 ```
 Reads HA's in-memory `system_log` (the same buffer that powers Settings → System → Logs in the UI). Works on every install regardless of how HA is configured to write logs.
 - `-n|--limit` — show only the most recent N entries
-- `-l|--level` — filter by level: `error`, `warning`, `info`, `debug`
+- `-l|--level` — filter by level: `debug`, `info`, `warning`, `error`, `critical`
 - `--with-trace` — include exception stack traces
 
 Newest entries first.
@@ -689,7 +712,7 @@ dotnet run --project src/Haus -- hass reload <domain>
 ### hass restart — Restart Home Assistant
 ```bash
 dotnet run --project src/Haus -- hass restart
-dotnet run --project src/Haus -- hass restart --wait [--timeout 5m]
+dotnet run --project src/Haus -- hass restart --wait [DURATION]
 dotnet run --project src/Haus -- hass restart --force
 ```
 Wraps `homeassistant.restart` and returns as soon as the restart is requested.
@@ -703,7 +726,8 @@ It runs the configuration check first, as the UI does, and exits 1 without resta
 It also lists the enabled entries that came up in `setup_error`, `setup_retry`, `migration_error` or `not_loaded`.
 `--json` returns `elapsed_seconds` and `failed_entries`.
 `--porcelain` prints the failed entries as TSV (`entry_id`, `domain`, `state`, `title`).
-If `--timeout` (default `5m`) runs out, it exits 1 and says which phase it got stuck in.
+It waits at most the duration given after `--wait` (e.g. `--wait 90s`), or `5m` without one.
+If that runs out, it exits 1 and says which phase it got stuck in.
 
 ### hass stop — Stop Home Assistant
 ```bash

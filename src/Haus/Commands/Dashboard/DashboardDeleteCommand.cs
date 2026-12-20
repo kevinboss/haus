@@ -22,11 +22,15 @@ public sealed class DashboardDeleteCommand(IAuthService auth, IHassClient client
         CancellationToken cancellationToken
     )
     {
-        var dashboards = await client.Lovelace.ListDashboardsAsync(cancellationToken);
-        var entry = dashboards.FirstOrDefault(d => d.UrlPath == settings.UrlPath);
+        var entry = await DashboardLookup.FindAsync(client, settings.UrlPath, cancellationToken);
         if (entry is null)
         {
-            OutputHelper.WriteError(settings, $"No dashboard with url_path '{settings.UrlPath}'.");
+            OutputHelper.WriteError(settings, DashboardLookup.NotFound(settings.UrlPath));
+            return 1;
+        }
+        if (!DashboardLookup.IsRegistered(entry))
+        {
+            OutputHelper.WriteError(settings, DashboardLookup.NotRegistered(settings.UrlPath));
             return 1;
         }
 

@@ -22,7 +22,7 @@ public sealed class ScriptCreateCommand(IAuthService auth, IHassClient client)
         [Description("Read configuration JSON from a file (use --from-file=- for stdin)")]
         public string? FromFile { get; init; }
 
-        [CommandOption("--object-id <ID>")]
+        [CommandOption("--object-id <ID>", isRequired: true)]
         [Description(
             "Script object ID — becomes the entity name (e.g. notify_all_phones → script.notify_all_phones)"
         )]
@@ -37,12 +37,18 @@ public sealed class ScriptCreateCommand(IAuthService auth, IHassClient client)
     )
     {
         var objectId = ScriptGetCommand.StripPrefix(settings.ObjectId);
-        var json = TextInput.Resolve(settings.Data, settings.FromFile)!;
-        var config = ParseTyped<ScriptConfig>(json);
+        var config = JsonInput.ReadAs<ScriptConfig>(settings.Data, settings.FromFile)!;
 
         await client.ScriptConfig.SaveAsync(objectId, config, cancellationToken);
 
-        var entityId = $"script.{objectId}";
+        var entry = await EntityKind.Script.WaitForEntityAsync(client, objectId, cancellationToken);
+        if (entry is null)
+        {
+            OutputHelper.WriteError(settings, EntityKind.Script.NotLoaded(objectId));
+            return 1;
+        }
+
+        var entityId = entry.EntityId;
         OutputHelper.WriteResult(
             settings,
             new { action = "created", id = entityId },

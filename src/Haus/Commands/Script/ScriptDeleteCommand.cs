@@ -15,6 +15,9 @@ public sealed class ScriptDeleteCommand(IAuthService auth, IHassClient client)
         [CommandArgument(0, "<script_id>")]
         [Description("Script entity ID (e.g. script.notify_all_phones)")]
         public required string ScriptId { get; init; }
+
+        public override ValidationResult Validate() =>
+            EntityKind.Script.ValidateOptionalDomain(ScriptId);
     }
 
     protected override async Task<int> RunAsync(
