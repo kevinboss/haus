@@ -1,0 +1,176 @@
+using System.Text.Json;
+
+namespace Haus.IntegrationTests;
+
+public sealed class RegistryTests(HassFixture hass)
+{
+    private const string Light = "light.kitchen_lights";
+
+    [Fact]
+    public async Task Area_goes_through_create_get_update_list_and_delete()
+    {
+        var created = await hass.SucceedsAsync(
+            "area",
+            "create",
+            "--json",
+            "--name",
+            "Lifecycle Room",
+            "--icon",
+            "mdi:sofa"
+        );
+        Assert.Equal("lifecycle_room", created.Json.GetProperty("area_id").GetString());
+
+        await hass.SucceedsAsync("area", "update", "lifecycle_room", "--name", "Lifecycle Den");
+
+        var got = await hass.SucceedsAsync("area", "get", "lifecycle_room", "--porcelain");
+        Assert.Contains("name\tLifecycle Den", got.Lines);
+        Assert.Contains("icon\tmdi:sofa", got.Lines);
+
+        var list = await hass.SucceedsAsync("area", "list", "--porcelain");
+        Assert.Contains(list.Lines, l =>
+            l.StartsWith("lifecycle_room\tLifecycle Den\t", StringComparison.Ordinal)
+        );
+
+        var deleted = await hass.SucceedsAsync("area", "delete", "lifecycle_room", "--json");
+        Assert.Equal("deleted", deleted.Json.GetProperty("action").GetString());
+
+        var gone = await hass.HausAsync("area", "get", "lifecycle_room");
+        Assert.True(gone.ExitCode == ExitCodes.Failure, gone.ToString());
+    }
+
+    [Fact]
+    public async Task Label_goes_through_create_update_assign_remove_and_delete()
+    {
+        var created = await hass.SucceedsAsync(
+            "label",
+            "create",
+            "--json",
+            "--name",
+            "Lifecycle Label",
+            "--color",
+            "red"
+        );
+        Assert.Equal("lifecycle_label", created.Json.GetProperty("label_id").GetString());
+
+        await hass.SucceedsAsync(
+            "label",
+            "update",
+            "lifecycle_label",
+            "--description",
+            "Set by a test"
+        );
+        var got = await hass.SucceedsAsync("label", "get", "lifecycle_label", "--porcelain");
+        Assert.Contains("description\tSet by a test", got.Lines);
+
+        var assigned = await hass.SucceedsAsync(
+            "label",
+            "assign",
+            "lifecycle_label",
+            "--entity",
+            Light,
+            "--json"
+        );
+        Assert.Equal(1, assigned.Json.GetProperty("changed").GetInt32());
+        Assert.Contains("lifecycle_label", await EntityLabelsAsync());
+
+        await hass.SucceedsAsync("label", "remove", "lifecycle_label", "--entity", Light);
+        Assert.DoesNotContain("lifecycle_label", await EntityLabelsAsync());
+
+        var deleted = await hass.SucceedsAsync("label", "delete", "lifecycle_label", "--porcelain");
+        Assert.Equal("lifecycle_label", deleted.Out.Trim());
+    }
+
+    [Fact]
+    public async Task Zone_update_changes_the_home_zone()
+    {
+        var updated = await hass.SucceedsAsync(
+            "zone",
+            "update",
+            "zone.home",
+            "--radius",
+            "150",
+            "--json"
+        );
+        Assert.Equal("updated", updated.Json.GetProperty("action").GetString());
+
+        var got = await hass.SucceedsAsync("zone", "get", "zone.home", "--porcelain");
+        Assert.Contains("radius\t150", got.Lines);
+
+        await hass.SucceedsAsync("zone", "update", "zone.home", "--radius", "100");
+    }
+
+    [Fact]
+    public async Task Entity_update_sets_name_area_and_visibility()
+    {
+        const string sensor = "sensor.outside_temperature";
+        await hass.SucceedsAsync("area", "create", "--name", "Lifecycle Hall");
+
+        await hass.SucceedsAsync(
+            "entity",
+            "update",
+            sensor,
+            "--name",
+            "Lifecycle Outside",
+            "--area",
+            "lifecycle_hall",
+            "--hide"
+        );
+        var entity = (await hass.SucceedsAsync("entity", "get", sensor, "--json")).Json;
+        Assert.Equal("Lifecycle Outside", entity.GetProperty("name").GetString());
+        Assert.Equal("lifecycle_hall", entity.GetProperty("area_id").GetString());
+        Assert.Equal("user", entity.GetProperty("hidden_by").GetString());
+
+        await hass.SucceedsAsync("entity", "update", sensor, "--show");
+        entity = (await hass.SucceedsAsync("entity", "get", sensor, "--json")).Json;
+        Assert.Null(OptionalString(entity, "hidden_by"));
+
+        var list = await hass.SucceedsAsync("entity", "list", "--porcelain");
+        Assert.Contains(list.Lines, l =>
+            l.StartsWith($"{sensor}\tLifecycle Outside\t", StringComparison.Ordinal)
+        );
+
+        await hass.SucceedsAsync("area", "delete", "lifecycle_hall");
+    }
+
+    [Fact]
+    public async Task Device_update_sets_and_clears_the_area()
+    {
+        var entity = (await hass.SucceedsAsync("entity", "get", Light, "--json")).Json;
+        var deviceId = entity.GetProperty("device_id").GetString()!;
+        await hass.SucceedsAsync("area", "create", "--name", "Lifecycle Attic");
+
+        var updated = await hass.SucceedsAsync(
+            "device",
+            "update",
+            deviceId,
+            "--area",
+            "lifecycle_attic",
+            "--json"
+        );
+        Assert.Equal(deviceId, updated.Json.GetProperty("id").GetString());
+        Assert.Equal("lifecycle_attic", await DeviceAreaAsync(deviceId));
+
+        await hass.SucceedsAsync("device", "update", deviceId, "--area", "");
+        Assert.Null(await DeviceAreaAsync(deviceId));
+
+        var list = await hass.SucceedsAsync("device", "list", "--porcelain");
+        Assert.Contains(list.Lines, l => l.StartsWith($"{deviceId}\t", StringComparison.Ordinal));
+
+        await hass.SucceedsAsync("area", "delete", "lifecycle_attic");
+    }
+
+    private async Task<List<string?>> EntityLabelsAsync()
+    {
+        var entity = (await hass.SucceedsAsync("entity", "get", Light, "--json")).Json;
+        return [.. entity.GetProperty("labels").EnumerateArray().Select(l => l.GetString())];
+    }
+
+    private async Task<string?> DeviceAreaAsync(string deviceId)
+    {
+        var device = (await hass.SucceedsAsync("device", "get", deviceId, "--json")).Json;
+        return OptionalString(device, "area_id");
+    }
+
+    private static string? OptionalString(JsonElement json, string property) =>
+        json.TryGetProperty(property, out var value) ? value.GetString() : null;
+}

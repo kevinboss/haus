@@ -55,6 +55,14 @@ public sealed class HassFixture : IAsyncLifetime
     public Task<HausRun> HausAsync(params string[] args) =>
         HausRun.StartAsync(args, Url, Token, _xdgConfigHome);
 
+    /// <summary>Runs <c>haus</c> and fails the test unless it succeeds.</summary>
+    public async Task<HausRun> SucceedsAsync(params string[] args)
+    {
+        var run = await HausAsync(args);
+        Assert.True(run.ExitCode == ExitCodes.Success, run.ToString());
+        return run;
+    }
+
     /// <summary>Comments out a line of configuration.yaml until the result is disposed.</summary>
     public async Task<IAsyncDisposable> CommentOutAsync(string line)
     {

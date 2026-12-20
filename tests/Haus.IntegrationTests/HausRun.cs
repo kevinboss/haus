@@ -17,6 +17,11 @@ public sealed partial record HausRun(int ExitCode, string Out, string Err)
 
     public JsonElement Json => JsonElement.Parse(Out);
 
+    public string[] Lines => Out.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>The header of a <c>--porcelain</c> table.</summary>
+    public string Header => Lines[0];
+
     /// <summary>The <c>error</c> of a <c>--json</c> run, which haus writes to stderr.</summary>
     public string? JsonError => JsonElement.Parse(Err).GetProperty("error").GetString();
 
