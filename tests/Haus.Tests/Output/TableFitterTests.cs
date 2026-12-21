@@ -76,6 +76,18 @@ public sealed class TableFitterTests
         Assert.Equal([10, 25, 25], widths);
     }
 
+    [Theory]
+    [InlineData(61, new[] { 10, 26, 25 })]
+    [InlineData(59, new[] { 10, 25, 24 })]
+    public void Shrink_uses_every_cell_when_the_cut_columns_cannot_share_it_evenly(
+        int available,
+        int[] expected
+    ) =>
+        Assert.Equal(
+            expected,
+            TableFitter.Shrink(natural: [10, 50, 30], lower: [5, 7, 5], available: available)
+        );
+
     [Fact]
     public void Shrink_never_goes_below_the_lower_bound()
     {

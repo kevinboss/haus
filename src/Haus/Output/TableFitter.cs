@@ -55,7 +55,17 @@ public sealed class TableFitter : IRenderHook
             else
                 high = cap - 1;
         }
-        return WidthsFor(low);
+
+        var widths = WidthsFor(low);
+        var cut = Enumerable
+            .Range(0, widths.Length)
+            .Where(c => widths[c] < natural[c])
+            .OrderByDescending(c => natural[c] - widths[c])
+            .ToList();
+        var spare = available - widths.Sum();
+        foreach (var c in cut.Take(spare))
+            widths[c]++;
+        return widths;
     }
 
     private static void Truncate(Table table, int[] widths, RenderOptions options)
