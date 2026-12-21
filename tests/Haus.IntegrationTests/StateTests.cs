@@ -32,7 +32,8 @@ public sealed class StateTests(HassFixture hass)
         Assert.Contains(list.Lines, l => l.StartsWith($"{sensor}\t42\t", StringComparison.Ordinal));
 
         var deleted = await hass.SucceedsAsync("state", "delete", sensor, "--json");
-        Assert.Equal(sensor, deleted.Json.GetProperty("deleted").GetString());
+        Assert.Equal("deleted", deleted.Json.GetProperty("action").GetString());
+        Assert.Equal(sensor, deleted.Json.GetProperty("entity_id").GetString());
 
         var gone = await hass.HausAsync("state", "get", sensor);
         Assert.True(gone.ExitCode == ExitCodes.Failure, gone.ToString());

@@ -58,7 +58,7 @@ public sealed class SceneDeleteCommand(IAuthService auth, IHassClient client)
 
         OutputHelper.WriteResult(
             settings,
-            new { deleted = settings.SceneId },
+            new { action = "deleted", entity_id = settings.SceneId },
             () =>
                 AnsiConsole.MarkupLine(
                     $"[green]Deleted[/] [bold]{settings.SceneId.EscapeMarkup()}[/]"

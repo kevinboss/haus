@@ -86,7 +86,7 @@ public sealed class ScriptCreateCommand(IAuthService auth, IHassClient client)
         var entityId = entry.EntityId;
         OutputHelper.WriteResult(
             settings,
-            new { action = "created", id = entityId },
+            new { action = "created", entity_id = entityId },
             () => AnsiConsole.MarkupLine($"[green]Created[/] [bold]{entityId.EscapeMarkup()}[/]"),
             () => Console.WriteLine(entityId)
         );

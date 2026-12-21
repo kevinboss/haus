@@ -59,7 +59,7 @@ public sealed class SkillInstallCommand : CliCommand<SkillInstallCommand.Setting
 
         OutputHelper.WriteResult(
             settings,
-            new { path = targetFile },
+            new { action = "installed", path = targetFile },
             humanOutput: () =>
                 AnsiConsole.MarkupLine(
                     $"[green]Installed[/] skill to [bold]{targetFile.EscapeMarkup()}[/]"

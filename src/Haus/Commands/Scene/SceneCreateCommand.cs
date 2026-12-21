@@ -90,7 +90,7 @@ public sealed class SceneCreateCommand(IAuthService auth, IHassClient client)
             new
             {
                 action = "created",
-                id = configId,
+                config_id = configId,
                 entity_id = entry.EntityId,
             },
             () =>

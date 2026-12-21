@@ -94,6 +94,7 @@ public sealed class ServiceCallCommand(IAuthService auth, IHassClient client)
             settings,
             new
             {
+                action = "called",
                 domain,
                 service,
                 result,

@@ -70,7 +70,12 @@ public abstract class AutomationStateCommand(
 
         OutputHelper.WriteResult(
             settings,
-            new { entity_id = settings.AutomationId, state = newState },
+            new
+            {
+                action = pastTense.ToLowerInvariant(),
+                entity_id = settings.AutomationId,
+                state = newState,
+            },
             () =>
                 AnsiConsole.MarkupLine(
                     $"[{color}]{pastTense}[/] [bold]{settings.AutomationId.EscapeMarkup()}[/] → [bold]{newState}[/]"

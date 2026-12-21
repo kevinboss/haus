@@ -64,7 +64,12 @@ public sealed class EventFireCommand(IAuthService auth, IHassClient client)
 
         OutputHelper.WriteResult(
             settings,
-            new { event_type = settings.EventType, result },
+            new
+            {
+                action = "fired",
+                event_type = settings.EventType,
+                result,
+            },
             () =>
                 AnsiConsole.MarkupLine(
                     $"[green]Fired[/] [bold]{settings.EventType.EscapeMarkup()}[/]"

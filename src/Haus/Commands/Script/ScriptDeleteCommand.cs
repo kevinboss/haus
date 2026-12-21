@@ -53,7 +53,7 @@ public sealed class ScriptDeleteCommand(IAuthService auth, IHassClient client)
 
         OutputHelper.WriteResult(
             settings,
-            new { deleted = settings.ScriptId },
+            new { action = "deleted", entity_id = settings.ScriptId },
             () =>
                 AnsiConsole.MarkupLine(
                     $"[green]Deleted[/] [bold]{settings.ScriptId.EscapeMarkup()}[/]"

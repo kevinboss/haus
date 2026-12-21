@@ -72,7 +72,7 @@ public sealed class CreateTests(HassFixture hass)
         );
 
         Assert.True(run.ExitCode == ExitCodes.Success, run.ToString());
-        Assert.Equal("script.load_check", run.Json.GetProperty("id").GetString());
+        Assert.Equal("script.load_check", run.Json.GetProperty("entity_id").GetString());
         await hass.HausAsync("script", "delete", "script.load_check");
     }
 

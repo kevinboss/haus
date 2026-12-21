@@ -113,6 +113,7 @@ public sealed class UpdateInstallCommand(IAuthService auth, IHassClient client)
             settings,
             new
             {
+                action = "installed",
                 entity_id = settings.EntityId,
                 installed_version = state.Attributes.InstalledVersion,
                 target_version = target,

@@ -28,7 +28,7 @@ public sealed class HassStopCommand(IAuthService auth, IHassClient client)
 
         OutputHelper.WriteResult(
             settings,
-            new { action = "stop" },
+            new { action = "stop_requested" },
             () =>
                 AnsiConsole.MarkupLine(
                     "[green]Stopping[/] Home Assistant… (a supervisor/OS install will restart it)"

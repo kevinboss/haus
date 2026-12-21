@@ -61,7 +61,7 @@ public sealed class AutomationDeleteCommand(IAuthService auth, IHassClient clien
 
         OutputHelper.WriteResult(
             settings,
-            new { deleted = settings.AutomationId },
+            new { action = "deleted", entity_id = settings.AutomationId },
             () =>
                 AnsiConsole.MarkupLine(
                     $"[green]Deleted[/] [bold]{settings.AutomationId.EscapeMarkup()}[/]"

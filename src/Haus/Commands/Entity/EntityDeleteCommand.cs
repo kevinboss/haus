@@ -43,7 +43,7 @@ public sealed class EntityDeleteCommand(IAuthService auth, IHassClient client)
 
         OutputHelper.WriteResult(
             settings,
-            new { action = "removed", id = settings.EntityId },
+            new { action = "deleted", entity_id = settings.EntityId },
             () =>
                 AnsiConsole.MarkupLine(
                     $"[green]Removed[/] [bold]{settings.EntityId.EscapeMarkup()}[/]"

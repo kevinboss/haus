@@ -207,7 +207,7 @@ public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
     {
         OutputHelper.WriteResult(
             settings,
-            new { action = "updated", id = settings.ZoneId },
+            new { action = "updated", entity_id = settings.ZoneId },
             () =>
                 AnsiConsole.MarkupLine(
                     $"[green]Updated[/] [bold]{settings.ZoneId.EscapeMarkup()}[/]"

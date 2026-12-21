@@ -173,7 +173,7 @@ public sealed class EntityUpdateCommand(IAuthService auth, IHassClient client)
 
         OutputHelper.WriteResult(
             settings,
-            new { action = "updated", id = finalId },
+            new { action = "updated", entity_id = finalId },
             () => AnsiConsole.MarkupLine($"[green]Updated[/] [bold]{finalId.EscapeMarkup()}[/]"),
             () => Console.WriteLine(finalId)
         );

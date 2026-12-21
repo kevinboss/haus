@@ -102,7 +102,7 @@ public sealed class AutomationCreateCommand(IAuthService auth, IHassClient clien
             new
             {
                 action = "created",
-                id = configId,
+                config_id = configId,
                 entity_id = entityId,
             },
             () =>

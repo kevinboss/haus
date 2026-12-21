@@ -47,7 +47,7 @@ public sealed class LifecycleTests(HassFixture hass)
         );
 
         var deleted = await hass.SucceedsAsync("automation", "delete", Automation, "--json");
-        Assert.Equal(Automation, deleted.Json.GetProperty("deleted").GetString());
+        Assert.Equal(Automation, deleted.Json.GetProperty("entity_id").GetString());
 
         var gone = await hass.HausAsync("automation", "get", Automation);
         Assert.True(gone.ExitCode == ExitCodes.Failure, gone.ToString());
@@ -87,7 +87,7 @@ public sealed class LifecycleTests(HassFixture hass)
         );
 
         var deleted = await hass.SucceedsAsync("script", "delete", script, "--json");
-        Assert.Equal(script, deleted.Json.GetProperty("deleted").GetString());
+        Assert.Equal(script, deleted.Json.GetProperty("entity_id").GetString());
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public sealed class LifecycleTests(HassFixture hass)
         Assert.Equal("off", light.GetString());
 
         var activated = await hass.SucceedsAsync("scene", "activate", scene, "--json");
-        Assert.Equal(scene, activated.Json.GetProperty("activated").GetString());
+        Assert.Equal(scene, activated.Json.GetProperty("entity_id").GetString());
 
         var list = await hass.SucceedsAsync("scene", "list", "--porcelain");
         Assert.Contains(list.Lines, l =>

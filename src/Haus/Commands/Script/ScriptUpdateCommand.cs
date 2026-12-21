@@ -67,7 +67,7 @@ public sealed class ScriptUpdateCommand(IAuthService auth, IHassClient client)
 
         OutputHelper.WriteResult(
             settings,
-            new { action = "updated", id = settings.ScriptId },
+            new { action = "updated", entity_id = settings.ScriptId },
             () =>
                 AnsiConsole.MarkupLine(
                     $"[green]Updated[/] [bold]{settings.ScriptId.EscapeMarkup()}[/]"

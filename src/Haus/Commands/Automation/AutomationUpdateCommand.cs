@@ -91,7 +91,7 @@ public sealed class AutomationUpdateCommand(IAuthService auth, IHassClient clien
 
         OutputHelper.WriteResult(
             settings,
-            new { action = "updated", id = settings.AutomationId },
+            new { action = "updated", entity_id = settings.AutomationId },
             () =>
                 AnsiConsole.MarkupLine(
                     $"[green]Updated[/] [bold]{settings.AutomationId.EscapeMarkup()}[/]"

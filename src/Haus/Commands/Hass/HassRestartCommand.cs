@@ -111,7 +111,7 @@ public sealed class HassRestartCommand(IAuthService auth, IHassClient client)
     private static void WriteRequested(Settings settings) =>
         OutputHelper.WriteResult(
             settings,
-            new { action = "restart" },
+            new { action = "restart_requested" },
             () =>
                 AnsiConsole.MarkupLine(
                     "[green]Restart requested.[/] Home Assistant will be unavailable for a moment."
@@ -124,7 +124,7 @@ public sealed class HassRestartCommand(IAuthService auth, IHassClient client)
             settings,
             new
             {
-                action = "restart",
+                action = "restarted",
                 elapsed_seconds = Math.Round(outcome.Elapsed.TotalSeconds),
                 failed_entries = outcome.FailedEntries,
             },

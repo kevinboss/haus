@@ -84,7 +84,7 @@ public sealed class SceneUpdateCommand(IAuthService auth, IHassClient client)
 
         OutputHelper.WriteResult(
             settings,
-            new { action = "updated", id = settings.SceneId },
+            new { action = "updated", entity_id = settings.SceneId },
             () =>
                 AnsiConsole.MarkupLine(
                     $"[green]Updated[/] [bold]{settings.SceneId.EscapeMarkup()}[/]"
