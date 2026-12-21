@@ -292,8 +292,7 @@ internal sealed class OptionsFlowWalker(IIntegrationClient integration)
         var filled = FlowForm.Fill(fields, input);
         if (filled.UnknownFields.Count > 0)
             throw new InvalidOperationException(
-                $"Step '{step.StepId}' has no field {string.Join(", ", filled.UnknownFields)}. "
-                    + $"Its fields: {string.Join(", ", FlowForm.Flatten(fields).Select(f => f.Name))}."
+                FlowForm.UnknownFields(step.StepId, fields, filled.UnknownFields)
             );
         return filled.Values;
     }

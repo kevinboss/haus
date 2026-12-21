@@ -211,6 +211,53 @@ internal static partial class FlowForm
             var node => node.ToJsonString(),
         };
 
+    /// <summary>
+    /// The --data placeholder to show for a step: <c>{...}</c>, or the nesting of the first
+    /// section's first field when the step has a section.
+    /// </summary>
+    public static string DataExample(IReadOnlyList<FlowField> fields) =>
+        fields.FirstOrDefault(f => f.IsSection && f.Fields.Count > 0) is { } section
+            ? SectionExample(section.Name, section.Fields[0].Name)
+            : "{...}";
+
+    /// <summary>The fields of a step as a list, each section followed by its fields in parentheses.</summary>
+    public static string Describe(IReadOnlyList<FlowField> fields) =>
+        string.Join(
+            ", ",
+            fields.Select(f =>
+                f.IsSection
+                    ? $"{f.Name} ({string.Join(", ", f.Fields.Select(c => c.Name))})"
+                    : f.Name
+            )
+        );
+
+    /// <summary>
+    /// The error for names a step has no field for. A section field given as section.field
+    /// gets a nested JSON example instead of the list of fields.
+    /// </summary>
+    public static string UnknownFields(
+        string? stepId,
+        IReadOnlyList<FlowField> fields,
+        IReadOnlyList<string> unknown
+    )
+    {
+        var start = $"Step '{stepId}' has no field {string.Join(", ", unknown)}. ";
+        var dotted = unknown
+            .Select(name => name.Split('.', 2))
+            .FirstOrDefault(parts =>
+                parts.Length == 2
+                && fields.Any(f =>
+                    f.IsSection && f.Name == parts[0] && f.Fields.Any(c => c.Name == parts[1])
+                )
+            );
+        return dotted is null
+            ? $"{start}Its fields: {Describe(fields)}."
+            : $"{start}Fields in a section go inside it: {SectionExample(dotted[0], dotted[1])}.";
+    }
+
+    private static string SectionExample(string section, string field) =>
+        $"{{\"{section}\": {{\"{field}\": ...}}}}";
+
     /// <summary>Every field, with section fields as section.field, in schema order.</summary>
     public static IEnumerable<(string Name, FlowField Field)> Flatten(
         IReadOnlyList<FlowField> fields

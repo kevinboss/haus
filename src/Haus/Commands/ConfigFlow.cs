@@ -32,7 +32,12 @@ internal static class ConfigFlow
         {
             case "form":
                 WriteFormSchema(step);
-                WriteHint(submitHint);
+                WriteHint(
+                    submitHint.Replace(
+                        "{...}",
+                        FlowForm.DataExample(FlowForm.Parse(step.DataSchema))
+                    )
+                );
                 break;
             case "external_step":
                 AnsiConsole.MarkupLine(
@@ -147,7 +152,7 @@ internal static class ConfigFlow
 
     public static void WriteFormSchema(OptionsFlowStep step)
     {
-        var fields = FlowForm.Flatten(FlowForm.Parse(step.DataSchema)).ToList();
+        var fields = FlowForm.Parse(step.DataSchema);
         if (fields.Count == 0)
         {
             AnsiConsole.MarkupLine(
@@ -162,15 +167,27 @@ internal static class ConfigFlow
             .AddColumn("Type")
             .AddColumn("Default")
             .AddColumn("Required");
-        foreach (var (name, field) in fields)
-            table.AddRow(
-                name.EscapeMarkup(),
-                field.Type.EscapeMarkup(),
-                FlowForm.Display(field).EscapeMarkup(),
-                field.Required ? "[yellow]yes[/]" : "[dim]no[/]"
-            );
+        foreach (var field in fields)
+        {
+            if (!field.IsSection)
+            {
+                AddFieldRow(table, field.Name, field);
+                continue;
+            }
+            table.AddRow(field.Name.EscapeMarkup(), "section", "", "");
+            foreach (var inner in field.Fields)
+                AddFieldRow(table, $"  {inner.Name}", inner);
+        }
         AnsiConsole.Write(table);
     }
+
+    private static void AddFieldRow(Table table, string name, FlowField field) =>
+        table.AddRow(
+            name.EscapeMarkup(),
+            field.Type.EscapeMarkup(),
+            FlowForm.Display(field).EscapeMarkup(),
+            field.Required ? "[yellow]yes[/]" : "[dim]no[/]"
+        );
 
     public static void WritePorcelainSchema(OptionsFlowStep step) =>
         OutputHelper.WriteColumns(

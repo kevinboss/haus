@@ -488,7 +488,8 @@ dotnet run --project src/Haus -- integration get <entry_id>
 ```
 Shows entry metadata (domain, title, state, source, supports_options) and, if the entry supports an options flow, the first step's fields (name, type, default, required) or menu options.
 The defaults are the entry's current options.
-Fields inside a section show as `section.field`.
+A section shows as its own row with its fields indented below it. In `--data`, pass those fields inside the section object: `{"advanced": {"debug": true}}`.
+`--porcelain` names them `section.field`.
 Current values of secret fields (password fields, and names like `access_code`, `token` or `api_key`) show as `••••••`, also in `--json`.
 The flow is closed again afterwards, so nothing changes.
 Later steps of a multi-step flow only appear after the step before them is submitted. Run `integration configure --start`, or run `integration configure` in a terminal, to step through them.

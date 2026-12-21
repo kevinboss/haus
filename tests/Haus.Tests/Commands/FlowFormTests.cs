@@ -79,6 +79,29 @@ public sealed class FlowFormTests
     }
 
     [Fact]
+    public void A_section_field_given_with_a_dot_is_told_how_to_nest_it() =>
+        Assert.Equal(
+            """Step 'lan' has no field advanced.debug. Fields in a section go inside it: {"advanced": {"debug": ...}}.""",
+            FlowForm.UnknownFields("lan", Fields(), ["advanced.debug"])
+        );
+
+    [Fact]
+    public void Other_unknown_names_get_the_fields_with_each_section_grouped() =>
+        Assert.Equal(
+            "Step 'lan' has no field cache. Its fields: host, pin, access_code, hide_members, "
+                + "cache_size, update_key_info, advanced (image_cache, debug).",
+            FlowForm.UnknownFields("lan", Fields(), ["cache"])
+        );
+
+    [Fact]
+    public void The_data_example_shows_the_nesting_of_a_section() =>
+        Assert.Equal("""{"advanced": {"image_cache": ...}}""", FlowForm.DataExample(Fields()));
+
+    [Fact]
+    public void The_data_example_without_a_section_is_a_placeholder() =>
+        Assert.Equal("{...}", FlowForm.DataExample(Fields().Where(f => !f.IsSection).ToList()));
+
+    [Fact]
     public void Display_masks_password_fields_and_secret_names_but_only_their_strings()
     {
         var shown = FlowForm
