@@ -33,7 +33,7 @@ public sealed class IntegrationConfigureCommand(IAuthService auth, IHassClient c
     private static readonly Option<string[]> StepDataOption = new("--step-data")
     {
         Description =
-            "Options JSON for one step of a multi-step flow, by step ID (repeatable), e.g. --step-data Lan='{\"cache_size\": 5}'",
+            "Options JSON for one step of a multi-step flow, by step ID (repeatable), e.g. --step-data Lan='{\"cache_size\": 5}'. Pass one per visit, in order, when a step repeats.",
         HelpName = "STEP=JSON",
     };
 
@@ -191,11 +191,11 @@ public sealed class IntegrationConfigureCommand(IAuthService auth, IHassClient c
 
     private static int WriteWalk(Settings settings, FlowWalk walk)
     {
-        if (walk.UnusedSteps.Count > 0)
+        if (walk.Unused.Count > 0)
             OutputHelper.WriteWarning(
                 settings,
-                $"The flow had no step {string.Join(", ", walk.UnusedSteps)}, so that input was not used. "
-                    + $"It went through {OptionsFlowWalker.Path(walk.Steps)}."
+                $"Some --step-data input was not used: {string.Join(", ", walk.Unused.Select(u => $"{u.Count} for {u.Step}"))}. "
+                    + $"The flow went through {OptionsFlowWalker.Path(walk.Steps)}."
             );
 
         return walk.Step.Type switch

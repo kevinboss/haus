@@ -237,18 +237,84 @@ public sealed class OptionsFlowWalkerTests
         );
     }
 
+    private const string Menu = """["Lan","done"]""";
+
+    private static FakeFlow LoopingMenu() =>
+        new(
+            Step("menu", "init", menu: Menu),
+            Step("form", "Lan", LanFields),
+            Step("menu", "init", menu: Menu),
+            Step("create_entry")
+        );
+
     [Fact]
-    public async Task Input_for_a_step_the_flow_never_reached_is_reported()
+    public async Task A_step_visited_again_takes_its_next_input()
+    {
+        var flow = LoopingMenu();
+
+        var walk = await new OptionsFlowWalker(flow.Client()).SubmitAsync(
+            "e1",
+            Inputs(
+                null,
+                """init={"next_step_id":"Lan"}""",
+                """Lan={"cache_size":5}""",
+                """init={"next_step_id":"done"}"""
+            ),
+            Ct
+        );
+
+        Assert.Equal("create_entry", walk.Step.Type);
+        Assert.Equal(["init", "Lan", "init"], walk.Steps);
+        Assert.Equal(
+            [
+                """{"next_step_id":"Lan"}""",
+                """{"host":"192.168.1.40","cache_size":5}""",
+                """{"next_step_id":"done"}""",
+            ],
+            flow.Submitted
+        );
+        Assert.Empty(walk.Unused);
+    }
+
+    [Fact]
+    public async Task A_step_that_comes_back_with_no_input_left_stops_the_flow()
+    {
+        var flow = LoopingMenu();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new OptionsFlowWalker(flow.Client()).SubmitAsync(
+                "e1",
+                Inputs(null, """init={"next_step_id":"Lan"}"""),
+                Ct
+            )
+        );
+
+        Assert.Equal(
+            "The flow reached step 'init' for visit 2, but it was given only one input. "
+                + "Nothing was saved. Pass --step-data init='{...}' once for each visit, in order.",
+            ex.Message
+        );
+        Assert.Equal(2, flow.Submitted.Count);
+        Assert.Equal(1, flow.Aborts);
+    }
+
+    [Fact]
+    public async Task Input_the_flow_did_not_use_is_counted_by_step()
     {
         var flow = new FakeFlow(Step("form", "init", InitFields), Step("create_entry"));
 
         var walk = await new OptionsFlowWalker(flow.Client()).SubmitAsync(
             "e1",
-            Inputs(null, """Lan={"cache_size":5}"""),
+            Inputs(
+                null,
+                """init={"printer_mode":"lan"}""",
+                """init={"printer_mode":"cloud"}""",
+                """Lan={"cache_size":5}"""
+            ),
             Ct
         );
 
-        Assert.Equal(["Lan"], walk.UnusedSteps);
+        Assert.Equal([new UnusedInput("init", 1), new UnusedInput("Lan", 1)], walk.Unused);
     }
 
     [Theory]

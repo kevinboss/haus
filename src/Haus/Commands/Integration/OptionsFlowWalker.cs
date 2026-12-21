@@ -7,42 +7,51 @@ namespace Haus.Commands.Integration;
 
 /// <summary>
 /// Input for an options flow: <see cref="FirstStep"/> from --data for whichever step comes
-/// first, and <see cref="ByStep"/> from --step-data STEP=JSON by step ID.
+/// first, and <see cref="ByStep"/> from --step-data STEP=JSON by step ID, in the order given.
 /// </summary>
 internal sealed record StepInputs(
     JsonObject? FirstStep,
-    IReadOnlyDictionary<string, JsonObject> ByStep
+    IReadOnlyDictionary<string, IReadOnlyList<JsonObject>> ByStep
 )
 {
     public static StepInputs Parse(string? firstStep, IEnumerable<string> stepData)
     {
-        var byStep = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        var byStep = new Dictionary<string, List<JsonObject>>(StringComparer.Ordinal);
         foreach (var item in stepData)
         {
             var (step, json) = Split(item);
-            byStep[step] = JsonNode.Parse(json)!.AsObject();
+            if (!byStep.TryGetValue(step, out var inputs))
+                byStep[step] = inputs = [];
+            inputs.Add(JsonNode.Parse(json)!.AsObject());
         }
         return new StepInputs(
             firstStep is null ? null : JsonNode.Parse(firstStep)?.AsObject(),
-            byStep
+            byStep.ToDictionary(
+                p => p.Key,
+                IReadOnlyList<JsonObject> (p) => p.Value,
+                StringComparer.Ordinal
+            )
         );
     }
 
     /// <summary>
-    /// The input by step ID once the flow's first step is known, with --data filed under it.
+    /// The input to hand out visit by visit once the flow's first step is known, with --data
+    /// filed under it.
     /// </summary>
-    public IReadOnlyDictionary<string, JsonObject> ByStepFrom(string? firstStepId)
+    public StepQueue QueueFrom(string? firstStepId)
     {
         if (FirstStep is null || firstStepId is null)
-            return ByStep;
+            return new StepQueue(ByStep);
         if (ByStep.ContainsKey(firstStepId))
             throw new InvalidOperationException(
                 $"Both --data and --step-data {firstStepId}= give input for the first step. Pass one of them."
             );
-        return new Dictionary<string, JsonObject>(ByStep, StringComparer.Ordinal)
-        {
-            [firstStepId] = FirstStep,
-        };
+        return new StepQueue(
+            new Dictionary<string, IReadOnlyList<JsonObject>>(ByStep, StringComparer.Ordinal)
+            {
+                [firstStepId] = [FirstStep],
+            }
+        );
     }
 
     /// <summary>An error message for the first --step-data item that is not STEP=JSON object.</summary>
@@ -73,10 +82,49 @@ internal sealed record StepInputs(
     }
 }
 
+/// <summary>
+/// Hands out the input for each visit to a step, in the order it was given. A step without
+/// input gets an empty object, so every field keeps its current value.
+/// </summary>
+internal sealed class StepQueue(IReadOnlyDictionary<string, IReadOnlyList<JsonObject>> byStep)
+{
+    private readonly Dictionary<string, Queue<JsonObject>> _left = byStep.ToDictionary(
+        p => p.Key,
+        p => new Queue<JsonObject>(p.Value),
+        StringComparer.Ordinal
+    );
+    private readonly Dictionary<string, int> _visits = new(StringComparer.Ordinal);
+
+    public JsonObject Next(string stepId)
+    {
+        var visit = _visits[stepId] = _visits.GetValueOrDefault(stepId) + 1;
+        if (!_left.TryGetValue(stepId, out var left))
+            return [];
+        if (left.TryDequeue(out var input))
+            return input;
+
+        var given = byStep[stepId].Count;
+        throw new InvalidOperationException(
+            $"The flow reached step '{stepId}' for visit {visit}, but it was given "
+                + $"{(given == 1 ? "only one input" : $"only {given} inputs")}. Nothing was saved. "
+                + $"Pass --step-data {stepId}='{{...}}' once for each visit, in order."
+        );
+    }
+
+    /// <summary>How many inputs each step had left when the flow ended, for the steps with any.</summary>
+    public IReadOnlyList<UnusedInput> Unused() =>
+        _left
+            .Where(p => p.Value.Count > 0)
+            .Select(p => new UnusedInput(p.Key, p.Value.Count))
+            .ToList();
+}
+
+internal sealed record UnusedInput(string Step, int Count);
+
 internal sealed record FlowWalk(
     OptionsFlowStep Step,
     IReadOnlyList<string> Steps,
-    IReadOnlyList<string> UnusedSteps
+    IReadOnlyList<UnusedInput> Unused
 );
 
 /// <summary>
@@ -101,7 +149,7 @@ internal sealed class OptionsFlowWalker(IIntegrationClient integration)
     )
     {
         var step = await integration.InitOptionsAsync(entryId, cancellationToken);
-        var byStep = inputs.ByStepFrom(step.StepId);
+        var queue = inputs.QueueFrom(step.StepId);
         string? submitted = null;
         var walk = await WalkAsync(
             step,
@@ -110,13 +158,11 @@ internal sealed class OptionsFlowWalker(IIntegrationClient integration)
                 if (current.Type == FormType && current.StepId == submitted)
                     return Task.FromResult<JsonObject?>(null);
                 submitted = current.StepId;
-                return Task.FromResult<JsonObject?>(
-                    byStep.GetValueOrDefault(current.StepId ?? "") ?? []
-                );
+                return Task.FromResult<JsonObject?>(queue.Next(current.StepId ?? ""));
             },
             cancellationToken
         );
-        return walk with { UnusedSteps = byStep.Keys.Except(walk.Steps).ToList() };
+        return walk with { Unused = queue.Unused() };
     }
 
     /// <summary>

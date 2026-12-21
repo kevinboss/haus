@@ -504,12 +504,14 @@ You can go through the options flow all at once, interactively in a terminal, or
 
 **All at once** with `--data`, `--from-file` or `--step-data`: haus runs the flow to the end and saves the options.
 `--data` (or `--from-file`, `--from-file=-` for stdin) gives input for the first step, and repeatable `--step-data STEP=JSON` gives input for a step by its step ID.
+A step the flow visits more than once, such as a menu it returns to, takes one `--step-data` per visit, in the order given.
+If the flow reaches a step again after its input has run out, haus stops, names the step, and saves nothing.
 Every field you leave out keeps its current value, inside sections too, so pass only the fields that change.
 A step without input is submitted with its current values.
 A menu step takes `{"next_step_id": "<option>"}`, and without it the error lists the options.
 A name that is not a field of its step is an error that lists the step's fields.
 If Home Assistant rejects a step, the error names the step and its errors, and nothing is saved.
-Input for a step the flow never reached comes with a warning.
+Input the flow did not use comes with a warning that counts it per step.
 
 **Asked field by field** when run in a terminal without input: haus asks for each field of each step, with the current value as the answer an empty line gives.
 Booleans are yes/no, select fields offer their choices, number fields only take numbers, and secret fields are hidden (an empty answer keeps the current one).
