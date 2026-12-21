@@ -17,7 +17,7 @@ dotnet csharpier format .
 - **HA Communication**: in-house `Haus.HassClient` library. `IHassClient` groups the API by topic and hides whether a call goes over REST (`IHassApiClient`) or WebSocket (`IHassWebSocketClient`). No third-party HA SDK.
 - **Serialization**: `System.Text.Json`
 - **DI**: `Microsoft.Extensions.DependencyInjection`
-- **Testing**: xUnit v3 on Microsoft.Testing.Platform in `tests/Haus.Tests` (`dotnet test --project tests/Haus.Tests`). It covers logic that runs without Home Assistant, with the REST client behind a fake `HttpMessageHandler`. `tests/Haus.IntegrationTests` runs the `haus` build as a process against Home Assistant in a Testcontainers container. Run it with `dotnet test --project tests/Haus.IntegrationTests` (needs Docker). When you change a command that calls Home Assistant, add a test there.
+- **Testing**: xUnit v3 on Microsoft.Testing.Platform in `tests/Haus.Tests` (`dotnet test --project tests/Haus.Tests`). It covers logic that runs without Home Assistant, with the REST client behind a fake `HttpMessageHandler`. `tests/Haus.IntegrationTests` runs the `haus` build as a process against Home Assistant in a Testcontainers container. Run it with `dotnet test --project tests/Haus.IntegrationTests` (needs Docker). Test each behaviour as low as possible and as high as necessary to prove it cannot regress: logic goes in `tests/Haus.Tests`, and `tests/Haus.IntegrationTests` gets only what depends on Home Assistant's real answers. When several commands share one code path, one integration case covers it.
 
 ## Project Structure
 
