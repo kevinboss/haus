@@ -69,7 +69,7 @@ public sealed class InputTests(HassFixture hass) : IDisposable
         Assert.True(run.ExitCode == ExitCodes.InvalidSettings, run.ToString());
         Assert.Empty(run.Out);
         Assert.Contains(
-            "Argument 'warn' not recognized. Must be one of:",
+            "--level must be one of: debug, info, warning, error, critical.",
             run.Text,
             StringComparison.Ordinal
         );

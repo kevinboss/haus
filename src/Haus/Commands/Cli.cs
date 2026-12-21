@@ -74,14 +74,18 @@ public static class Cli
         }
     }
 
-    // A value such as "@work" would otherwise be read as the name of a file of arguments.
     /// <summary>
     /// Limits <paramref name="option"/> to <paramref name="values"/>, which help and shell
     /// completion then offer.
     /// </summary>
     public static Option<T> OneOf<T>(Option<T> option, params string[] values)
     {
-        option.AcceptOnlyFromAmong(values);
+        option.CompletionSources.Add(values);
+        option.Validators.Add(result =>
+        {
+            foreach (var token in result.Tokens.Where(t => !values.Contains(t.Value)))
+                result.AddError($"{option.Name} must be one of: {string.Join(", ", values)}.");
+        });
         return option;
     }
 
@@ -134,6 +138,7 @@ public static class Cli
 
     private static readonly ParserConfiguration Parsing = new()
     {
+        // A value such as "@work" would otherwise be read as the name of a file of arguments.
         ResponseFileTokenReplacer = null,
     };
 

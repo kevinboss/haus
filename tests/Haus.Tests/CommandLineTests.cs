@@ -121,6 +121,13 @@ public sealed class CommandLineTests
         );
     }
 
+    [Fact]
+    public void A_value_outside_a_fixed_list_names_the_option_and_its_values() =>
+        Assert.Equal(
+            "--level must be one of: debug, info, warning, error, critical.",
+            Assert.Single(Root.Parse("log --level bogus").Errors).Message
+        );
+
     [Theory]
     [InlineData("log -n abc", "--limit takes a whole number like 5, not 'abc'.")]
     [InlineData(
