@@ -1,4 +1,5 @@
 using Haus.Commands;
+using Haus.Commands.Dashboard;
 using Haus.Commands.Entity;
 using Haus.Commands.Hass;
 using Haus.Commands.Helper;
@@ -281,6 +282,24 @@ public sealed class CommandSettingsTests
 
     private static HelperCreateTimerCommand.Settings Timer(string duration) =>
         new() { Name = "Tea", Duration = duration };
+
+    [Theory]
+    [InlineData("show", true)]
+    [InlineData("hide", false)]
+    [InlineData(null, null)]
+    public void Dashboard_sidebar_changes_only_when_given(string? sidebar, bool? shows)
+    {
+        Assert.Equal(shows, DashboardAccess.ShowsInSidebar(sidebar));
+    }
+
+    [Theory]
+    [InlineData("admin", true)]
+    [InlineData("everyone", false)]
+    [InlineData(null, null)]
+    public void Dashboard_access_changes_only_when_given(string? access, bool? adminOnly)
+    {
+        Assert.Equal(adminOnly, DashboardAccess.RequiresAdmin(access));
+    }
 
     private static EntityRenameIdCommand.Settings Rename(string oldId, string newId) =>
         new() { OldEntityId = oldId, NewEntityId = newId };

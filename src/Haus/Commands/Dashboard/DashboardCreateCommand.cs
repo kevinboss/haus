@@ -29,15 +29,9 @@ public sealed class DashboardCreateCommand(IAuthService auth, IHassClient client
         HelpName = "ICON",
     };
 
-    private static readonly Option<bool?> ShowInSidebarOption = new("--show-in-sidebar")
-    {
-        Description = "Show this dashboard in the sidebar (default: true)",
-    };
+    private static readonly Option<string?> SidebarOption = DashboardAccess.SidebarOption();
 
-    private static readonly Option<bool> RequireAdminOption = new("--require-admin")
-    {
-        Description = "Restrict access to admin users",
-    };
+    private static readonly Option<string?> AccessOption = DashboardAccess.AccessOption();
 
     public static Command Define(IServiceProvider services) =>
         Cli.Define<DashboardCreateCommand, Settings>(
@@ -49,14 +43,14 @@ public sealed class DashboardCreateCommand(IAuthService auth, IHassClient client
                 UrlPath = result.GetRequiredValue(UrlPathOption),
                 Title = result.GetRequiredValue(TitleOption),
                 Icon = result.GetValue(IconOption),
-                ShowInSidebar = result.GetValue(ShowInSidebarOption),
-                RequireAdmin = result.GetValue(RequireAdminOption),
+                Sidebar = result.GetValue(SidebarOption),
+                Access = result.GetValue(AccessOption),
             },
             UrlPathOption,
             TitleOption,
             IconOption,
-            ShowInSidebarOption,
-            RequireAdminOption
+            SidebarOption,
+            AccessOption
         );
 
     public sealed record Settings : HausSettings
@@ -67,9 +61,9 @@ public sealed class DashboardCreateCommand(IAuthService auth, IHassClient client
 
         public string? Icon { get; init; }
 
-        public bool? ShowInSidebar { get; init; }
+        public string? Sidebar { get; init; }
 
-        public bool RequireAdmin { get; init; }
+        public string? Access { get; init; }
     }
 
     protected override async Task<int> RunAsync(
@@ -82,8 +76,8 @@ public sealed class DashboardCreateCommand(IAuthService auth, IHassClient client
                 UrlPath: settings.UrlPath,
                 Title: settings.Title,
                 Icon: settings.Icon,
-                ShowInSidebar: settings.ShowInSidebar ?? true,
-                RequireAdmin: settings.RequireAdmin
+                ShowInSidebar: DashboardAccess.ShowsInSidebar(settings.Sidebar) ?? true,
+                RequireAdmin: DashboardAccess.RequiresAdmin(settings.Access) ?? false
             ),
             cancellationToken
         );

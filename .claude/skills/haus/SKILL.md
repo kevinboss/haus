@@ -417,15 +417,15 @@ Use `lovelace` for the default dashboard. For a dashboard with no saved config y
 
 ### dashboard create — Create a new dashboard
 ```bash
-dotnet run --project src/Haus -- dashboard create --url-path <PATH> --title <TITLE> [--icon <ICON>] [--show-in-sidebar] [--require-admin]
+dotnet run --project src/Haus -- dashboard create --url-path <PATH> --title <TITLE> [--icon <ICON>] [--sidebar show|hide] [--access admin|everyone]
 ```
-Creates a storage-mode dashboard via `lovelace/dashboards/create`. The new dashboard has an empty config — use `dashboard config save` to populate it. `--url-path` must be unique; HA requires it to contain a `-`.
+Creates a storage-mode dashboard via `lovelace/dashboards/create`. The new dashboard has an empty config. Use `dashboard config save` to populate it. `--url-path` must be unique. HA requires it to contain a `-`. By default the dashboard shows in the sidebar and is open to everyone.
 
 ### dashboard update — Update a dashboard's registry props
 ```bash
-dotnet run --project src/Haus -- dashboard update <url_path> [--title <T>] [--icon <I>] [--show-in-sidebar|--hide-from-sidebar] [--require-admin|--allow-non-admin]
+dotnet run --project src/Haus -- dashboard update <url_path> [--title <T>] [--icon <I>] [--sidebar show|hide] [--access admin|everyone]
 ```
-Updates registry-level fields (sidebar appearance) via `lovelace/dashboards/update`. Pass an empty `--icon ""` to clear. At least one field is required. YAML-mode dashboards are rejected with a clear error.
+Updates registry-level fields (title, icon, sidebar, access) via `lovelace/dashboards/update`. Pass an empty `--icon ""` to clear. At least one field is required. YAML-mode dashboards are rejected with a clear error.
 
 ### dashboard delete — Delete a dashboard
 ```bash

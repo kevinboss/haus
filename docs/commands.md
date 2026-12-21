@@ -98,7 +98,7 @@ save view configurations as JSON:
 haus dashboard list
 haus dashboard get lovelace
 haus dashboard create --url-path my-dashboard --title "My Dashboard"
-haus dashboard update my-dashboard --title "Home" --show-in-sidebar
+haus dashboard update my-dashboard --title "Home" --sidebar show
 haus dashboard delete my-dashboard
 haus dashboard config get my-dashboard --json > config.json
 haus dashboard config save my-dashboard --from-file config.json

@@ -51,6 +51,62 @@ public sealed class DashboardTests(HassFixture hass)
     }
 
     [Fact]
+    public async Task The_sidebar_and_access_options_set_both_ways()
+    {
+        var create = await hass.HausAsync(
+            "dashboard",
+            "create",
+            "--url-path",
+            "access-test",
+            "--title",
+            "Access",
+            "--sidebar",
+            "hide",
+            "--access",
+            "admin"
+        );
+        Assert.True(create.ExitCode == ExitCodes.Success, create.ToString());
+        var created = await hass.HausAsync("dashboard", "list", "--porcelain");
+        Assert.Contains(
+            "access-test\tAccess\t\tstorage\tno\tyes",
+            created.Out,
+            StringComparison.Ordinal
+        );
+
+        var update = await hass.HausAsync(
+            "dashboard",
+            "update",
+            "access-test",
+            "--sidebar",
+            "show",
+            "--access",
+            "everyone"
+        );
+        Assert.True(update.ExitCode == ExitCodes.Success, update.ToString());
+        var updated = await hass.HausAsync("dashboard", "list", "--porcelain");
+        Assert.Contains(
+            "access-test\tAccess\t\tstorage\tyes\tno",
+            updated.Out,
+            StringComparison.Ordinal
+        );
+
+        var bad = await hass.HausAsync(
+            "dashboard",
+            "create",
+            "--url-path",
+            "access-bad",
+            "--title",
+            "Bad",
+            "--sidebar",
+            "maybe"
+        );
+        Assert.True(bad.ExitCode == ExitCodes.InvalidSettings, bad.ToString());
+
+        var delete = await hass.HausAsync("dashboard", "delete", "access-test");
+        Assert.True(delete.ExitCode == ExitCodes.Success, delete.ToString());
+    }
+
+    [Fact]
     public async Task An_unknown_dashboard_points_at_the_list()
     {
         var run = await hass.HausAsync("dashboard", "config", "get", "no-such-dashboard");

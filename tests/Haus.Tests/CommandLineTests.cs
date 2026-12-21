@@ -135,6 +135,15 @@ public sealed class CommandLineTests
     }
 
     [Theory]
+    [InlineData("dashboard create --url-path a-b --title T --sidebar maybe")]
+    [InlineData("dashboard update a-b --access admins")]
+    [InlineData("dashboard update a-b --sidebar")]
+    public void A_dashboard_sidebar_or_access_value_outside_the_list_is_an_error(string commandLine)
+    {
+        Assert.NotEmpty(Root.Parse(commandLine).Errors);
+    }
+
+    [Theory]
     [InlineData("log --level WARNING")]
     [InlineData("log --level warn")]
     [InlineData("history get sensor.x --statistics Hour")]

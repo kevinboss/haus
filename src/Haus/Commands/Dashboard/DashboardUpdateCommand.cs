@@ -26,36 +26,28 @@ public sealed class DashboardUpdateCommand(IAuthService auth, IHassClient client
         HelpName = "ICON",
     };
 
-    private static readonly Option<bool?> ShowInSidebarOption = new("--show-in-sidebar");
+    private static readonly Option<string?> SidebarOption = DashboardAccess.SidebarOption();
 
-    private static readonly Option<bool> HideFromSidebarOption = new("--hide-from-sidebar");
-
-    private static readonly Option<bool?> RequireAdminOption = new("--require-admin");
-
-    private static readonly Option<bool> AllowNonAdminOption = new("--allow-non-admin");
+    private static readonly Option<string?> AccessOption = DashboardAccess.AccessOption();
 
     public static Command Define(IServiceProvider services) =>
         Cli.Define<DashboardUpdateCommand, Settings>(
             services,
             "update",
-            "Update a dashboard's registry props (title, icon, sidebar, admin)",
+            "Update a dashboard's registry props (title, icon, sidebar, access)",
             result => new Settings
             {
                 UrlPath = result.GetRequiredValue(UrlPathArgument),
                 Title = result.GetValue(TitleOption),
                 Icon = result.GetValue(IconOption),
-                ShowInSidebar = result.GetValue(ShowInSidebarOption),
-                HideFromSidebar = result.GetValue(HideFromSidebarOption),
-                RequireAdmin = result.GetValue(RequireAdminOption),
-                AllowNonAdmin = result.GetValue(AllowNonAdminOption),
+                Sidebar = result.GetValue(SidebarOption),
+                Access = result.GetValue(AccessOption),
             },
             UrlPathArgument,
             TitleOption,
             IconOption,
-            ShowInSidebarOption,
-            HideFromSidebarOption,
-            RequireAdminOption,
-            AllowNonAdminOption
+            SidebarOption,
+            AccessOption
         );
 
     public sealed record Settings : HausSettings
@@ -66,32 +58,14 @@ public sealed class DashboardUpdateCommand(IAuthService auth, IHassClient client
 
         public string? Icon { get; init; }
 
-        public bool? ShowInSidebar { get; init; }
+        public string? Sidebar { get; init; }
 
-        public bool HideFromSidebar { get; init; }
+        public string? Access { get; init; }
 
-        public bool? RequireAdmin { get; init; }
-
-        public bool AllowNonAdmin { get; init; }
-
-        public override string? Validate()
-        {
-            if (ShowInSidebar is true && HideFromSidebar)
-                return "--show-in-sidebar and --hide-from-sidebar are mutually exclusive.";
-            if (RequireAdmin is true && AllowNonAdmin)
-                return "--require-admin and --allow-non-admin are mutually exclusive.";
-
-            var anySet =
-                Title is not null
-                || Icon is not null
-                || ShowInSidebar is not null
-                || HideFromSidebar
-                || RequireAdmin is not null
-                || AllowNonAdmin;
-            return anySet
+        public override string? Validate() =>
+            Title is not null || Icon is not null || Sidebar is not null || Access is not null
                 ? null
-                : "At least one field is required (--title, --icon, --show-in-sidebar/--hide-from-sidebar, --require-admin/--allow-non-admin).";
-        }
+                : "At least one field is required (--title, --icon, --sidebar, --access).";
     }
 
     protected override async Task<int> RunAsync(
@@ -119,16 +93,13 @@ public sealed class DashboardUpdateCommand(IAuthService auth, IHassClient client
             return 1;
         }
 
-        bool? showInSidebar = settings.HideFromSidebar ? false : settings.ShowInSidebar;
-        bool? requireAdmin = settings.AllowNonAdmin ? false : settings.RequireAdmin;
-
         await client.Lovelace.UpdateDashboardAsync(
             entry.Id,
             new DashboardUpdate(
                 Title: settings.Title,
                 Icon: settings.Icon,
-                ShowInSidebar: showInSidebar,
-                RequireAdmin: requireAdmin
+                ShowInSidebar: DashboardAccess.ShowsInSidebar(settings.Sidebar),
+                RequireAdmin: DashboardAccess.RequiresAdmin(settings.Access)
             ),
             cancellationToken
         );
