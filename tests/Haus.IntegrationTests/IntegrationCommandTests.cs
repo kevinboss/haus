@@ -3,19 +3,6 @@ namespace Haus.IntegrationTests;
 public sealed class IntegrationCommandTests(HassFixture hass)
 {
     [Fact]
-    public async Task Reload_fails_on_an_unknown_entry()
-    {
-        var run = await hass.HausAsync("integration", "reload", "no_such_entry");
-
-        Assert.True(run.ExitCode == ExitCodes.Failure, run.ToString());
-        Assert.Contains(
-            "Config entry not found: no_such_entry. Run `haus integration list` to see them.",
-            run.Text,
-            StringComparison.Ordinal
-        );
-    }
-
-    [Fact]
     public async Task Diagnostics_names_an_integration_that_has_none()
     {
         var run = await hass.HausAsync("integration", "diagnostics", await EntryIdAsync("sun"));

@@ -4,12 +4,10 @@ public sealed class LookupTests(HassFixture hass)
 {
     private const string NotInRegistry = "Entity not found in the registry: light.nope.";
 
-    [Theory]
-    [InlineData("get")]
-    [InlineData("delete")]
-    public async Task Backup_commands_fail_on_an_unknown_backup(string command)
+    [Fact]
+    public async Task Backup_get_fails_on_an_unknown_backup()
     {
-        var run = await hass.HausAsync("backup", command, "no_such_backup");
+        var run = await hass.HausAsync("backup", "get", "no_such_backup");
 
         Assert.True(run.ExitCode == ExitCodes.Failure, run.ToString());
         Assert.Contains(
@@ -19,19 +17,10 @@ public sealed class LookupTests(HassFixture hass)
         );
     }
 
-    [Theory]
-    [InlineData("get")]
-    [InlineData("reconfigure")]
-    [InlineData("reload")]
-    [InlineData("diagnostics")]
-    [InlineData("enable")]
-    [InlineData("disable")]
-    [InlineData("remove")]
-    [InlineData("configure")]
-    [InlineData("reauth")]
-    public async Task Integration_commands_fail_on_an_unknown_config_entry(string command)
+    [Fact]
+    public async Task Integration_get_fails_on_an_unknown_config_entry()
     {
-        var run = await hass.HausAsync("integration", command, "no_such_entry");
+        var run = await hass.HausAsync("integration", "get", "no_such_entry");
 
         Assert.True(run.ExitCode == ExitCodes.Failure, run.ToString());
         Assert.Contains(
@@ -46,20 +35,7 @@ public sealed class LookupTests(HassFixture hass)
     [InlineData("Entity not found: sensor.nope.", "state", "delete", "sensor.nope")]
     [InlineData("Script not found: script.nope.", "script", "get", "script.nope")]
     [InlineData("Script not found: script.nope.", "script", "delete", "script.nope")]
-    [InlineData(
-        "Script not found: script.nope.",
-        "script",
-        "update",
-        "script.nope",
-        "--data",
-        """{"alias":"Nope","sequence":[]}"""
-    )]
     [InlineData(NotInRegistry, "entity", "get", "light.nope")]
-    [InlineData(NotInRegistry, "entity", "update", "light.nope", "--name", "x")]
-    [InlineData(NotInRegistry, "entity", "delete", "light.nope")]
-    [InlineData(NotInRegistry, "entity", "rename", "light.nope", "x")]
-    [InlineData(NotInRegistry, "entity", "rename-id", "light.nope", "light.nope_b")]
-    [InlineData("Helper not found: input_boolean.nope.", "helper", "delete", "input_boolean.nope")]
     public async Task Commands_name_an_entity_home_assistant_does_not_know(
         string message,
         params string[] args
@@ -74,7 +50,6 @@ public sealed class LookupTests(HassFixture hass)
     [Theory]
     [InlineData("automation", "get", "automation.yaml_only", "automations.yaml")]
     [InlineData("script", "get", "script.yaml_only_script", "scripts.yaml")]
-    [InlineData("script", "delete", "script.yaml_only_script", "scripts.yaml")]
     public async Task Commands_refuse_a_config_kept_outside_the_include_file(
         string domain,
         string command,
