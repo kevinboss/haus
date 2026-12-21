@@ -727,7 +727,7 @@ It runs the configuration check first, as the UI does, and exits 1 without resta
 `--wait` blocks until Home Assistant reports `RUNNING` again and no config entry is in `setup_in_progress`, then prints how long that took.
 It also lists the enabled entries that came up in `setup_error`, `setup_retry`, `migration_error` or `not_loaded`.
 `--json` returns `elapsed_seconds` and `failed_entries`.
-`--porcelain` prints the failed entries as TSV (`entry_id`, `domain`, `state`, `title`).
+`--porcelain` prints the failed entries as TSV with the columns `ENTRY ID`, `DOMAIN`, `TITLE` and `STATE`.
 It waits at most the duration given after `--wait` (e.g. `--wait 90s`), or `5m` without one.
 If that runs out, it exits 1 and says which phase it got stuck in.
 

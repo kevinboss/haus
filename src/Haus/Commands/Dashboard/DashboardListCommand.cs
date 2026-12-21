@@ -74,7 +74,7 @@ public sealed class DashboardListCommand(IAuthService auth, IHassClient client)
     private static void WritePorcelainOutput(IReadOnlyList<DashboardRegistryEntry> entries)
     {
         OutputHelper.WriteColumns(
-            ["URL_PATH", "TITLE", "ICON", "MODE", "SIDEBAR", "ADMIN_ONLY"],
+            ["URL PATH", "TITLE", "ICON", "MODE", "SIDEBAR", "ADMIN ONLY"],
             entries.Select(e =>
                 new[]
                 {

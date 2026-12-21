@@ -59,7 +59,7 @@ public sealed class BackupListCommand(IAuthService auth, IHassClient client)
             },
             () =>
                 OutputHelper.WriteColumns(
-                    ["BACKUP ID", "NAME", "DATE", "HA_VERSION", "SIZE_MB", "PROTECTED"],
+                    ["BACKUP ID", "NAME", "DATE", "HA VERSION", "SIZE MB", "PROTECTED"],
                     sorted.Select(b =>
                         new[]
                         {

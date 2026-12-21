@@ -131,9 +131,9 @@ public sealed class HassRestartCommand(IAuthService auth, IHassClient client)
             () => WriteHumanOutcome(outcome),
             () =>
                 OutputHelper.WriteColumns(
-                    ["entry_id", "domain", "state", "title"],
+                    ["ENTRY ID", "DOMAIN", "TITLE", "STATE"],
                     outcome.FailedEntries.Select(e =>
-                        new[] { e.EntryId, e.Domain, e.State ?? "", e.Title }
+                        new[] { e.EntryId, e.Domain, e.Title, e.State ?? "" }
                     )
                 )
         );
