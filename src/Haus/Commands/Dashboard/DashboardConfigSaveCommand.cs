@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -60,12 +59,9 @@ public sealed class DashboardConfigSaveCommand(IAuthService auth, IHassClient cl
     )
     {
         var config = JsonInput.Read(settings.Data, settings.FromFile)!.Value;
-        if (config.ValueKind != JsonValueKind.Object || !config.TryGetProperty("views", out _))
+        if (!config.TryGetProperty("views", out _))
         {
-            OutputHelper.WriteError(
-                settings,
-                "Config must be a JSON object containing a 'views' array."
-            );
+            OutputHelper.WriteError(settings, "Config must contain a 'views' array.");
             return 1;
         }
 

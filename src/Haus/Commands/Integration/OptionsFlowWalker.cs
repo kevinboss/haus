@@ -56,7 +56,7 @@ internal sealed record StepInputs(
             try
             {
                 if (JsonNode.Parse(json) is not JsonObject)
-                    return $"--step-data for '{step}' must be a JSON object.";
+                    return JsonInput.NotAnObject($"--step-data for '{step}'");
             }
             catch (JsonException)
             {

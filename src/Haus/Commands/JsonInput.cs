@@ -8,17 +8,18 @@ internal static class JsonInput
     private const string StdinPath = "-";
 
     /// <summary>
-    /// The parsed JSON of --data or --from-file, or null when neither is given. A file that is
-    /// not valid JSON is an error that names it.
+    /// The JSON object of --data or --from-file, or null when neither is given. A file that is
+    /// not valid JSON or holds no object is an error that names it.
     /// </summary>
     public static JsonElement? Read(string? data, string? fromFile)
     {
         var raw = TextInput.Resolve(data, fromFile);
         if (raw is null)
             return null;
+        JsonElement json;
         try
         {
-            return JsonSerializer.Deserialize<JsonElement>(raw);
+            json = JsonSerializer.Deserialize<JsonElement>(raw);
         }
         catch (JsonException)
         {
@@ -28,6 +29,9 @@ internal static class JsonInput
                     : $"--from-file {fromFile} is not valid JSON."
             );
         }
+        if (json.ValueKind != JsonValueKind.Object)
+            throw new InvalidOperationException(NotAnObject(Source(fromFile)));
+        return json;
     }
 
     /// <summary>
@@ -39,12 +43,7 @@ internal static class JsonInput
     {
         if (Read(data, fromFile) is not { } json)
             return null;
-        var source = fromFile switch
-        {
-            null => "--data",
-            StdinPath => "The JSON read from stdin",
-            _ => $"--from-file {fromFile}",
-        };
+        var source = Source(fromFile);
         try
         {
             return json.Deserialize<T>(HassJsonOptions.Default)
@@ -74,22 +73,35 @@ internal static class JsonInput
         if (fromFile is not null and not StdinPath && !File.Exists(fromFile))
             return $"--from-file path not found: {fromFile}.";
 
-        return ValidateJson(data, "--data");
+        return ValidateObject(data, "--data");
     }
 
-    /// <summary>An error naming <paramref name="option"/> when its value is not valid JSON.</summary>
-    public static string? ValidateJson(string? json, string option)
+    /// <summary>An error naming <paramref name="option"/> when its value is not a JSON object.</summary>
+    public static string? ValidateObject(string? json, string option)
     {
         if (json is null)
             return null;
         try
         {
-            JsonDocument.Parse(json);
-            return null;
+            using var document = JsonDocument.Parse(json);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                ? null
+                : NotAnObject(option);
         }
         catch (JsonException)
         {
             return $"{option} must be valid JSON.";
         }
     }
+
+    internal static string NotAnObject(string source) =>
+        $"{source} must be a JSON object, like {{\"key\": \"value\"}}.";
+
+    private static string Source(string? fromFile) =>
+        fromFile switch
+        {
+            null => "--data",
+            StdinPath => "The JSON read from stdin",
+            _ => $"--from-file {fromFile}",
+        };
 }

@@ -254,7 +254,10 @@ public sealed class OptionsFlowWalkerTests
     [Theory]
     [InlineData("""Lan={"cache_size":5}""", null)]
     [InlineData("""={"a":1}""", "must look like")]
-    [InlineData("Lan=[1,2]", "must be a JSON object")]
+    [InlineData(
+        "Lan=[1,2]",
+        """--step-data for 'Lan' must be a JSON object, like {"key": "value"}."""
+    )]
     [InlineData("Lan={oops", "not valid JSON")]
     public void Step_data_must_be_a_step_id_and_a_json_object(string item, string? error)
     {

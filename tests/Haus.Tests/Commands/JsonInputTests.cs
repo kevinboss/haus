@@ -47,8 +47,31 @@ public sealed class JsonInputTests : IDisposable
     public void Invalid_json_is_reported_under_the_option_it_came_from() =>
         Assert.Equal(
             "--attributes must be valid JSON.",
-            JsonInput.ValidateJson("{bad", "--attributes")
+            JsonInput.ValidateObject("{bad", "--attributes")
         );
+
+    [Theory]
+    [InlineData("[1]")]
+    [InlineData("42")]
+    [InlineData("\"text\"")]
+    public void Json_that_is_not_an_object_is_reported_under_its_option(string json) =>
+        Assert.Equal(
+            """--attributes must be a JSON object, like {"key": "value"}.""",
+            JsonInput.ValidateObject(json, "--attributes")
+        );
+
+    [Fact]
+    public void Read_names_a_file_that_holds_no_object()
+    {
+        var list = FileWith("[1, 2]");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => JsonInput.Read(null, list));
+
+        Assert.Equal(
+            $$"""--from-file {{list}} must be a JSON object, like {"key": "value"}.""",
+            ex.Message
+        );
+    }
 
     [Fact]
     public void Read_without_input_is_null() => Assert.Null(JsonInput.Read(null, null));

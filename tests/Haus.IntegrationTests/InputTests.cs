@@ -101,4 +101,20 @@ public sealed class InputTests(HassFixture hass) : IDisposable
         Assert.True(run.ExitCode == ExitCodes.InvalidSettings, run.ToString());
         Assert.Contains("--attributes must be valid JSON.", run.Text, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task Service_call_refuses_data_that_is_not_an_object()
+    {
+        var run = await hass.HausAsync(
+            "service",
+            "call",
+            "light.turn_on",
+            "--json",
+            "--data",
+            "[1]"
+        );
+
+        Assert.True(run.ExitCode == ExitCodes.InvalidSettings, run.ToString());
+        Assert.Equal("""--data must be a JSON object, like {"key": "value"}.""", run.JsonError);
+    }
 }

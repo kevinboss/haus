@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -61,14 +60,6 @@ public sealed class AppConfigureCommand(IAuthService auth, IHassClient client)
     )
     {
         var input = JsonInput.Read(settings.Data, settings.FromFile)!.Value;
-        if (input.ValueKind != JsonValueKind.Object)
-        {
-            OutputHelper.WriteError(
-                settings,
-                "Options must be a JSON object, e.g. --data '{\"log_level\": \"debug\"}'."
-            );
-            return 1;
-        }
         var changes = input.EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
 
         var options = await client.Apps.SetOptionsAsync(settings.Slug, changes, cancellationToken);
