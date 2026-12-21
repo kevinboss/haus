@@ -11,7 +11,8 @@ public sealed class TemplateCommand(IAuthService auth, IHassClient client)
 {
     private static readonly Argument<string?> TemplateArgument = new("template")
     {
-        Description = "Jinja2 template to render. Omit to read from --from-file or stdin.",
+        Description =
+            "Jinja2 template to render. Omit it and use --from-file instead (--from-file=- for stdin).",
         Arity = ArgumentArity.ZeroOrOne,
     };
 
