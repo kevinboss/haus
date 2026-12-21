@@ -98,6 +98,10 @@ public sealed class FlowFormTests
         Assert.Equal("""{"advanced": {"image_cache": ...}}""", FlowForm.DataExample(Fields()));
 
     [Fact]
+    public void The_data_example_for_a_step_without_fields_is_an_empty_object() =>
+        Assert.Equal("{}", FlowForm.DataExample([]));
+
+    [Fact]
     public void The_data_example_without_a_section_is_a_placeholder() =>
         Assert.Equal("{...}", FlowForm.DataExample(Fields().Where(f => !f.IsSection).ToList()));
 

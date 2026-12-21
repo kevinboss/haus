@@ -568,6 +568,7 @@ Fixes credential failures (e.g. a 401 after a password change). Reauth flows are
 dotnet run --project src/Haus -- integration reconfigure <entry_id> [--data '<JSON>' | --from-file <PATH>]
 ```
 The user-startable sibling of reauth — proactively change an entry's host, credentials, or other connection settings (for integrations that support it). Run without `--data` to inspect the fields; submit with `--data`. Fails with `Reconfigure not available` if the integration has no reconfigure step.
+Without `--data`, `--porcelain` prints `step_id` and `type`, a blank line, then the fields as with `integration get`. `integration reauth` and `repair fix` print a step the same way.
 Some steps wait for something outside Home Assistant, such as a GitHub device login. haus then prints what to do, for example `Waiting for wait_for_device: url https://github.com/login/device, code C26A-C8C5`, and waits until the step is done. The line goes to stderr with `--json` or `--porcelain`. After 15 minutes, or on Ctrl-C, haus aborts the flow and nothing is saved. `integration configure`, `integration reauth` and `repair fix` wait the same way.
 
 ### integration diagnostics — Dump redacted diagnostics JSON

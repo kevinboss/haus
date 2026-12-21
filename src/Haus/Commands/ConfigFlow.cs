@@ -57,6 +57,9 @@ internal static class ConfigFlow
 
     public static void WritePorcelainInspect(OptionsFlowStep step)
     {
+        OutputHelper.WriteKeyValue("step_id", step.StepId ?? "");
+        OutputHelper.WriteKeyValue("type", step.Type);
+        Console.WriteLine();
         if (step.Type == "external_step")
         {
             OutputHelper.WriteKeyValue("url", step.Url ?? "");
@@ -155,9 +158,7 @@ internal static class ConfigFlow
         var fields = FlowForm.Parse(step.DataSchema);
         if (fields.Count == 0)
         {
-            AnsiConsole.MarkupLine(
-                "[dim]This step takes no fields — submit an empty object: --data '{}'[/]"
-            );
+            AnsiConsole.MarkupLine("[dim]This step takes no fields.[/]");
             return;
         }
 

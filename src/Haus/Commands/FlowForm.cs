@@ -212,13 +212,14 @@ internal static partial class FlowForm
         };
 
     /// <summary>
-    /// The --data placeholder to show for a step: <c>{...}</c>, or the nesting of the first
-    /// section's first field when the step has a section.
+    /// The --data placeholder to show for a step: <c>{}</c> when it has no fields, the nesting
+    /// of the first section's first field when it has a section, and <c>{...}</c> otherwise.
     /// </summary>
     public static string DataExample(IReadOnlyList<FlowField> fields) =>
-        fields.FirstOrDefault(f => f.IsSection && f.Fields.Count > 0) is { } section
+        fields.Count == 0 ? "{}"
+        : fields.FirstOrDefault(f => f.IsSection && f.Fields.Count > 0) is { } section
             ? SectionExample(section.Name, section.Fields[0].Name)
-            : "{...}";
+        : "{...}";
 
     /// <summary>The fields of a step as a list, each section followed by its fields in parentheses.</summary>
     public static string Describe(IReadOnlyList<FlowField> fields) =>

@@ -87,6 +87,19 @@ public sealed class IntegrationCommandTests(HassFixture hass)
         Assert.Contains("No open options flow no_such_flow.", run.Text, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_pending_flow_step_names_itself_in_porcelain()
+    {
+        var kitchenSink = await EntryIdAsync("kitchen_sink");
+
+        var run = await hass.SucceedsAsync("integration", "reauth", kitchenSink, "--porcelain");
+
+        Assert.Equal(
+            "step_id\treauth_confirm\ntype\tform\n\nFIELD\tTYPE\tDEFAULT\tREQUIRED\n",
+            run.Out
+        );
+    }
+
     private Task<HausRun> Continue(string entry, string flow, string data) =>
         hass.HausAsync("integration", "configure", entry, "--flow", flow, "--data", data, "--json");
 
