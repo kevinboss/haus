@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Haus.HassClient;
@@ -138,6 +139,23 @@ public sealed partial class OutputHelperTests : IDisposable
             "Check your dashboards",
             warning.RootElement.GetProperty("warning").GetString()
         );
+    }
+
+    [Fact]
+    public void Timestamps_are_iso_with_their_offset_in_any_culture()
+    {
+        var original = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("ar-SA");
+        try
+        {
+            var time = new DateTimeOffset(2026, 12, 21, 9, 10, 0, TimeSpan.FromHours(1));
+
+            Assert.Equal("2026-12-21T09:10:00.0000000+01:00", OutputHelper.Timestamp(time));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
     }
 
     [GeneratedRegex(@"\x1b\[[0-9;]*m")]

@@ -154,7 +154,5 @@ public sealed class LogCommand(IAuthService auth, IHassClient client)
             .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 
     private static string FormatTimeIso(double unix) =>
-        DateTimeOffset
-            .FromUnixTimeMilliseconds((long)(unix * 1000))
-            .ToString("o", CultureInfo.InvariantCulture);
+        OutputHelper.Timestamp(DateTimeOffset.FromUnixTimeMilliseconds((long)(unix * 1000)));
 }

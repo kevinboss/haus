@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Haus.HassClient;
 using Spectre.Console;
@@ -71,6 +72,10 @@ public static class OutputHelper
     {
         Console.WriteLine($"{key}\t{value}");
     }
+
+    /// <summary>Formats a time for porcelain output: ISO-8601 with its offset, the same in every locale.</summary>
+    public static string Timestamp(DateTimeOffset time) =>
+        time.ToString("o", CultureInfo.InvariantCulture);
 
     public static void WriteError(IOutputSettings settings, Exception ex)
     {

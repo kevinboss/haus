@@ -45,7 +45,7 @@ public sealed class AutomationListCommand(IAuthService auth, IHassClient client)
                             s.EntityId,
                             GetFriendlyName(s),
                             s.State,
-                            s.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture),
+                            OutputHelper.Timestamp(s.LastChanged),
                         }
                     )
                 )

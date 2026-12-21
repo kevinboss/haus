@@ -147,7 +147,10 @@ public sealed class RepairGetCommand(IAuthService auth, IHassClient client)
         OutputHelper.WriteKeyValue("severity", issue.Severity ?? "");
         OutputHelper.WriteKeyValue("fixable", issue.IsFixable ? "yes" : "no");
         OutputHelper.WriteKeyValue("ignored", issue.Ignored ? "yes" : "no");
-        OutputHelper.WriteKeyValue("created", issue.Created?.ToString("o") ?? "");
+        OutputHelper.WriteKeyValue(
+            "created",
+            issue.Created is { } created ? OutputHelper.Timestamp(created) : ""
+        );
         OutputHelper.WriteKeyValue("issue_domain", issue.IssueDomain ?? "");
         OutputHelper.WriteKeyValue("translation_key", issue.LocalizationKey);
         OutputHelper.WriteKeyValue("breaks_in_ha_version", issue.BreaksInHaVersion ?? "");

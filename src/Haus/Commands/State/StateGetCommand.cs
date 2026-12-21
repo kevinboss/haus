@@ -87,11 +87,11 @@ public sealed class StateGetCommand(IAuthService auth, IHassClient client)
                 OutputHelper.WriteKeyValue("state", state.State);
                 OutputHelper.WriteKeyValue(
                     "last_changed",
-                    state.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
+                    OutputHelper.Timestamp(state.LastChanged)
                 );
                 OutputHelper.WriteKeyValue(
                     "last_updated",
-                    state.LastUpdated.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
+                    OutputHelper.Timestamp(state.LastUpdated)
                 );
 
                 foreach (var (key, value) in state.Attributes.OrderBy(a => a.Key))

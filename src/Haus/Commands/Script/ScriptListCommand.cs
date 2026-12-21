@@ -40,7 +40,12 @@ public sealed class ScriptListCommand(IAuthService auth, IHassClient client)
                 OutputHelper.WriteColumns(
                     ["ENTITY ID", "ALIAS", "LAST TRIGGERED"],
                     scripts.Select(s =>
-                        new[] { s.EntityId, GetFriendlyName(s), GetLastTriggered(s) }
+                        new[]
+                        {
+                            s.EntityId,
+                            GetFriendlyName(s),
+                            GetLastTriggered(s, OutputHelper.Timestamp),
+                        }
                     )
                 )
         );
@@ -61,7 +66,7 @@ public sealed class ScriptListCommand(IAuthService auth, IHassClient client)
             table.AddRow(
                 s.EntityId.EscapeMarkup(),
                 GetFriendlyName(s).EscapeMarkup(),
-                GetLastTriggered(s).EscapeMarkup()
+                GetLastTriggered(s, FormatLocal).EscapeMarkup()
             );
         }
 
@@ -74,7 +79,10 @@ public sealed class ScriptListCommand(IAuthService auth, IHassClient client)
             ? name.ToString() ?? ""
             : "";
 
-    private static string GetLastTriggered(EntityState s)
+    private static string FormatLocal(DateTimeOffset time) =>
+        time.LocalDateTime.ToString("g", CultureInfo.CurrentCulture);
+
+    private static string GetLastTriggered(EntityState s, Func<DateTimeOffset, string> format)
     {
         if (!s.Attributes.TryGetValue("last_triggered", out var lt) || lt is null)
             return "never";
@@ -83,8 +91,13 @@ public sealed class ScriptListCommand(IAuthService auth, IHassClient client)
         if (string.IsNullOrEmpty(text))
             return "never";
 
-        return DateTimeOffset.TryParse(text, out var dt)
-            ? dt.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
+        return DateTimeOffset.TryParse(
+            text,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal,
+            out var dt
+        )
+            ? format(dt)
             : text;
     }
 }

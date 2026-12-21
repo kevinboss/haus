@@ -121,9 +121,7 @@ public sealed class LogbookListCommand(IAuthService auth, IHassClient client)
             : when.ToString();
 
     private static string FormatTimeIso(JsonElement when) =>
-        TryParseTimestamp(when, out var dt)
-            ? dt.ToString("o", CultureInfo.InvariantCulture)
-            : when.ToString();
+        TryParseTimestamp(when, out var dt) ? OutputHelper.Timestamp(dt) : when.ToString();
 
     private static bool TryParseTimestamp(JsonElement when, out DateTimeOffset result)
     {

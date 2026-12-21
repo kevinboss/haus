@@ -60,12 +60,7 @@ public sealed class StateListCommand(IAuthService auth, IHassClient client)
                 OutputHelper.WriteColumns(
                     ["ENTITY ID", "STATE", "LAST CHANGED"],
                     sorted.Select(s =>
-                        new[]
-                        {
-                            s.EntityId,
-                            s.State,
-                            s.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture),
-                        }
+                        new[] { s.EntityId, s.State, OutputHelper.Timestamp(s.LastChanged) }
                     )
                 );
             }

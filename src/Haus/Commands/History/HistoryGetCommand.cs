@@ -248,9 +248,9 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
     private static string FormatStartIso(JsonElement start) =>
         start.ValueKind switch
         {
-            JsonValueKind.Number => DateTimeOffset
-                .FromUnixTimeMilliseconds(start.GetInt64())
-                .ToString("o", CultureInfo.InvariantCulture),
+            JsonValueKind.Number => OutputHelper.Timestamp(
+                DateTimeOffset.FromUnixTimeMilliseconds(start.GetInt64())
+            ),
             JsonValueKind.String => FormatTimeIso(start.GetString()),
             _ => start.ToString(),
         };
@@ -272,6 +272,6 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
             DateTimeStyles.AssumeUniversal,
             out var dt
         )
-            ? dt.ToString("o", CultureInfo.InvariantCulture)
+            ? OutputHelper.Timestamp(dt)
             : iso ?? "";
 }

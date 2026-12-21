@@ -67,7 +67,7 @@ public sealed class BackupListCommand(IAuthService auth, IHassClient client)
                             b.Name ?? "",
                             b.Date ?? "",
                             b.HomeassistantVersion ?? "",
-                            b.SizeMb?.ToString("0.0", CultureInfo.CurrentCulture) ?? "",
+                            b.SizeMb?.ToString("0.0", CultureInfo.InvariantCulture) ?? "",
                             b.Protected ? "yes" : "no",
                         }
                     )

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Haus.IntegrationTests;
 
 public sealed class StateTests(HassFixture hass)
@@ -21,6 +23,10 @@ public sealed class StateTests(HassFixture hass)
         var got = await hass.SucceedsAsync("state", "get", sensor, "--porcelain");
         Assert.Contains("state\t42", got.Lines);
         Assert.Contains("unit_of_measurement\tW", got.Lines);
+        var lastChanged = got.Lines.Single(l =>
+            l.StartsWith("last_changed\t", StringComparison.Ordinal)
+        );
+        DateTimeOffset.ParseExact(lastChanged.Split('\t')[1], "o", CultureInfo.InvariantCulture);
 
         var list = await hass.SucceedsAsync("state", "list", "--porcelain");
         Assert.Contains(list.Lines, l => l.StartsWith($"{sensor}\t42\t", StringComparison.Ordinal));
