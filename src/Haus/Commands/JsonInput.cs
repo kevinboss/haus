@@ -36,14 +36,24 @@ internal static class JsonInput
 
     /// <summary>
     /// Like <see cref="Read"/>, deserialized to <typeparamref name="T"/>. JSON of another
-    /// shape is an error that names where it came from.
+    /// shape is an error that names where it came from and the keys at fault.
+    /// <paramref name="reject"/> may refuse the JSON first: it returns what is wrong, worded
+    /// to follow the name of the source, such as "uses the old key trigger. Use triggers."
     /// </summary>
-    public static T? ReadAs<T>(string? data, string? fromFile)
+    public static T? ReadAs<T>(
+        string? data,
+        string? fromFile,
+        Func<JsonElement, string?>? reject = null
+    )
         where T : class
     {
         if (Read(data, fromFile) is not { } json)
             return null;
         var source = Source(fromFile);
+        if (reject?.Invoke(json) is { } problem)
+            throw new InvalidOperationException($"{source} {problem}");
+        if (MissingKeys<T>(json) is [_, ..] missing)
+            throw new InvalidOperationException($"{source} is missing {JoinKeys(missing)}.");
         try
         {
             return json.Deserialize<T>(HassJsonOptions.Default)
@@ -52,11 +62,21 @@ internal static class JsonInput
         catch (JsonException ex)
         {
             throw new InvalidOperationException(
-                $"{source} does not match the expected {typeof(T).Name} shape: {ex.Message}",
+                $"{source} has a value of the wrong type at {ex.Path ?? "$"}.",
                 ex
             );
         }
     }
+
+    private static List<string> MissingKeys<T>(JsonElement json) =>
+        HassJsonOptions
+            .Default.GetTypeInfo<T>()
+            .Properties.Where(p => p.IsRequired && !json.TryGetProperty(p.Name, out _))
+            .Select(p => p.Name)
+            .ToList();
+
+    private static string JoinKeys(List<string> keys) =>
+        keys.Count == 1 ? keys[0] : $"{string.Join(", ", keys[..^1])} and {keys[^1]}";
 
     public static string? ValidateRequired(string? data, string? fromFile)
     {

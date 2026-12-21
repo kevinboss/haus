@@ -38,6 +38,19 @@ public sealed class ConfigModelTests
         Assert.Single(config.Actions);
     }
 
+    [Theory]
+    [InlineData("""{"trigger":[]}""", "uses the old key trigger. Use triggers.")]
+    [InlineData(
+        """{"triggers":[],"condition":[]}""",
+        "uses the old key condition. Use conditions."
+    )]
+    [InlineData("""{"triggers":[],"action":[]}""", "uses the old key action. Use actions.")]
+    [InlineData("""{"triggers":[],"conditions":[],"actions":[]}""", null)]
+    public void Automation_config_rejects_the_keys_from_before_2024_10(
+        string json,
+        string? expected
+    ) => Assert.Equal(expected, AutomationConfig.RejectOldKeys(Read<JsonElement>(json)));
+
     [Fact]
     public void Automation_config_keeps_fields_it_does_not_model_when_written_back()
     {

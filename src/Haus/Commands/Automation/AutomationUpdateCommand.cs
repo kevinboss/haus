@@ -82,7 +82,11 @@ public sealed class AutomationUpdateCommand(IAuthService auth, IHassClient clien
             return 1;
         }
 
-        var config = JsonInput.ReadAs<AutomationConfig>(settings.Data, settings.FromFile)!;
+        var config = JsonInput.ReadAs<AutomationConfig>(
+            settings.Data,
+            settings.FromFile,
+            AutomationConfig.RejectOldKeys
+        )!;
         await client.AutomationConfig.SaveAsync(state.Attributes.Id, config, cancellationToken);
 
         OutputHelper.WriteResult(

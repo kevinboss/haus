@@ -33,7 +33,8 @@ public sealed class AutomationSummarizerTests
     [InlineData("""{"trigger":"sun","event":"sunset"}""", "sun sunset")]
     [InlineData("""{"trigger":"webhook","webhook_id":"abc"}""", "webhook: abc")]
     [InlineData("""{"trigger":"mqtt","topic":"home/door"}""", "mqtt")]
-    [InlineData("""{"platform":"state"}""", "unknown")]
+    [InlineData("""{"platform":"state","entity_id":"sun.sun"}""", "state change: sun.sun")]
+    [InlineData("""{"entity_id":"sun.sun"}""", "unknown")]
     public void Summarizes_triggers(string trigger, string expected)
     {
         Assert.Equal(expected, AutomationSummarizer.SummarizeTrigger(Json(trigger)));

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Haus.Commands;
 
 namespace Haus.Tests.Commands;
@@ -82,8 +83,20 @@ public sealed class JsonInputTests : IDisposable
     public void ReadAs_deserializes_with_the_home_assistant_naming() =>
         Assert.Equal(3, JsonInput.ReadAs<Sample>("""{"count":3}""", null)?.Count);
 
+    private sealed record Labelled
+    {
+        [JsonRequired]
+        public required string Alias { get; init; }
+
+        [JsonRequired]
+        public required string[] Labels { get; init; }
+
+        [JsonRequired]
+        public required int Count { get; init; }
+    }
+
     [Fact]
-    public void ReadAs_names_the_file_whose_json_has_another_shape()
+    public void ReadAs_names_the_file_and_the_path_of_a_value_of_the_wrong_type()
     {
         var file = FileWith("""{"count":"three"}""");
 
@@ -91,11 +104,30 @@ public sealed class JsonInputTests : IDisposable
             JsonInput.ReadAs<Sample>(null, file)
         );
 
-        Assert.StartsWith(
-            $"--from-file {file} does not match the expected Sample shape:",
-            ex.Message,
-            StringComparison.Ordinal
+        Assert.Equal($"--from-file {file} has a value of the wrong type at $.count.", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("""{"alias":"a","labels":[]}""", "--data is missing count.")]
+    [InlineData("""{"labels":[]}""", "--data is missing alias and count.")]
+    [InlineData("{}", "--data is missing alias, labels and count.")]
+    public void ReadAs_names_the_missing_keys(string data, string expected)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            JsonInput.ReadAs<Labelled>(data, null)
         );
+
+        Assert.Equal(expected, ex.Message);
+    }
+
+    [Fact]
+    public void ReadAs_reports_what_the_check_rejects_before_anything_else()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            JsonInput.ReadAs<Labelled>("{}", null, _ => "uses an old key.")
+        );
+
+        Assert.Equal("--data uses an old key.", ex.Message);
     }
 
     [Fact]

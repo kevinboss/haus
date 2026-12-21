@@ -26,6 +26,20 @@ internal sealed record AutomationConfig
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? AdditionalProperties { get; init; }
+
+    private static readonly (string Old, string Current)[] RenamedKeys =
+    [
+        ("trigger", "triggers"),
+        ("condition", "conditions"),
+        ("action", "actions"),
+    ];
+
+    /// <summary>Refuses the keys Home Assistant used before 2024.10, naming the one to use.</summary>
+    public static string? RejectOldKeys(JsonElement json) =>
+        RenamedKeys
+            .Where(k => json.TryGetProperty(k.Old, out _))
+            .Select(k => $"uses the old key {k.Old}. Use {k.Current}.")
+            .FirstOrDefault();
 }
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

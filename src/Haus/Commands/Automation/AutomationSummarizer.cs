@@ -6,9 +6,11 @@ internal static class AutomationSummarizer
 {
     public static string SummarizeTrigger(JsonElement trigger)
     {
-        var type = trigger.TryGetProperty("trigger", out var t)
-            ? t.GetString() ?? "unknown"
-            : "unknown";
+        var type =
+            trigger.TryGetProperty("trigger", out var t)
+            || trigger.TryGetProperty("platform", out t)
+                ? t.GetString() ?? "unknown"
+                : "unknown";
 
         return type switch
         {

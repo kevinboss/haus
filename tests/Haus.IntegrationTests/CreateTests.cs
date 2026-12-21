@@ -35,6 +35,30 @@ public sealed class CreateTests(HassFixture hass)
     }
 
     [Fact]
+    public async Task Automation_get_summarizes_a_trigger_written_with_platform()
+    {
+        var created = await hass.HausAsync(
+            "automation",
+            "create",
+            "--config-id",
+            "platform_check",
+            "--data",
+            """{"alias":"Platform check","triggers":[{"platform":"state","entity_id":"sun.sun"}],"actions":[]}"""
+        );
+        Assert.True(created.ExitCode == ExitCodes.Success, created.ToString());
+
+        var got = await hass.SucceedsAsync(
+            "automation",
+            "get",
+            "automation.platform_check",
+            "--porcelain"
+        );
+
+        Assert.Contains("trigger.1\tstate change: sun.sun", got.Lines);
+        await hass.HausAsync("automation", "delete", "automation.platform_check");
+    }
+
+    [Fact]
     public async Task Script_create_names_the_script_entity()
     {
         var run = await hass.HausAsync(

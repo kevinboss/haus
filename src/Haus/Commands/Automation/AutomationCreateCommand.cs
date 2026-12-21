@@ -60,7 +60,11 @@ public sealed class AutomationCreateCommand(IAuthService auth, IHassClient clien
         CancellationToken cancellationToken
     )
     {
-        var config = JsonInput.ReadAs<AutomationConfig>(settings.Data, settings.FromFile)!;
+        var config = JsonInput.ReadAs<AutomationConfig>(
+            settings.Data,
+            settings.FromFile,
+            AutomationConfig.RejectOldKeys
+        )!;
 
         var configId = settings.ConfigId
             ?? DateTimeOffset
