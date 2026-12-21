@@ -16,18 +16,21 @@ public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
 
     private static readonly Option<double?> RadiusOption = new("--radius")
     {
+        CustomParser = Cli.Number,
         Description = "Set the zone radius in meters",
         HelpName = "METERS",
     };
 
     private static readonly Option<double?> LatOption = new("--lat")
     {
+        CustomParser = Cli.Number,
         Description = "Set the zone latitude (-90 to 90)",
         HelpName = "LAT",
     };
 
     private static readonly Option<double?> LngOption = new("--lng")
     {
+        CustomParser = Cli.Number,
         Description = "Set the zone longitude (-180 to 180)",
         HelpName = "LNG",
     };

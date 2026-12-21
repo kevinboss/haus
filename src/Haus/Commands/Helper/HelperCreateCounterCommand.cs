@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Globalization;
 using Haus.Auth;
 using Haus.HassClient;
 
@@ -27,7 +26,7 @@ public sealed class HelperCreateCounterCommand(IAuthService auth, IHassClient cl
         HelpName = "ICON",
     };
 
-    private static readonly Option<string?> InitialOption = new("--initial")
+    private static readonly Option<int?> InitialOption = new("--initial")
     {
         Description = "Initial value",
         HelpName = "N",
@@ -90,7 +89,7 @@ public sealed class HelperCreateCounterCommand(IAuthService auth, IHassClient cl
 
         public string? Icon { get; init; }
 
-        public string? Initial { get; init; }
+        public int? Initial { get; init; }
 
         public int? Min { get; init; }
 
@@ -99,13 +98,16 @@ public sealed class HelperCreateCounterCommand(IAuthService auth, IHassClient cl
         public int? Step { get; init; }
 
         public bool Restore { get; init; }
+
+        public override string? Validate() =>
+            Initial < Min || Initial > Max ? "--initial must lie between --min and --max." : null;
     }
 
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
     {
         var body = new Dictionary<string, object?>();
         if (settings.Initial is not null)
-            body["initial"] = int.Parse(settings.Initial, CultureInfo.InvariantCulture);
+            body["initial"] = settings.Initial.Value;
         if (settings.Min is not null)
             body["minimum"] = settings.Min.Value;
         if (settings.Max is not null)

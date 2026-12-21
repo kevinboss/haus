@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.CommandLine.Invocation;
 using System.CommandLine.Parsing;
 using System.CommandLine.StaticCompletions;
+using System.Globalization;
 using Haus.Output;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -74,6 +75,31 @@ public static class Cli
     }
 
     // A value such as "@work" would otherwise be read as the name of a file of arguments.
+    /// <summary>
+    /// Parses a number with a dot for decimals and no thousands separators, so that a decimal
+    /// comma such as 1,5 is an error rather than 15.
+    /// </summary>
+    public static double? Number(ArgumentResult result)
+    {
+        if (result.Tokens is not [var token])
+            return null;
+        if (
+            double.TryParse(
+                token.Value,
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out var value
+            ) && double.IsFinite(value)
+        )
+            return value;
+        var name = result.Parent is OptionResult option ? option.Option.Name : result.Argument.Name;
+        result.AddError($"{name} takes a number like 1.5, not '{token.Value}'.");
+        return null;
+    }
+
+    /// <inheritdoc cref="Number"/>
+    public static double RequiredNumber(ArgumentResult result) => Number(result) ?? 0;
+
     private static readonly ParserConfiguration Parsing = new()
     {
         ResponseFileTokenReplacer = null,

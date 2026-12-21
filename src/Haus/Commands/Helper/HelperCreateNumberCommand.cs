@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Globalization;
 using Haus.Auth;
 using Haus.HassClient;
 
@@ -29,6 +28,7 @@ public sealed class HelperCreateNumberCommand(IAuthService auth, IHassClient cli
 
     private static readonly Option<double> MinOption = new("--min")
     {
+        CustomParser = Cli.RequiredNumber,
         Description = "Minimum value",
         HelpName = "N",
         Required = true,
@@ -36,6 +36,7 @@ public sealed class HelperCreateNumberCommand(IAuthService auth, IHassClient cli
 
     private static readonly Option<double> MaxOption = new("--max")
     {
+        CustomParser = Cli.RequiredNumber,
         Description = "Maximum value",
         HelpName = "N",
         Required = true,
@@ -43,12 +44,14 @@ public sealed class HelperCreateNumberCommand(IAuthService auth, IHassClient cli
 
     private static readonly Option<double?> StepOption = new("--step")
     {
+        CustomParser = Cli.Number,
         Description = "Step size",
         HelpName = "N",
     };
 
-    private static readonly Option<string?> InitialOption = new("--initial")
+    private static readonly Option<double?> InitialOption = new("--initial")
     {
+        CustomParser = Cli.Number,
         Description = "Initial value",
         HelpName = "N",
     };
@@ -107,14 +110,16 @@ public sealed class HelperCreateNumberCommand(IAuthService auth, IHassClient cli
 
         public double? Step { get; init; }
 
-        public string? Initial { get; init; }
+        public double? Initial { get; init; }
 
         public string? Mode { get; init; }
 
         public string? Unit { get; init; }
 
         public override string? Validate() =>
-            Max > Min ? null : "--max must be greater than --min.";
+            Max <= Min ? "--max must be greater than --min."
+            : Initial < Min || Initial > Max ? "--initial must lie between --min and --max."
+            : null;
     }
 
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)
@@ -127,7 +132,7 @@ public sealed class HelperCreateNumberCommand(IAuthService auth, IHassClient cli
         if (settings.Step is not null)
             body["step"] = settings.Step.Value;
         if (settings.Initial is not null)
-            body["initial"] = double.Parse(settings.Initial, CultureInfo.InvariantCulture);
+            body["initial"] = settings.Initial.Value;
         if (settings.Mode is not null)
             body["mode"] = settings.Mode;
         if (settings.Unit is not null)

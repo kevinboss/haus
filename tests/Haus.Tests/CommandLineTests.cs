@@ -97,6 +97,43 @@ public sealed class CommandLineTests
         Assert.Equal("Option '--min' is required.", error.Message);
     }
 
+    [Theory]
+    [InlineData("helper create-number --name Volume --min 0 --max 10 --initial abc")]
+    [InlineData("helper create-number --name Volume --min 0 --max 10 --initial 1,5")]
+    [InlineData("helper create-counter --name Visits --initial 1.5")]
+    [InlineData("zone update home --lat 1,000")]
+    [InlineData("scene activate scene.x --transition NaN")]
+    public void A_number_that_does_not_parse_is_an_error(string commandLine)
+    {
+        Assert.NotEmpty(Root.Parse(commandLine).Errors);
+    }
+
+    [Fact]
+    public void A_decimal_comma_names_the_option_and_the_value()
+    {
+        var result = Root.Parse(
+            "helper create-number --name Volume --min 0 --max 10 --initial 1,5"
+        );
+
+        Assert.Equal(
+            "--initial takes a number like 1.5, not '1,5'.",
+            Assert.Single(result.Errors).Message
+        );
+    }
+
+    [Fact]
+    public void Numbers_with_a_decimal_point_or_an_exponent_parse()
+    {
+        var result = Root.Parse(
+            "helper create-number --name Volume --min -2.5 --max 1e3 --step .5"
+        );
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(-2.5, result.GetValue<double>("--min"));
+        Assert.Equal(1000, result.GetValue<double>("--max"));
+        Assert.Equal(0.5, result.GetValue<double?>("--step"));
+    }
+
     [Fact]
     public void Wait_without_a_duration_leaves_the_next_option_alone()
     {

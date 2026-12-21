@@ -256,6 +256,44 @@ public sealed class CommandSettingsTests
         Assert.Equal("--max must be greater than --min.", error);
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(11)]
+    public void Number_helper_rejects_an_initial_value_outside_its_range(double initial)
+    {
+        var error = new HelperCreateNumberCommand.Settings
+        {
+            Name = "Volume",
+            Min = 0,
+            Max = 10,
+            Initial = initial,
+        }.Validate();
+
+        Assert.Equal("--initial must lie between --min and --max.", error);
+    }
+
+    [Theory]
+    [InlineData(5, null, null, null)]
+    [InlineData(5, 0, 10, null)]
+    [InlineData(-1, 0, null, "--initial must lie between --min and --max.")]
+    [InlineData(11, null, 10, "--initial must lie between --min and --max.")]
+    public void Counter_checks_its_initial_value_against_the_bounds_it_has(
+        int initial,
+        int? min,
+        int? max,
+        string? expected
+    ) =>
+        Assert.Equal(
+            expected,
+            new HelperCreateCounterCommand.Settings
+            {
+                Name = "Visits",
+                Initial = initial,
+                Min = min,
+                Max = max,
+            }.Validate()
+        );
+
     private static HelperCreateTimerCommand.Settings Timer(string duration) =>
         new() { Name = "Tea", Duration = duration };
 

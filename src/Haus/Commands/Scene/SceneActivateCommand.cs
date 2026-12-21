@@ -16,6 +16,7 @@ public sealed class SceneActivateCommand(IAuthService auth, IHassClient client)
 
     private static readonly Option<double?> TransitionOption = new("--transition")
     {
+        CustomParser = Cli.Number,
         Description =
             "Transition duration in seconds (applies to compatible entities, e.g. lights)",
         HelpName = "SECONDS",
