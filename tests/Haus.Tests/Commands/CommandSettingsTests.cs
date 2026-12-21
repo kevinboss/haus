@@ -215,21 +215,6 @@ public sealed class CommandSettingsTests
         Assert.Equal(expectedMessage, result);
     }
 
-    [Fact]
-    public void Log_accepts_a_level_in_any_case()
-    {
-        Assert.Null(new LogCommand.Settings { Level = "WARNING", Limit = 5 }.Validate());
-    }
-
-    [Fact]
-    public void Log_rejects_an_unknown_level()
-    {
-        Assert.Equal(
-            "--level must be one of: debug, info, warning, error, critical.",
-            new LogCommand.Settings { Level = "warn" }.Validate()
-        );
-    }
-
     [Theory]
     [InlineData(0)]
     [InlineData(-5)]

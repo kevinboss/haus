@@ -43,12 +43,13 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
         Description = "Include full state attributes (default omits them for compactness)",
     };
 
-    private static readonly Option<string?> StatisticsOption = new("--statistics")
-    {
-        Description =
-            "Use recorder statistics instead of raw state changes. Period: 5minute, hour, day, week, month.",
-        HelpName = "PERIOD",
-    };
+    private static readonly Option<string?> StatisticsOption = Cli.OneOf(
+        new Option<string?>("--statistics")
+        {
+            Description = "Use recorder statistics over this period instead of raw state changes",
+        },
+        StatisticsPeriods
+    );
 
     public static Command Define(IServiceProvider services) =>
         Cli.Define<HistoryGetCommand, Settings>(
@@ -103,9 +104,6 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
                 )
             )
                 return "--until must be an ISO 8601 timestamp.";
-
-            if (Statistics is not null && !StatisticsPeriods.Contains(Statistics))
-                return $"--statistics must be one of: {string.Join(", ", StatisticsPeriods)}.";
 
             return null;
         }

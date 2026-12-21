@@ -68,7 +68,11 @@ public sealed class InputTests(HassFixture hass) : IDisposable
 
         Assert.True(run.ExitCode == ExitCodes.InvalidSettings, run.ToString());
         Assert.Empty(run.Out);
-        Assert.Contains("--level must be one of:", run.Text, StringComparison.Ordinal);
+        Assert.Contains(
+            "Argument 'warn' not recognized. Must be one of:",
+            run.Text,
+            StringComparison.Ordinal
+        );
     }
 
     [Theory]

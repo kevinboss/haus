@@ -76,6 +76,16 @@ public static class Cli
 
     // A value such as "@work" would otherwise be read as the name of a file of arguments.
     /// <summary>
+    /// Limits <paramref name="option"/> to <paramref name="values"/>, which help and shell
+    /// completion then offer.
+    /// </summary>
+    public static Option<T> OneOf<T>(Option<T> option, params string[] values)
+    {
+        option.AcceptOnlyFromAmong(values);
+        return option;
+    }
+
+    /// <summary>
     /// Parses a number with a dot for decimals and no thousands separators, so that a decimal
     /// comma such as 1,5 is an error rather than 15.
     /// </summary>

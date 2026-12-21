@@ -11,11 +11,13 @@ public sealed class StatisticsListCommand(IAuthService auth, IHassClient client)
 {
     private static readonly string[] StatisticTypes = ["mean", "sum"];
 
-    private static readonly Option<string?> TypeOption = new("--type", "-t")
-    {
-        Description = "Only statistics that keep a mean (measurements) or a sum (meters)",
-        HelpName = "TYPE",
-    };
+    private static readonly Option<string?> TypeOption = Cli.OneOf(
+        new Option<string?>("--type", "-t")
+        {
+            Description = "Only statistics that keep a mean (measurements) or a sum (meters)",
+        },
+        StatisticTypes
+    );
 
     public static Command Define(IServiceProvider services) =>
         Cli.Define<StatisticsListCommand, Settings>(
@@ -29,9 +31,6 @@ public sealed class StatisticsListCommand(IAuthService auth, IHassClient client)
     public sealed record Settings : HausSettings
     {
         public string? Type { get; init; }
-
-        public override string? Validate() =>
-            Type is null || StatisticTypes.Contains(Type) ? null : "--type must be mean or sum.";
     }
 
     protected override async Task<int> RunAsync(

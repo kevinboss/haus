@@ -134,6 +134,35 @@ public sealed class CommandLineTests
         Assert.Equal(0.5, result.GetValue<double?>("--step"));
     }
 
+    [Theory]
+    [InlineData("log --level WARNING")]
+    [InlineData("log --level warn")]
+    [InlineData("history get sensor.x --statistics Hour")]
+    [InlineData("search related x --type Automation")]
+    [InlineData("marketplace list --category dashboard")]
+    [InlineData("marketplace custom add https://github.com/a/b --category Theme")]
+    [InlineData("helper create-number --name V --min 0 --max 1 --mode slidr")]
+    [InlineData("helper create-text --name T --mode secret")]
+    [InlineData("statistics list --type max")]
+    public void A_value_outside_an_options_list_is_an_error(string commandLine)
+    {
+        Assert.NotEmpty(Root.Parse(commandLine).Errors);
+    }
+
+    [Theory]
+    [InlineData("log --level warning")]
+    [InlineData("history get sensor.x --statistics 5minute")]
+    [InlineData("search related x --type config_entry")]
+    [InlineData("marketplace list --category python_script")]
+    [InlineData("marketplace custom add https://github.com/a/b --category theme")]
+    [InlineData("helper create-number --name V --min 0 --max 1 --mode slider")]
+    [InlineData("helper create-text --name T --mode password")]
+    [InlineData("statistics list --type sum")]
+    public void A_value_from_an_options_list_parses(string commandLine)
+    {
+        Assert.Empty(Root.Parse(commandLine).Errors);
+    }
+
     [Fact]
     public void Wait_without_a_duration_leaves_the_next_option_alone()
     {

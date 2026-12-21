@@ -33,12 +33,15 @@ public sealed partial class SearchRelatedCommand(IAuthService auth, IHassClient 
         Description = "ID of the item to search from (entity ID, device ID, area ID, ...)",
     };
 
-    private static readonly Option<string?> TypeOption = new("--type", "-t")
-    {
-        Description =
-            "Item type of <item_id>: area, automation, config_entry, device, entity, floor, group, integration, label, person, scene, script, automation_blueprint, script_blueprint. Default: detected from the ID's shape (entity ID, config entry ID or device ID). An automation, group, person, scene or script entity ID is searched as that type, which finds what it references. Use -t entity to find what references it.",
-        HelpName = "TYPE",
-    };
+    private static readonly Option<string?> TypeOption = Cli.OneOf(
+        new Option<string?>("--type", "-t")
+        {
+            Description =
+                "Item type of <item_id>: area, automation, config_entry, device, entity, floor, group, integration, label, person, scene, script, automation_blueprint, script_blueprint. Default: detected from the ID's shape (entity ID, config entry ID or device ID). An automation, group, person, scene or script entity ID is searched as that type, which finds what it references. Use -t entity to find what references it.",
+            HelpName = "TYPE",
+        },
+        ItemTypes
+    );
 
     public static Command Define(IServiceProvider services) =>
         Cli.Define<SearchRelatedCommand, Settings>(
@@ -59,11 +62,6 @@ public sealed partial class SearchRelatedCommand(IAuthService auth, IHassClient 
         public required string ItemId { get; init; }
 
         public string? Type { get; init; }
-
-        public override string? Validate() =>
-            Type is null || ItemTypes.Contains(Type)
-                ? null
-                : $"--type must be one of: {string.Join(", ", ItemTypes)}.";
     }
 
     protected override async Task<int> RunAsync(

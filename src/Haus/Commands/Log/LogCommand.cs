@@ -18,11 +18,10 @@ public sealed class LogCommand(IAuthService auth, IHassClient client)
         HelpName = "COUNT",
     };
 
-    private static readonly Option<string?> LevelOption = new("--level", "-l")
-    {
-        Description = "Filter by level (debug, info, warning, error, critical)",
-        HelpName = "LEVEL",
-    };
+    private static readonly Option<string?> LevelOption = Cli.OneOf(
+        new Option<string?>("--level", "-l") { Description = "Only entries at this level" },
+        Levels
+    );
 
     private static readonly Option<bool> WithTraceOption = new("--with-trace")
     {
@@ -55,8 +54,6 @@ public sealed class LogCommand(IAuthService auth, IHassClient client)
 
         public override string? Validate()
         {
-            if (Level is not null && !Levels.Contains(Level, StringComparer.OrdinalIgnoreCase))
-                return $"--level must be one of: {string.Join(", ", Levels)}.";
             if (Limit is <= 0)
                 return "--limit must be positive.";
             return null;

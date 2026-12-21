@@ -56,11 +56,11 @@ public sealed class HelperCreateNumberCommand(IAuthService auth, IHassClient cli
         HelpName = "N",
     };
 
-    private static readonly Option<string?> ModeOption = new("--mode")
-    {
-        Description = "Display mode: box | slider",
-        HelpName = "MODE",
-    };
+    private static readonly Option<string?> ModeOption = Cli.OneOf(
+        new Option<string?>("--mode") { Description = "Display mode" },
+        "box",
+        "slider"
+    );
 
     private static readonly Option<string?> UnitOption = new("--unit")
     {

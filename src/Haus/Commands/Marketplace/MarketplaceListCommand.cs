@@ -14,12 +14,13 @@ public sealed class MarketplaceListCommand(IAuthService auth, IHassClient client
         Description = "List the whole catalog, not only the installed repositories",
     };
 
-    private static readonly Option<string?> CategoryOption = new("--category", "-c")
-    {
-        Description =
-            "Only this category: appdaemon, integration, plugin (dashboard), python_script, template, theme",
-        HelpName = "CATEGORY",
-    };
+    private static readonly Option<string?> CategoryOption = Cli.OneOf(
+        new Option<string?>("--category", "-c")
+        {
+            Description = "Only this category (plugin holds dashboard cards)",
+        },
+        MarketplaceRepositories.Categories
+    );
 
     public static Command Define(IServiceProvider services) =>
         Cli.Define<MarketplaceListCommand, Settings>(
@@ -40,11 +41,6 @@ public sealed class MarketplaceListCommand(IAuthService auth, IHassClient client
         public bool All { get; init; }
 
         public string? Category { get; init; }
-
-        public override string? Validate() =>
-            Category is null || MarketplaceRepositories.Categories.Contains(Category)
-                ? null
-                : $"--category must be one of: {MarketplaceRepositories.CategoryList}.";
     }
 
     protected override async Task<int> RunAsync(

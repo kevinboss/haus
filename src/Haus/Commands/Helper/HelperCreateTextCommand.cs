@@ -44,11 +44,11 @@ public sealed class HelperCreateTextCommand(IAuthService auth, IHassClient clien
         HelpName = "LENGTH",
     };
 
-    private static readonly Option<string?> ModeOption = new("--mode")
-    {
-        Description = "Display mode: text | password",
-        HelpName = "MODE",
-    };
+    private static readonly Option<string?> ModeOption = Cli.OneOf(
+        new Option<string?>("--mode") { Description = "Display mode" },
+        "text",
+        "password"
+    );
 
     private static readonly Option<string?> PatternOption = new("--pattern")
     {

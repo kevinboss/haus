@@ -19,8 +19,6 @@ internal static class MarketplaceRepositories
         "theme",
     ];
 
-    public static string CategoryList => string.Join(", ", Categories);
-
     /// <summary>Finds a repository by <c>owner/name</c> or by the numeric ID Spook's repairs use.</summary>
     public static async Task<MarketplaceRepository?> FindAsync(
         IHassClient client,

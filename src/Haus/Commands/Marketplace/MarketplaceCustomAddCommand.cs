@@ -14,13 +14,14 @@ public sealed class MarketplaceCustomAddCommand(IAuthService auth, IHassClient c
         Description = "GitHub URL of the repository, e.g. https://github.com/owner/name",
     };
 
-    private static readonly Option<string> CategoryOption = new("--category", "-c")
-    {
-        Description =
-            "Category: appdaemon, integration, plugin (dashboard), python_script, template, theme",
-        HelpName = "CATEGORY",
-        Required = true,
-    };
+    private static readonly Option<string> CategoryOption = Cli.OneOf(
+        new Option<string>("--category", "-c")
+        {
+            Description = "Category of the repository (plugin holds dashboard cards)",
+            Required = true,
+        },
+        MarketplaceRepositories.Categories
+    );
 
     public static Command Define(IServiceProvider services) =>
         Cli.Define<MarketplaceCustomAddCommand, Settings>(
@@ -42,14 +43,10 @@ public sealed class MarketplaceCustomAddCommand(IAuthService auth, IHassClient c
 
         public required string Category { get; init; }
 
-        public override string? Validate()
-        {
-            if (!MarketplaceRepositories.Categories.Contains(Category))
-                return $"--category must be one of: {MarketplaceRepositories.CategoryList}.";
-            return MarketplaceRepositories.FullNameFromUrl(Url) is null
+        public override string? Validate() =>
+            MarketplaceRepositories.FullNameFromUrl(Url) is null
                 ? "<url> must be a GitHub URL like https://github.com/owner/name."
                 : null;
-        }
     }
 
     protected override async Task<int> RunAsync(
