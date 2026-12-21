@@ -121,6 +121,17 @@ public sealed class CommandLineTests
         );
     }
 
+    [Theory]
+    [InlineData("log -n abc", "--limit takes a whole number like 5, not 'abc'.")]
+    [InlineData(
+        "helper create-counter --name Visits --step 1.5",
+        "--step takes a whole number like 5, not '1.5'."
+    )]
+    public void A_value_that_is_not_a_whole_number_names_the_option_and_the_value(
+        string commandLine,
+        string expected
+    ) => Assert.Equal(expected, Assert.Single(Root.Parse(commandLine).Errors).Message);
+
     [Fact]
     public void Numbers_with_a_decimal_point_or_an_exponent_parse()
     {

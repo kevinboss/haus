@@ -34,12 +34,14 @@ public sealed class HelperCreateTextCommand(IAuthService auth, IHassClient clien
 
     private static readonly Option<int?> MinOption = new("--min")
     {
+        CustomParser = Cli.WholeNumber,
         Description = "Minimum length",
         HelpName = "LENGTH",
     };
 
     private static readonly Option<int?> MaxOption = new("--max")
     {
+        CustomParser = Cli.WholeNumber,
         Description = "Maximum length",
         HelpName = "LENGTH",
     };

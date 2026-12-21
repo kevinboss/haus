@@ -110,6 +110,28 @@ public static class Cli
     /// <inheritdoc cref="Number"/>
     public static double RequiredNumber(ArgumentResult result) => Number(result) ?? 0;
 
+    /// <summary>
+    /// Parses a whole number without thousands separators, and names the option when the
+    /// value is not one.
+    /// </summary>
+    public static int? WholeNumber(ArgumentResult result)
+    {
+        if (result.Tokens is not [var token])
+            return null;
+        if (
+            int.TryParse(
+                token.Value,
+                NumberStyles.AllowLeadingSign,
+                CultureInfo.InvariantCulture,
+                out var value
+            )
+        )
+            return value;
+        var name = result.Parent is OptionResult option ? option.Option.Name : result.Argument.Name;
+        result.AddError($"{name} takes a whole number like 5, not '{token.Value}'.");
+        return null;
+    }
+
     private static readonly ParserConfiguration Parsing = new()
     {
         ResponseFileTokenReplacer = null,

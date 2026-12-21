@@ -14,6 +14,7 @@ public sealed class LogCommand(IAuthService auth, IHassClient client)
 
     private static readonly Option<int?> LimitOption = new("--limit", "-n")
     {
+        CustomParser = Cli.WholeNumber,
         Description = "Show only the most recent N entries",
         HelpName = "COUNT",
     };

@@ -28,24 +28,28 @@ public sealed class HelperCreateCounterCommand(IAuthService auth, IHassClient cl
 
     private static readonly Option<int?> InitialOption = new("--initial")
     {
+        CustomParser = Cli.WholeNumber,
         Description = "Initial value",
         HelpName = "N",
     };
 
     private static readonly Option<int?> MinOption = new("--min")
     {
+        CustomParser = Cli.WholeNumber,
         Description = "Minimum value",
         HelpName = "N",
     };
 
     private static readonly Option<int?> MaxOption = new("--max")
     {
+        CustomParser = Cli.WholeNumber,
         Description = "Maximum value",
         HelpName = "N",
     };
 
     private static readonly Option<int?> StepOption = new("--step")
     {
+        CustomParser = Cli.WholeNumber,
         Description = "Step size",
         HelpName = "N",
     };
