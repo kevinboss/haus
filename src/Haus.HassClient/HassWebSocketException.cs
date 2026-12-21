@@ -10,6 +10,7 @@ namespace Haus.HassClient;
 public sealed class HassWebSocketException(string? code, string message, string? command = null)
     : InvalidOperationException(message)
 {
+    public const string NotFoundCode = "not_found";
     public const string TimeoutCode = "timeout";
     public const string UnknownCommandCode = "unknown_command";
 

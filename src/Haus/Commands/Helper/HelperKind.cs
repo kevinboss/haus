@@ -13,6 +13,18 @@ internal enum HelperKind
 
 internal static class HelperKinds
 {
+    private const string Hint = "Run `haus helper list` to see them.";
+
+    public static string? Validate(string entityId) =>
+        EntityKind.ValidateEntityId(entityId)
+        ?? (
+            FromDomain(entityId.Split('.', 2)[0]) is null
+                ? $"{entityId} is not a helper. {Hint}"
+                : null
+        );
+
+    public static string NotFound(string entityId) => $"Helper not found: {entityId}. {Hint}";
+
     public static string Domain(this HelperKind kind) =>
         kind switch
         {

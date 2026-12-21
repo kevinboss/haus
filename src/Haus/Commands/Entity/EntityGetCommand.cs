@@ -33,13 +33,10 @@ public sealed class EntityGetCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var entry = await client.EntityRegistry.GetAsync(settings.EntityId, cancellationToken);
+        var entry = await RegistryLookup.FindAsync(client, settings.EntityId, cancellationToken);
         if (entry is null)
         {
-            OutputHelper.WriteError(
-                settings,
-                $"Entity '{settings.EntityId}' not found in registry."
-            );
+            OutputHelper.WriteError(settings, RegistryLookup.NotFound(settings.EntityId));
             return 1;
         }
 
@@ -88,8 +85,7 @@ public sealed class EntityGetCommand(IAuthService auth, IHassClient client)
             table.AddRow("[dim]Category[/]", entry.EntityCategory.EscapeMarkup());
         if (entry.DeviceClass is not null)
             table.AddRow("[dim]Device Class[/]", entry.DeviceClass.EscapeMarkup());
-        if (entry.UniqueId is not null)
-            table.AddRow("[dim]Unique ID[/]", entry.UniqueId.EscapeMarkup());
+        table.AddRow("[dim]Unique ID[/]", entry.UniqueId.EscapeMarkup());
         if (entry.Labels is { Count: > 0 })
             table.AddRow("[dim]Labels[/]", string.Join(", ", entry.Labels).EscapeMarkup());
 
@@ -108,7 +104,7 @@ public sealed class EntityGetCommand(IAuthService auth, IHassClient client)
         OutputHelper.WriteKeyValue("icon", entry.Icon ?? "");
         OutputHelper.WriteKeyValue("entity_category", entry.EntityCategory ?? "");
         OutputHelper.WriteKeyValue("device_class", entry.DeviceClass ?? "");
-        OutputHelper.WriteKeyValue("unique_id", entry.UniqueId ?? "");
+        OutputHelper.WriteKeyValue("unique_id", entry.UniqueId);
         OutputHelper.WriteKeyValue(
             "labels",
             entry.Labels is null ? "" : string.Join(",", entry.Labels)

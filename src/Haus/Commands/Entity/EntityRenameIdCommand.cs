@@ -65,6 +65,12 @@ public sealed partial class EntityRenameIdCommand(IAuthService auth, IHassClient
         CancellationToken cancellationToken
     )
     {
+        if (await RegistryLookup.FindAsync(client, settings.OldEntityId, cancellationToken) is null)
+        {
+            OutputHelper.WriteError(settings, RegistryLookup.NotFound(settings.OldEntityId));
+            return 1;
+        }
+
         await client.EntityRegistry.UpdateAsync(
             settings.OldEntityId,
             new(NewEntityId: settings.NewEntityId),

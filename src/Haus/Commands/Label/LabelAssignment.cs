@@ -1,3 +1,4 @@
+using Haus.Commands.Entity;
 using Haus.HassClient;
 
 namespace Haus.Commands.Label;
@@ -21,8 +22,8 @@ internal static class LabelAssignment
         foreach (var entityId in entities)
         {
             total++;
-            var entry = await client.EntityRegistry.GetAsync(entityId, cancellationToken)
-                ?? throw new InvalidOperationException($"Entity not found in registry: {entityId}");
+            var entry = await RegistryLookup.FindAsync(client, entityId, cancellationToken)
+                ?? throw new InvalidOperationException(RegistryLookup.NotFound(entityId));
             var labels = new HashSet<string>(entry.Labels ?? []);
             if (add ? labels.Add(labelId) : labels.Remove(labelId))
             {

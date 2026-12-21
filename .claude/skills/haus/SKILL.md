@@ -271,6 +271,7 @@ dotnet run --project src/Haus -- helper create-timer --name <NAME> --duration <D
 dotnet run --project src/Haus -- helper delete <entity_id>
 ```
 Removes the helper's config and registry entry (unlike `entity delete`, which only removes the registry entry).
+Takes `input_boolean`, `input_text`, `input_number`, `input_select`, `input_datetime`, `counter` and `timer` entities. Any other domain is a usage error (exit 255).
 
 ### service list — List available services by domain
 ```bash

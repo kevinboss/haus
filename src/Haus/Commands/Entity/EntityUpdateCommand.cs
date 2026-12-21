@@ -133,6 +133,12 @@ public sealed class EntityUpdateCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
+        if (await RegistryLookup.FindAsync(client, settings.EntityId, cancellationToken) is null)
+        {
+            OutputHelper.WriteError(settings, RegistryLookup.NotFound(settings.EntityId));
+            return 1;
+        }
+
         if (
             settings.Name is not null
             || settings.Icon is not null

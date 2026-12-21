@@ -15,7 +15,7 @@ public sealed record EntityRegistryUpdate(
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record EntityRegistryEntry(
     [property: JsonPropertyName("entity_id")] string EntityId,
-    [property: JsonPropertyName("unique_id")] string? UniqueId,
+    [property: JsonPropertyName("unique_id")] string UniqueId,
     [property: JsonPropertyName("platform")] string? Platform,
     [property: JsonPropertyName("name")] string? Name,
     [property: JsonPropertyName("original_name")] string? OriginalName,

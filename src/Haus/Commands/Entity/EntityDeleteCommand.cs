@@ -33,6 +33,12 @@ public sealed class EntityDeleteCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
+        if (await RegistryLookup.FindAsync(client, settings.EntityId, cancellationToken) is null)
+        {
+            OutputHelper.WriteError(settings, RegistryLookup.NotFound(settings.EntityId));
+            return 1;
+        }
+
         await client.EntityRegistry.RemoveAsync(settings.EntityId, cancellationToken);
 
         OutputHelper.WriteResult(

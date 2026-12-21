@@ -2,6 +2,8 @@ namespace Haus.IntegrationTests;
 
 public sealed class LookupTests(HassFixture hass)
 {
+    private const string NotInRegistry = "Entity not found in the registry: light.nope.";
+
     [Theory]
     [InlineData("get")]
     [InlineData("delete")]
@@ -44,6 +46,12 @@ public sealed class LookupTests(HassFixture hass)
     [InlineData("Entity not found: sensor.nope.", "state", "delete", "sensor.nope")]
     [InlineData("Script not found: script.nope.", "script", "get", "script.nope")]
     [InlineData("Script not found: script.nope.", "script", "delete", "script.nope")]
+    [InlineData(NotInRegistry, "entity", "get", "light.nope")]
+    [InlineData(NotInRegistry, "entity", "update", "light.nope", "--name", "x")]
+    [InlineData(NotInRegistry, "entity", "delete", "light.nope")]
+    [InlineData(NotInRegistry, "entity", "rename", "light.nope", "x")]
+    [InlineData(NotInRegistry, "entity", "rename-id", "light.nope", "light.nope_b")]
+    [InlineData("Helper not found: input_boolean.nope.", "helper", "delete", "input_boolean.nope")]
     public async Task Commands_name_an_entity_home_assistant_does_not_know(
         string message,
         params string[] args

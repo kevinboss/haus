@@ -1,5 +1,6 @@
 using System.CommandLine;
 using Haus.Auth;
+using Haus.Commands.Entity;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
@@ -26,6 +27,8 @@ public sealed class HelperDeleteCommand(IAuthService auth, IHassClient client)
     public sealed record Settings : HausSettings
     {
         public required string EntityId { get; init; }
+
+        public override string? Validate() => HelperKinds.Validate(EntityId);
     }
 
     protected override async Task<int> RunAsync(
@@ -35,13 +38,10 @@ public sealed class HelperDeleteCommand(IAuthService auth, IHassClient client)
     {
         var domain = settings.EntityId.Split('.', 2)[0];
 
-        var entry = await client.EntityRegistry.GetAsync(settings.EntityId, cancellationToken);
-        if (entry?.UniqueId is null)
+        var entry = await RegistryLookup.FindAsync(client, settings.EntityId, cancellationToken);
+        if (entry is null)
         {
-            OutputHelper.WriteError(
-                settings,
-                $"Could not resolve unique_id for '{settings.EntityId}'."
-            );
+            OutputHelper.WriteError(settings, HelperKinds.NotFound(settings.EntityId));
             return 1;
         }
 
