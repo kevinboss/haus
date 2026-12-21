@@ -54,7 +54,7 @@ public sealed class DeviceListCommand(IAuthService auth, IHassClient client)
                 }
 
                 AnsiConsole.Write(table);
-                AnsiConsole.MarkupLine($"[dim]{sorted.Count} devices[/]");
+                AnsiConsole.MarkupLine($"[dim]{OutputHelper.Count(sorted.Count, "device")}[/]");
             },
             () =>
                 OutputHelper.WriteColumns(

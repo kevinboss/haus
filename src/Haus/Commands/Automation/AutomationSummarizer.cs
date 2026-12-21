@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Haus.Output;
 
 namespace Haus.Commands.Automation;
 
@@ -100,7 +101,7 @@ internal static class AutomationSummarizer
         if (parallel.ValueKind != JsonValueKind.Array)
             return "parallel";
         var count = parallel.GetArrayLength();
-        return $"parallel: {count} {(count == 1 ? "branch" : "branches")}";
+        return $"parallel: {OutputHelper.Count(count, "branch", "branches")}";
     }
 
     private static string FormatIf(JsonElement ifBlock, JsonElement action)
@@ -124,9 +125,9 @@ internal static class AutomationSummarizer
                 ? elseEl.GetArrayLength()
                 : 0;
 
-        var result = $"if ({conditionSummary}) → {thenCount} {Pluralize("then-step", thenCount)}";
+        var result = $"if ({conditionSummary}) → {OutputHelper.Count(thenCount, "then-step")}";
         if (elseCount > 0)
-            result += $", {elseCount} {Pluralize("else-step", elseCount)}";
+            result += $", {OutputHelper.Count(elseCount, "else-step")}";
         return result;
     }
 
@@ -150,7 +151,7 @@ internal static class AutomationSummarizer
         if (choose.ValueKind != JsonValueKind.Array)
             return "choose";
         var count = choose.GetArrayLength();
-        return $"choose: {count} {(count == 1 ? "branch" : "branches")}";
+        return $"choose: {OutputHelper.Count(count, "branch", "branches")}";
     }
 
     private static string FormatStateCondition(JsonElement condition)
@@ -210,7 +211,4 @@ internal static class AutomationSummarizer
                 : e.GetString() ?? "";
         return $"{label}: {entities}";
     }
-
-    private static string Pluralize(string singular, int count) =>
-        count == 1 ? singular : singular + "s";
 }

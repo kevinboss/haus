@@ -48,7 +48,9 @@ public sealed class MarketplaceCustomListCommand(IAuthService auth, IHassClient 
                         r.Id.EscapeMarkup()
                     );
                 AnsiConsole.Write(table);
-                AnsiConsole.MarkupLine($"[dim]{custom.Count} custom repositories[/]");
+                AnsiConsole.MarkupLine(
+                    $"[dim]{OutputHelper.Count(custom.Count, "custom repository", "custom repositories")}[/]"
+                );
             },
             () =>
                 OutputHelper.WriteColumns(

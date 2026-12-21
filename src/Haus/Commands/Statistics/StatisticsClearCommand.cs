@@ -218,5 +218,5 @@ public sealed class StatisticsClearCommand(IAuthService auth, IHassClient client
             Console.WriteLine(id);
     }
 
-    private static string Count(int count) => count == 1 ? "1 statistic" : $"{count} statistics";
+    private static string Count(int count) => OutputHelper.Count(count, "statistic");
 }

@@ -169,6 +169,6 @@ public sealed partial class SearchRelatedCommand(IAuthService auth, IHassClient 
             table.AddRow($"[dim]{relatedType.EscapeMarkup()}[/]", id.EscapeMarkup());
 
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine($"[dim]{rows.Count} related item{(rows.Count == 1 ? "" : "s")}[/]");
+        AnsiConsole.MarkupLine($"[dim]{OutputHelper.Count(rows.Count, "related item")}[/]");
     }
 }

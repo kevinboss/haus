@@ -91,7 +91,7 @@ public sealed class LabelAssignCommand(IAuthService auth, IHassClient client)
             },
             () =>
                 AnsiConsole.MarkupLine(
-                    $"[green]Assigned[/] [bold]{settings.LabelId.EscapeMarkup()}[/] to {changed} of {total} target(s) [dim]({total - changed} already had it)[/]"
+                    $"[green]Assigned[/] [bold]{settings.LabelId.EscapeMarkup()}[/] to {changed} of {OutputHelper.Count(total, "target")} [dim]({total - changed} already had it)[/]"
                 ),
             () => Console.WriteLine(settings.LabelId)
         );

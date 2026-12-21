@@ -70,7 +70,7 @@ public sealed class SceneListCommand(IAuthService auth, IHassClient client)
         }
 
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine($"[dim]{scenes.Count} scene{(scenes.Count == 1 ? "" : "s")}[/]");
+        AnsiConsole.MarkupLine($"[dim]{OutputHelper.Count(scenes.Count, "scene")}[/]");
     }
 
     private static void WritePorcelain(List<SceneState> scenes)

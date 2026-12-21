@@ -161,7 +161,7 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
 
         AnsiConsole.Write(table);
         AnsiConsole.MarkupLine(
-            $"[dim]{states.Count} state change{(states.Count == 1 ? "" : "s")} for {entityId.EscapeMarkup()}[/]"
+            $"[dim]{OutputHelper.Count(states.Count, "state change")} for {entityId.EscapeMarkup()}[/]"
         );
     }
 
@@ -210,7 +210,7 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
 
         AnsiConsole.Write(table);
         AnsiConsole.MarkupLine(
-            $"[dim]{rows.Count} {period} period{(rows.Count == 1 ? "" : "s")} for {entityId.EscapeMarkup()}[/]"
+            $"[dim]{OutputHelper.Count(rows.Count, $"{period} period")} for {entityId.EscapeMarkup()}[/]"
         );
     }
 

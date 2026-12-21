@@ -55,7 +55,7 @@ public sealed class BackupListCommand(IAuthService auth, IHassClient client)
                 }
 
                 AnsiConsole.Write(table);
-                AnsiConsole.MarkupLine($"[dim]{sorted.Count} backups[/]");
+                AnsiConsole.MarkupLine($"[dim]{OutputHelper.Count(sorted.Count, "backup")}[/]");
             },
             () =>
                 OutputHelper.WriteColumns(

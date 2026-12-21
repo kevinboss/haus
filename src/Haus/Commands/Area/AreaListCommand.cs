@@ -54,7 +54,7 @@ public sealed class AreaListCommand(IAuthService auth, IHassClient client)
                 }
 
                 AnsiConsole.Write(table);
-                AnsiConsole.MarkupLine($"[dim]{sorted.Count} areas[/]");
+                AnsiConsole.MarkupLine($"[dim]{OutputHelper.Count(sorted.Count, "area")}[/]");
             },
             () =>
                 OutputHelper.WriteColumns(

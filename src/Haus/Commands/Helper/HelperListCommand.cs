@@ -56,7 +56,7 @@ public sealed class HelperListCommand(IAuthService auth, IHassClient client)
                     );
 
                 AnsiConsole.Write(table);
-                AnsiConsole.MarkupLine($"[dim]{helpers.Count} helper(s)[/]");
+                AnsiConsole.MarkupLine($"[dim]{OutputHelper.Count(helpers.Count, "helper")}[/]");
             },
             () =>
                 OutputHelper.WriteColumns(

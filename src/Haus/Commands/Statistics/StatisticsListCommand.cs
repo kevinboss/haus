@@ -77,7 +77,7 @@ public sealed class StatisticsListCommand(IAuthService auth, IHassClient client)
             );
 
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine($"[dim]{statistics.Count} statistics[/]");
+        AnsiConsole.MarkupLine($"[dim]{OutputHelper.Count(statistics.Count, "statistic")}[/]");
     }
 
     private static string Kind(StatisticMetadata s) =>

@@ -75,7 +75,7 @@ public sealed class AutomationListCommand(IAuthService auth, IHassClient client)
         }
 
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine($"[dim]{automations.Count} automations[/]");
+        AnsiConsole.MarkupLine($"[dim]{OutputHelper.Count(automations.Count, "automation")}[/]");
     }
 
     private static string GetFriendlyName(EntityState s) =>

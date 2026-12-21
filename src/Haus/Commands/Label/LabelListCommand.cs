@@ -52,7 +52,7 @@ public sealed class LabelListCommand(IAuthService auth, IHassClient client)
                 }
 
                 AnsiConsole.Write(table);
-                AnsiConsole.MarkupLine($"[dim]{sorted.Count} labels[/]");
+                AnsiConsole.MarkupLine($"[dim]{OutputHelper.Count(sorted.Count, "label")}[/]");
             },
             () =>
                 OutputHelper.WriteColumns(

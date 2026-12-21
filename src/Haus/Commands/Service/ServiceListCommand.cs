@@ -44,7 +44,7 @@ public sealed class ServiceListCommand(IAuthService auth, IHassClient client)
 
                 AnsiConsole.Write(table);
                 AnsiConsole.MarkupLine(
-                    $"[dim]{domains.Sum(d => d.Services.Count)} services across {domains.Count} domains[/]"
+                    $"[dim]{OutputHelper.Count(domains.Sum(d => d.Services.Count), "service")} across {OutputHelper.Count(domains.Count, "domain")}[/]"
                 );
             },
             () =>

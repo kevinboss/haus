@@ -147,7 +147,7 @@ public sealed class HassRestartCommand(IAuthService auth, IHassClient client)
             return;
 
         AnsiConsole.MarkupLine(
-            $"[yellow]{outcome.FailedEntries.Count} integration(s) did not load:[/]"
+            $"[yellow]{OutputHelper.Count(outcome.FailedEntries.Count, "integration")} did not load:[/]"
         );
         var table = new Table()
             .Border(TableBorder.Rounded)

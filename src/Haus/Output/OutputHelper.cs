@@ -77,6 +77,13 @@ public static class OutputHelper
     public static string Timestamp(DateTimeOffset time) =>
         time.ToString("o", CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// A count with its noun, such as "1 backup" or "3 backups". <paramref name="plural"/>
+    /// defaults to <paramref name="singular"/> with an s.
+    /// </summary>
+    public static string Count(int count, string singular, string? plural = null) =>
+        $"{count} {(count == 1 ? singular : plural ?? singular + "s")}";
+
     public static void WriteError(IOutputSettings settings, Exception ex)
     {
         WriteError(settings, ex.Message);

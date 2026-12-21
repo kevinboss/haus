@@ -130,8 +130,8 @@ public sealed class UpdateListCommand(IAuthService auth, IHassClient client)
         var available = updates.Count(IsAvailable);
         AnsiConsole.MarkupLine(
             available == 0
-                ? $"[dim]{updates.Count} update entities — all up to date[/]"
-                : $"[yellow]{available}[/] [dim]of {updates.Count} update{(updates.Count == 1 ? "" : "s")} available[/]"
+                ? $"[dim]{OutputHelper.Count(updates.Count, "update entity", "update entities")} — all up to date[/]"
+                : $"[yellow]{available}[/] [dim]of {OutputHelper.Count(updates.Count, "update")} available[/]"
         );
     }
 

@@ -66,9 +66,7 @@ public sealed class DashboardListCommand(IAuthService auth, IHassClient client)
         }
 
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine(
-            $"[dim]{entries.Count} dashboard{(entries.Count == 1 ? "" : "s")}[/]"
-        );
+        AnsiConsole.MarkupLine($"[dim]{OutputHelper.Count(entries.Count, "dashboard")}[/]");
     }
 
     private static void WritePorcelainOutput(IReadOnlyList<DashboardRegistryEntry> entries)

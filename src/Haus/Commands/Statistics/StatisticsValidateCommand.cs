@@ -100,7 +100,7 @@ public sealed class StatisticsValidateCommand(IAuthService auth, IHassClient cli
 
         AnsiConsole.Write(table);
         AnsiConsole.MarkupLine(
-            $"[dim]{rows.Count} issue{(rows.Count == 1 ? "" : "s")}. "
+            $"[dim]{OutputHelper.Count(rows.Count, "issue")}. "
                 + "Statistics whose entity is gone (no_state) can be cleared with "
                 + "`haus statistics clear --orphaned`.[/]"
         );

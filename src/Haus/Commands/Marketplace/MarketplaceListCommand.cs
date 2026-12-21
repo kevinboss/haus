@@ -104,7 +104,7 @@ public sealed class MarketplaceListCommand(IAuthService auth, IHassClient client
         AnsiConsole.Write(table);
         var updates = repositories.Count(r => r.PendingUpgrade);
         AnsiConsole.MarkupLine(
-            $"[dim]{repositories.Count} {(all ? "repositories" : "installed")}"
+            $"[dim]{(all ? OutputHelper.Count(repositories.Count, "repository", "repositories") : $"{repositories.Count} installed")}"
                 + (updates > 0 ? $", {updates} with an update ([yellow]yellow[/][dim])" : "")
                 + "[/]"
         );

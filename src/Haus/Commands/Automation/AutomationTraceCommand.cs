@@ -149,7 +149,7 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
 
                 AnsiConsole.Write(table);
                 AnsiConsole.MarkupLine(
-                    $"[dim]Showing {ordered.Count} most recent run(s). Use --run <id> or --last to expand.[/]"
+                    $"[dim]Showing {OutputHelper.Count(ordered.Count, "most recent run")}. Use --run <id> or --last to expand.[/]"
                 );
             },
             () =>

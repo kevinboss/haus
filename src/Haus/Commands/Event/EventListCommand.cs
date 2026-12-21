@@ -55,7 +55,7 @@ public sealed class EventListCommand(IAuthService auth, IHassClient client)
                 }
 
                 AnsiConsole.Write(table);
-                AnsiConsole.MarkupLine($"[dim]{events.Count} event types[/]");
+                AnsiConsole.MarkupLine($"[dim]{OutputHelper.Count(events.Count, "event type")}[/]");
             },
             () =>
             {

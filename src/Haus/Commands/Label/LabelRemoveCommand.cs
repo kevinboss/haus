@@ -82,7 +82,7 @@ public sealed class LabelRemoveCommand(IAuthService auth, IHassClient client)
             },
             () =>
                 AnsiConsole.MarkupLine(
-                    $"[green]Removed[/] [bold]{settings.LabelId.EscapeMarkup()}[/] from {changed} of {total} target(s) [dim]({total - changed} didn't have it)[/]"
+                    $"[green]Removed[/] [bold]{settings.LabelId.EscapeMarkup()}[/] from {changed} of {OutputHelper.Count(total, "target")} [dim]({total - changed} didn't have it)[/]"
                 ),
             () => Console.WriteLine(settings.LabelId)
         );

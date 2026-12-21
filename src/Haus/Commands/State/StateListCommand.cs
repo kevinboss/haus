@@ -53,7 +53,9 @@ public sealed class StateListCommand(IAuthService auth, IHassClient client)
                 }
 
                 AnsiConsole.Write(table);
-                AnsiConsole.MarkupLine($"[dim]{states.Count} entities[/]");
+                AnsiConsole.MarkupLine(
+                    $"[dim]{OutputHelper.Count(states.Count, "entity", "entities")}[/]"
+                );
             },
             () =>
             {

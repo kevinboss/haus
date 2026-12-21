@@ -72,7 +72,7 @@ public sealed class ZoneListCommand(IAuthService auth, IHassClient client)
         }
 
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine($"[dim]{zones.Count} zone{(zones.Count == 1 ? "" : "s")}[/]");
+        AnsiConsole.MarkupLine($"[dim]{OutputHelper.Count(zones.Count, "zone")}[/]");
     }
 
     private static void WritePorcelain(List<ZoneState> zones)

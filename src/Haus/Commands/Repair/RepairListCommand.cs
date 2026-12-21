@@ -89,7 +89,7 @@ public sealed class RepairListCommand(IAuthService auth, IHassClient client)
 
         var fixable = issues.Count(i => i is { IsFixable: true, Ignored: false });
         AnsiConsole.MarkupLine(
-            $"[dim]{issues.Count} issue{(issues.Count == 1 ? "" : "s")}, {fixable} fixable from here (`haus repair fix <domain> <issue_id>`)[/]"
+            $"[dim]{OutputHelper.Count(issues.Count, "issue")}, {fixable} fixable from here (`haus repair fix <domain> <issue_id>`)[/]"
         );
     }
 

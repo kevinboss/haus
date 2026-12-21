@@ -68,7 +68,7 @@ public sealed class AppListCommand(IAuthService auth, IHassClient client)
         }
 
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine($"[dim]{apps.Count} app{(apps.Count == 1 ? "" : "s")}[/]");
+        AnsiConsole.MarkupLine($"[dim]{OutputHelper.Count(apps.Count, "app")}[/]");
     }
 
     private static void WritePorcelain(List<AppSummary> apps) =>

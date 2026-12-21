@@ -75,7 +75,7 @@ public sealed class IntegrationListCommand(IAuthService auth, IHassClient client
         }
 
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine($"[dim]{entries.Count} entr{(entries.Count == 1 ? "y" : "ies")}[/]");
+        AnsiConsole.MarkupLine($"[dim]{OutputHelper.Count(entries.Count, "entry", "entries")}[/]");
     }
 
     private static void WritePorcelain(List<ConfigEntry> entries) =>

@@ -57,7 +57,9 @@ public sealed class EntityListCommand(IAuthService auth, IHassClient client)
                 }
 
                 AnsiConsole.Write(table);
-                AnsiConsole.MarkupLine($"[dim]{sorted.Count} entities[/]");
+                AnsiConsole.MarkupLine(
+                    $"[dim]{OutputHelper.Count(sorted.Count, "entity", "entities")}[/]"
+                );
             },
             () =>
                 OutputHelper.WriteColumns(

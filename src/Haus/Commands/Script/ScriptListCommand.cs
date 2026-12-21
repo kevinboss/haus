@@ -71,7 +71,7 @@ public sealed class ScriptListCommand(IAuthService auth, IHassClient client)
         }
 
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine($"[dim]{scripts.Count} scripts[/]");
+        AnsiConsole.MarkupLine($"[dim]{OutputHelper.Count(scripts.Count, "script")}[/]");
     }
 
     private static string GetFriendlyName(EntityState s) =>

@@ -158,6 +158,19 @@ public sealed partial class OutputHelperTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(0, "0 backups")]
+    [InlineData(1, "1 backup")]
+    [InlineData(2, "2 backups")]
+    public void Counts_use_the_singular_only_for_one(int count, string expected) =>
+        Assert.Equal(expected, OutputHelper.Count(count, "backup"));
+
+    [Theory]
+    [InlineData(1, "1 entry")]
+    [InlineData(3, "3 entries")]
+    public void Counts_take_an_irregular_plural(int count, string expected) =>
+        Assert.Equal(expected, OutputHelper.Count(count, "entry", "entries"));
+
     [GeneratedRegex(@"\x1b\[[0-9;]*m")]
     private static partial Regex AnsiEscape();
 }
