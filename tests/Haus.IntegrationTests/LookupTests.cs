@@ -17,6 +17,28 @@ public sealed class LookupTests(HassFixture hass)
         );
     }
 
+    [Theory]
+    [InlineData("get")]
+    [InlineData("reconfigure")]
+    [InlineData("reload")]
+    [InlineData("diagnostics")]
+    [InlineData("enable")]
+    [InlineData("disable")]
+    [InlineData("remove")]
+    [InlineData("configure")]
+    [InlineData("reauth")]
+    public async Task Integration_commands_fail_on_an_unknown_config_entry(string command)
+    {
+        var run = await hass.HausAsync("integration", command, "no_such_entry");
+
+        Assert.True(run.ExitCode == ExitCodes.Failure, run.ToString());
+        Assert.Contains(
+            "Config entry not found: no_such_entry. Run `haus integration list` to see them.",
+            run.Text,
+            StringComparison.Ordinal
+        );
+    }
+
     [Fact]
     public async Task Automation_commands_refuse_an_entity_of_another_domain()
     {

@@ -62,11 +62,10 @@ public sealed class IntegrationReconfigureCommand(IAuthService auth, IHassClient
         var input = JsonInput.Read(settings.Data, settings.FromFile);
 
         // Reconfigure is user-startable, but needs the integration domain (handler) to begin.
-        var entries = await client.Integration.ListAsync(cancellationToken);
-        var entry = entries.FirstOrDefault(e => e.EntryId == settings.EntryId);
+        var entry = await IntegrationLookup.FindAsync(client, settings.EntryId, cancellationToken);
         if (entry is null)
         {
-            OutputHelper.WriteError(settings, $"Config entry not found: {settings.EntryId}");
+            OutputHelper.WriteError(settings, IntegrationLookup.NotFound(settings.EntryId));
             return 1;
         }
 

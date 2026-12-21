@@ -33,6 +33,12 @@ public sealed class IntegrationDisableCommand(IAuthService auth, IHassClient cli
         CancellationToken cancellationToken
     )
     {
+        if (await IntegrationLookup.FindAsync(client, settings.EntryId, cancellationToken) is null)
+        {
+            OutputHelper.WriteError(settings, IntegrationLookup.NotFound(settings.EntryId));
+            return 1;
+        }
+
         var result = await client.Integration.SetEnabledAsync(
             settings.EntryId,
             false,

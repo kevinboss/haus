@@ -34,13 +34,10 @@ public sealed class IntegrationGetCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var entries = await client.Integration.ListAsync(cancellationToken);
-        var entry = entries.FirstOrDefault(e =>
-            string.Equals(e.EntryId, settings.EntryId, StringComparison.Ordinal)
-        );
+        var entry = await IntegrationLookup.FindAsync(client, settings.EntryId, cancellationToken);
         if (entry is null)
         {
-            OutputHelper.WriteError(settings, $"Config entry not found: {settings.EntryId}");
+            OutputHelper.WriteError(settings, IntegrationLookup.NotFound(settings.EntryId));
             return 1;
         }
 

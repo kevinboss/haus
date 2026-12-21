@@ -33,6 +33,12 @@ public sealed class IntegrationRemoveCommand(IAuthService auth, IHassClient clie
         CancellationToken cancellationToken
     )
     {
+        if (await IntegrationLookup.FindAsync(client, settings.EntryId, cancellationToken) is null)
+        {
+            OutputHelper.WriteError(settings, IntegrationLookup.NotFound(settings.EntryId));
+            return 1;
+        }
+
         var result = await client.Integration.RemoveAsync(settings.EntryId, cancellationToken);
 
         OutputHelper.WriteResult(

@@ -34,6 +34,12 @@ public sealed class IntegrationDiagnosticsCommand(IAuthService auth, IHassClient
         CancellationToken cancellationToken
     )
     {
+        if (await IntegrationLookup.FindAsync(client, settings.EntryId, cancellationToken) is null)
+        {
+            OutputHelper.WriteError(settings, IntegrationLookup.NotFound(settings.EntryId));
+            return 1;
+        }
+
         var diagnostics = await client.Integration.GetDiagnosticsAsync(
             settings.EntryId,
             cancellationToken

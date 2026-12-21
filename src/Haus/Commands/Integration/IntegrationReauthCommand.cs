@@ -59,6 +59,12 @@ public sealed class IntegrationReauthCommand(IAuthService auth, IHassClient clie
         CancellationToken cancellationToken
     )
     {
+        if (await IntegrationLookup.FindAsync(client, settings.EntryId, cancellationToken) is null)
+        {
+            OutputHelper.WriteError(settings, IntegrationLookup.NotFound(settings.EntryId));
+            return 1;
+        }
+
         var input = JsonInput.Read(settings.Data, settings.FromFile);
 
         // Reauth flows are system-initiated: HA creates one when an integration's credentials fail.

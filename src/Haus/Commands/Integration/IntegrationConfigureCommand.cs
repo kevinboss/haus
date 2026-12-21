@@ -106,6 +106,12 @@ public sealed class IntegrationConfigureCommand(IAuthService auth, IHassClient c
         CancellationToken cancellationToken
     )
     {
+        if (await IntegrationLookup.FindAsync(client, settings.EntryId, cancellationToken) is null)
+        {
+            OutputHelper.WriteError(settings, IntegrationLookup.NotFound(settings.EntryId));
+            return 1;
+        }
+
         var walker = new OptionsFlowWalker(client.Integration);
         if (settings.Start)
             return WriteOutcome(
