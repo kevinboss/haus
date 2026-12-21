@@ -81,4 +81,12 @@ public sealed class StatisticsCommandTests
                 new StatisticsIssue(type, JsonSerializer.Deserialize<JsonElement>(data))
             )
         );
+
+    [Theory]
+    [InlineData(1, "This deletes the history of 1 statistic for good. Pass --yes to clear it.")]
+    [InlineData(3, "This deletes the history of 3 statistics for good. Pass --yes to clear them.")]
+    public void Clear_without_yes_refers_to_the_statistics_by_their_number(
+        int count,
+        string expected
+    ) => Assert.Equal(expected, StatisticsClearCommand.NeedsYes(count));
 }

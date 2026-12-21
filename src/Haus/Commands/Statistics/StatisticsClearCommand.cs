@@ -165,10 +165,7 @@ public sealed class StatisticsClearCommand(IAuthService auth, IHassClient client
         var count = Count(statisticIds.Count);
         if (settings.Json || settings.Porcelain || !AnsiConsole.Profile.Capabilities.Interactive)
         {
-            OutputHelper.WriteError(
-                settings,
-                $"This deletes the history of {count} for good. Pass --yes to clear them."
-            );
+            OutputHelper.WriteError(settings, NeedsYes(statisticIds.Count));
             return false;
         }
 
@@ -217,6 +214,10 @@ public sealed class StatisticsClearCommand(IAuthService auth, IHassClient client
         foreach (var id in statisticIds)
             Console.WriteLine(id);
     }
+
+    internal static string NeedsYes(int count) =>
+        $"This deletes the history of {Count(count)} for good. "
+        + $"Pass --yes to clear {(count == 1 ? "it" : "them")}.";
 
     private static string Count(int count) => OutputHelper.Count(count, "statistic");
 }
