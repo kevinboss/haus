@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Net;
 using System.Text.Json;
 using Haus.Auth;
+using Haus.Commands.Automation;
 using Haus.HassClient;
 using Haus.Output;
 using Spectre.Console;
@@ -56,7 +57,11 @@ public sealed class ScriptGetCommand(IAuthService auth, IHassClient client)
             settings,
             config,
             () => WriteHumanOutput(settings.ScriptId, config),
-            () => Console.WriteLine(JsonSerializer.Serialize(config, HassJsonOptions.Default))
+            () =>
+            {
+                foreach (var (key, value) in PorcelainRows(settings.ScriptId, config))
+                    OutputHelper.WriteKeyValue(key, value);
+            }
         );
 
         return 0;
@@ -101,6 +106,34 @@ public sealed class ScriptGetCommand(IAuthService auth, IHassClient client)
         WriteFields(config.Fields);
         WriteSequence(config.Sequence);
     }
+
+    /// <summary>
+    /// The script as key-value rows, with one row per field holding its description and one
+    /// numbered row per action, summarized as in the human output.
+    /// </summary>
+    internal static IEnumerable<(string Key, string Value)> PorcelainRows(
+        string entityId,
+        ScriptConfig config
+    )
+    {
+        yield return ("entity_id", entityId);
+        yield return ("alias", config.Alias);
+        yield return ("description", config.Description ?? "");
+        yield return ("mode", config.Mode.ToString().ToLowerInvariant());
+        foreach (var (name, field) in config.Fields ?? [])
+            yield return ($"field.{name}", FieldDescription(field));
+        foreach (
+            var row in AutomationGetCommand.Numbered("action", config.Sequence, SummarizeAction)
+        )
+            yield return row;
+    }
+
+    private static string FieldDescription(JsonElement field) =>
+        field.ValueKind == JsonValueKind.Object
+        && field.TryGetProperty("description", out var d)
+        && d.ValueKind == JsonValueKind.String
+            ? d.GetString() ?? ""
+            : "";
 
     private static void WriteFields(Dictionary<string, JsonElement>? fields)
     {

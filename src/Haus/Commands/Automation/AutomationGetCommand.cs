@@ -67,7 +67,11 @@ public sealed class AutomationGetCommand(IAuthService auth, IHassClient client)
             settings,
             config,
             () => WriteHumanOutput(settings.AutomationId, state, config),
-            () => Console.WriteLine(JsonSerializer.Serialize(config, HassJsonOptions.Default))
+            () =>
+            {
+                foreach (var (key, value) in PorcelainRows(settings.AutomationId, state, config))
+                    OutputHelper.WriteKeyValue(key, value);
+            }
         );
 
         return 0;
@@ -99,6 +103,46 @@ public sealed class AutomationGetCommand(IAuthService auth, IHassClient client)
         WriteList("Conditions", config.Conditions, AutomationSummarizer.SummarizeCondition);
         WriteList("Actions", config.Actions, AutomationSummarizer.SummarizeAction);
     }
+
+    /// <summary>
+    /// The automation as key-value rows, with one numbered row per trigger, condition and
+    /// action, summarized as in the human output.
+    /// </summary>
+    internal static IEnumerable<(string Key, string Value)> PorcelainRows(
+        string entityId,
+        AutomationState state,
+        AutomationConfig config
+    )
+    {
+        yield return ("entity_id", entityId);
+        yield return ("config_id", config.Id ?? state.Attributes.Id ?? "");
+        yield return ("alias", config.Alias);
+        yield return ("description", config.Description ?? "");
+        yield return ("state", state.State);
+        yield return ("mode", config.Mode.ToString().ToLowerInvariant());
+        foreach (
+            var row in Numbered("trigger", config.Triggers, AutomationSummarizer.SummarizeTrigger)
+        )
+            yield return row;
+        foreach (
+            var row in Numbered(
+                "condition",
+                config.Conditions,
+                AutomationSummarizer.SummarizeCondition
+            )
+        )
+            yield return row;
+        foreach (
+            var row in Numbered("action", config.Actions, AutomationSummarizer.SummarizeAction)
+        )
+            yield return row;
+    }
+
+    internal static IEnumerable<(string Key, string Value)> Numbered(
+        string key,
+        JsonElement[]? items,
+        Func<JsonElement, string> summarize
+    ) => (items ?? []).Select((item, i) => ($"{key}.{i + 1}", summarize(item)));
 
     private static void WriteList(
         string heading,

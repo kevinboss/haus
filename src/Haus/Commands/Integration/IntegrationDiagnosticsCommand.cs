@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Haus.Auth;
@@ -63,7 +64,7 @@ public sealed class IntegrationDiagnosticsCommand(IAuthService auth, IHassClient
             settings,
             diagnostics,
             () => WriteHumanOutput(diagnostics),
-            () => Console.WriteLine(diagnostics.GetRawText())
+            () => OutputHelper.WriteColumns(["KEY", "TYPE", "SIZE"], PorcelainRows(diagnostics))
         );
 
         return 0;
@@ -85,7 +86,11 @@ public sealed class IntegrationDiagnosticsCommand(IAuthService auth, IHassClient
         foreach (var prop in doc.EnumerateObject())
         {
             var (type, size) = Describe(prop.Value);
-            table.AddRow(prop.Name.EscapeMarkup(), type, size);
+            table.AddRow(
+                prop.Name.EscapeMarkup(),
+                type,
+                size is null ? "" : $"{size} {Unit(type)}"
+            );
         }
 
         AnsiConsole.Write(table);
@@ -94,14 +99,34 @@ public sealed class IntegrationDiagnosticsCommand(IAuthService auth, IHassClient
         );
     }
 
-    private static (string type, string size) Describe(JsonElement e) =>
+    /// <summary>One row per top-level key of the document: key, type, and the size of objects and arrays.</summary>
+    internal static IEnumerable<string[]> PorcelainRows(JsonElement doc) =>
+        doc.ValueKind == JsonValueKind.Object
+            ? doc.EnumerateObject()
+                .Select(prop =>
+                {
+                    var (type, size) = Describe(prop.Value);
+                    return new[]
+                    {
+                        prop.Name,
+                        type,
+                        size?.ToString(CultureInfo.InvariantCulture) ?? "",
+                    };
+                })
+            : [];
+
+    private static string Unit(string type) => type == ObjectType ? "keys" : "items";
+
+    private const string ObjectType = "object";
+
+    private static (string Type, int? Size) Describe(JsonElement e) =>
         e.ValueKind switch
         {
-            JsonValueKind.Object => ("object", $"{e.EnumerateObject().Count()} keys"),
-            JsonValueKind.Array => ("array", $"{e.GetArrayLength()} items"),
-            JsonValueKind.String => ("string", ""),
-            JsonValueKind.Number => ("number", ""),
-            JsonValueKind.True or JsonValueKind.False => ("bool", ""),
-            _ => ("null", ""),
+            JsonValueKind.Object => (ObjectType, e.EnumerateObject().Count()),
+            JsonValueKind.Array => ("array", e.GetArrayLength()),
+            JsonValueKind.String => ("string", null),
+            JsonValueKind.Number => ("number", null),
+            JsonValueKind.True or JsonValueKind.False => ("bool", null),
+            _ => ("null", null),
         };
 }

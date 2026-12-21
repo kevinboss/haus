@@ -38,6 +38,8 @@ public sealed class LifecycleTests(HassFixture hass)
         );
         var got = await hass.SucceedsAsync("automation", "get", Automation, "--json");
         Assert.Equal("Lifecycle auto 2", got.Json.GetProperty("alias").GetString());
+        var porcelain = await hass.SucceedsAsync("automation", "get", Automation, "--porcelain");
+        Assert.Contains("alias\tLifecycle auto 2", porcelain.Lines);
 
         var list = await hass.SucceedsAsync("automation", "list", "--porcelain");
         Assert.Contains(list.Lines, l =>
