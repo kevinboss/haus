@@ -7,19 +7,29 @@ using Spectre.Console;
 
 namespace Haus.Commands.Automation;
 
-public sealed class AutomationToggleCommand(IAuthService auth, IHassClient client)
-    : HausCommand<AutomationToggleCommand.Settings>(auth)
+public abstract class AutomationStateCommand(
+    IAuthService auth,
+    IHassClient client,
+    string service,
+    string pastTense,
+    string color
+) : HausCommand<AutomationStateCommand.Settings>(auth)
 {
     private static readonly Argument<string> AutomationIdArgument = new("automation_id")
     {
         Description = "Automation entity ID (e.g. automation.morning_routine)",
     };
 
-    public static Command Define(IServiceProvider services) =>
-        Cli.Define<AutomationToggleCommand, Settings>(
+    protected static Command Define<TCommand>(
+        IServiceProvider services,
+        string name,
+        string description
+    )
+        where TCommand : AutomationStateCommand =>
+        Cli.Define<TCommand, Settings>(
             services,
-            "toggle",
-            "Toggle an automation on/off",
+            name,
+            description,
             result => new Settings { AutomationId = result.GetRequiredValue(AutomationIdArgument) },
             AutomationIdArgument
         );
@@ -47,7 +57,7 @@ public sealed class AutomationToggleCommand(IAuthService auth, IHassClient clien
 
         await client.Services.CallAsync(
             "automation",
-            "toggle",
+            service,
             new { entity_id = settings.AutomationId },
             cancellationToken
         );
@@ -63,11 +73,32 @@ public sealed class AutomationToggleCommand(IAuthService auth, IHassClient clien
             new { entity_id = settings.AutomationId, state = newState },
             () =>
                 AnsiConsole.MarkupLine(
-                    $"[green]Toggled[/] [bold]{settings.AutomationId.EscapeMarkup()}[/] → [bold]{newState}[/]"
+                    $"[{color}]{pastTense}[/] [bold]{settings.AutomationId.EscapeMarkup()}[/] → [bold]{newState}[/]"
                 ),
             () => Console.WriteLine($"{settings.AutomationId}\t{newState}")
         );
 
         return 0;
     }
+}
+
+public sealed class AutomationEnableCommand(IAuthService auth, IHassClient client)
+    : AutomationStateCommand(auth, client, "turn_on", "Enabled", "green")
+{
+    public static Command Define(IServiceProvider services) =>
+        Define<AutomationEnableCommand>(services, "enable", "Enable an automation");
+}
+
+public sealed class AutomationDisableCommand(IAuthService auth, IHassClient client)
+    : AutomationStateCommand(auth, client, "turn_off", "Disabled", "yellow")
+{
+    public static Command Define(IServiceProvider services) =>
+        Define<AutomationDisableCommand>(services, "disable", "Disable an automation");
+}
+
+public sealed class AutomationToggleCommand(IAuthService auth, IHassClient client)
+    : AutomationStateCommand(auth, client, "toggle", "Toggled", "green")
+{
+    public static Command Define(IServiceProvider services) =>
+        Define<AutomationToggleCommand>(services, "toggle", "Toggle an automation on/off");
 }

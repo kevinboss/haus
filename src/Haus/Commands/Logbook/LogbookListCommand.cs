@@ -17,18 +17,9 @@ public sealed class LogbookListCommand(IAuthService auth, IHassClient client)
         HelpName = "ENTITY_ID",
     };
 
-    private static readonly Option<string> SinceOption = new("--since", "-s")
-    {
-        Description = "How far back from --until to look (e.g. 30m, 1h, 2d)",
-        HelpName = "DURATION",
-        DefaultValueFactory = _ => "1h",
-    };
+    private static readonly Option<string> SinceOption = TimeWindow.SinceOption();
 
-    private static readonly Option<string?> UntilOption = new("--until", "-u")
-    {
-        Description = "End timestamp (ISO 8601). Default: now.",
-        HelpName = "ISO_TIMESTAMP",
-    };
+    private static readonly Option<string?> UntilOption = TimeWindow.UntilOption();
 
     public static Command Define(IServiceProvider services) =>
         Cli.Define<LogbookListCommand, Settings>(
@@ -38,8 +29,10 @@ public sealed class LogbookListCommand(IAuthService auth, IHassClient client)
             result => new Settings
             {
                 EntityId = result.GetValue(EntityOption),
-                Since = result.GetRequiredValue(SinceOption),
-                Until = result.GetValue(UntilOption),
+                Window = new TimeWindow(
+                    result.GetRequiredValue(SinceOption),
+                    result.GetValue(UntilOption)
+                ),
             },
             EntityOption,
             SinceOption,
@@ -50,34 +43,9 @@ public sealed class LogbookListCommand(IAuthService auth, IHassClient client)
     {
         public string? EntityId { get; init; }
 
-        public string Since { get; init; } = "1h";
+        public required TimeWindow Window { get; init; }
 
-        public string? Until { get; init; }
-
-        public override string? Validate()
-        {
-            try
-            {
-                _ = DurationParser.Parse(Since);
-            }
-            catch (FormatException ex)
-            {
-                return ex.Message;
-            }
-
-            if (
-                Until is not null
-                && !DateTimeOffset.TryParse(
-                    Until,
-                    CultureInfo.InvariantCulture,
-                    DateTimeStyles.AssumeUniversal,
-                    out _
-                )
-            )
-                return "--until must be an ISO 8601 timestamp.";
-
-            return null;
-        }
+        public override string? Validate() => Window.Validate();
     }
 
     protected override async Task<int> RunAsync(
@@ -85,14 +53,7 @@ public sealed class LogbookListCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var endTime = settings.Until is not null
-            ? DateTimeOffset.Parse(
-                settings.Until,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeUniversal
-            )
-            : DateTimeOffset.UtcNow;
-        var startTime = endTime - DurationParser.Parse(settings.Since);
+        var (startTime, endTime) = settings.Window.Resolve(DateTimeOffset.UtcNow);
 
         var entries = (
             await client.Logbook.ListAsync(startTime, settings.EntityId, endTime, cancellationToken)

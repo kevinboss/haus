@@ -135,6 +135,17 @@ public sealed class CommandLineTests
     }
 
     [Theory]
+    [InlineData("history get sensor.x")]
+    [InlineData("logbook list")]
+    public void Since_defaults_to_one_hour(string commandLine)
+    {
+        var result = Root.Parse(commandLine);
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(TimeWindow.DefaultSince, result.GetValue<string>("--since"));
+    }
+
+    [Theory]
     [InlineData("dashboard create --url-path a-b --title T --sidebar maybe")]
     [InlineData("dashboard update a-b --access admins")]
     [InlineData("dashboard update a-b --sidebar")]
