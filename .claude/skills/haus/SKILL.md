@@ -18,6 +18,7 @@ All commands support these global output flags:
 **Claude should always pass `--json` or `--porcelain`.** The default output is Spectre.Console tables (rounded borders, colors, multi-line cells) designed for humans at a terminal, with ANSI markup that's noisy for an LLM to parse.
 
 Tables fit the terminal width, or `COLUMNS` when it is set, and cut long cells with `…`.
+If that would cut a column below 12 characters, each row is shown as a block instead: the first cell on its own line, then one indented line per remaining column.
 Output that goes to a pipe or a file without `COLUMNS` is 80 columns wide, and has no limit with `--wide`.
 
 - Use `--json` when extracting specific fields or working with nested data (attributes, registry metadata, traces).

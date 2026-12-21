@@ -7,11 +7,15 @@ namespace Haus.Output;
 /// <summary>
 /// Fits every table to the console width by cutting long lines in cells with an ellipsis
 /// instead of wrapping them. The widest columns give up width first, and no column gets
-/// narrower than its header.
+/// narrower than its header. When that would leave a column too narrow to read, the table
+/// is shown as a list of its rows instead.
 /// </summary>
 public sealed class TableFitter : IRenderHook
 {
     private const int MinColumnWidth = 3;
+
+    // A value cut to fewer characters than this is no longer readable, so the table becomes a list.
+    internal const int MinReadableWidth = 12;
     private const int DefaultPadding = 2;
     private const string Ellipsis = "…";
 
@@ -20,7 +24,7 @@ public sealed class TableFitter : IRenderHook
         IEnumerable<IRenderable> renderables
     ) => renderables.Select(r => r is Table table ? Fit(table, options) : r);
 
-    internal static Table Fit(Table table, RenderOptions options)
+    internal static IRenderable Fit(Table table, RenderOptions options)
     {
         if (table.Columns.Count == 0 || table.Width is not null)
             return table;
@@ -37,8 +41,29 @@ public sealed class TableFitter : IRenderHook
             )
             .ToArray();
         var widths = Shrink(natural, lower, available);
+        if (widths.Where((w, c) => w < natural[c]).Any(w => w < MinReadableWidth))
+            return AsList(table);
+
         Truncate(table, widths, options);
         return table;
+    }
+
+    // Values wrap here instead of being cut.
+    private static Rows AsList(Table table)
+    {
+        var columns = table.Columns.ToList();
+        var blocks = new List<IRenderable>();
+        foreach (var row in table.Rows)
+        {
+            if (blocks.Count > 0)
+                blocks.Add(Text.Empty);
+            blocks.Add(row[0]);
+            var grid = new Grid().AddColumn(new GridColumn().NoWrap()).AddColumn();
+            for (var c = 1; c < columns.Count && c < row.Count; c++)
+                grid.AddRow(new Padder(columns[c].Header, new Padding(2, 0, 1, 0)), row[c]);
+            blocks.Add(grid);
+        }
+        return new Rows(blocks);
     }
 
     internal static int[] Shrink(int[] natural, int[] lower, int available)

@@ -54,6 +54,43 @@ public sealed class TableFitterTests
     }
 
     [Fact]
+    public void A_table_that_would_cut_a_column_too_narrow_becomes_a_list()
+    {
+        var table = new Table()
+            .AddColumn("Entity ID")
+            .AddColumn("Alias")
+            .AddColumn("State")
+            .AddColumn("Last Changed");
+        table.AddRow(
+            "automation.hallway_light_at_night",
+            "Hallway light at night",
+            "on",
+            "12/21/2026 9:23 PM"
+        );
+        table.AddRow("automation.morning", "Morning", "off", "12/20/2026 7:00 AM");
+
+        var lines = Render(table).Select(l => l.TrimEnd()).ToArray();
+
+        Assert.DoesNotContain(lines, l => l.Contains('│') || l.Contains('…'));
+        Assert.Equal("automation.hallway_light_at_night", lines[0]);
+        Assert.Matches(@"^  Alias +Hallway light at night$", lines[1]);
+        Assert.Matches(@"^  Last Changed +12/21/2026 9:23 PM$", lines[3]);
+        Assert.Equal("", lines[4]);
+        Assert.Equal("automation.morning", lines[5]);
+    }
+
+    [Fact]
+    public void A_table_whose_cut_columns_stay_readable_stays_a_table()
+    {
+        var table = new Table().AddColumn("Entity ID").AddColumn("State");
+        table.AddRow("sensor.living_room_temperature_average", "21.4");
+
+        var lines = Render(table);
+
+        Assert.Contains(lines, l => l.Contains("│ sensor.living_room_tempera") && l.Contains('…'));
+    }
+
+    [Fact]
     public void Each_line_of_a_multi_line_cell_is_cut_on_its_own()
     {
         var table = new Table().AddColumn("Key").AddColumn("Value");

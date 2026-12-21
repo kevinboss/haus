@@ -31,6 +31,7 @@ It authenticates via OAuth2 browser login or `HASS_URL` and `HASS_TOKEN`, talkin
 
 Every command prints human-readable output by default, `--json` for structured output, or `--porcelain` for tab-separated text.
 Tables fit the terminal width (or `COLUMNS`) and cut long cells with `…`.
+When the terminal is too narrow for a readable table, each row is shown as a block of labelled lines instead.
 `--wide` shows long cells in full.
 
 ## Install
