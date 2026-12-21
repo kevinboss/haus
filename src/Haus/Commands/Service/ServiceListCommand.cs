@@ -24,7 +24,10 @@ public sealed class ServiceListCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var domains = await client.Services.ListAsync(cancellationToken);
+        var domains = (await client.Services.ListAsync(cancellationToken))
+            .OrderBy(d => d.Domain)
+            .Select(d => d with { Services = d.Services.OrderBy(s => s.Key).ToDictionary() })
+            .ToList();
 
         OutputHelper.WriteResult(
             settings,
@@ -36,9 +39,9 @@ public sealed class ServiceListCommand(IAuthService auth, IHassClient client)
                     .AddColumn("Domain")
                     .AddColumn("Services");
 
-                foreach (var domain in domains.OrderBy(d => d.Domain))
+                foreach (var domain in domains)
                 {
-                    var serviceNames = string.Join(", ", domain.Services.Keys.Order());
+                    var serviceNames = string.Join(", ", domain.Services.Keys);
                     table.AddRow(domain.Domain.EscapeMarkup(), serviceNames.EscapeMarkup());
                 }
 
@@ -51,9 +54,7 @@ public sealed class ServiceListCommand(IAuthService auth, IHassClient client)
             {
                 OutputHelper.WriteColumns(
                     ["DOMAIN", "SERVICES"],
-                    domains
-                        .OrderBy(d => d.Domain)
-                        .Select(d => new[] { d.Domain, string.Join(", ", d.Services.Keys.Order()) })
+                    domains.Select(d => new[] { d.Domain, string.Join(", ", d.Services.Keys) })
                 );
             }
         );

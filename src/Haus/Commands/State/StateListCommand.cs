@@ -32,7 +32,7 @@ public sealed class StateListCommand(IAuthService auth, IHassClient client)
 
         OutputHelper.WriteResult(
             settings,
-            states,
+            sorted,
             () =>
             {
                 var table = new Table()
