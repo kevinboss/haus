@@ -99,6 +99,19 @@ public sealed class LookupTests(HassFixture hass)
     }
 
     [Fact]
+    public async Task App_commands_name_the_missing_supervisor()
+    {
+        var run = await hass.HausAsync("app", "list");
+
+        Assert.True(run.ExitCode == ExitCodes.Failure, run.ToString());
+        Assert.Contains(
+            "This Home Assistant has no Supervisor. App commands need Home Assistant OS or a Supervised install.",
+            run.Text,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
     public async Task Search_finds_what_an_automation_references()
     {
         var created = await hass.HausAsync(

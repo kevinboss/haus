@@ -69,7 +69,7 @@ public static class Cli
         }
         catch (Exception ex)
         {
-            OutputHelper.WriteError(result.GetValue(OutputOptions.Json), ex.Message);
+            OutputHelper.WriteError(result.GetValue(OutputOptions.Json), FailureMessage.For(ex));
             return 1;
         }
     }

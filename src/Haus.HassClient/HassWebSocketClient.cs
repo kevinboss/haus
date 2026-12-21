@@ -787,7 +787,7 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
         command["id"] = id;
 
         await SendRawAsync(ws, command, cancellationToken);
-        return await ReceiveResultAsync(ws, id, cancellationToken);
+        return await ReceiveResultAsync(ws, id, command["type"] as string, cancellationToken);
     }
 
     private async Task<ClientWebSocket> EnsureConnectedAsync(CancellationToken cancellationToken)
@@ -846,6 +846,7 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
     private static async Task<JsonElement> ReceiveResultAsync(
         ClientWebSocket ws,
         int expectedId,
+        string? type,
         CancellationToken cancellationToken
     )
     {
@@ -858,7 +859,8 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
 
             if (msg.TryGetProperty("success", out var success) && !success.GetBoolean())
                 throw HassWebSocketException.FromError(
-                    msg.TryGetProperty("error", out var err) ? err : null
+                    msg.TryGetProperty("error", out var err) ? err : null,
+                    type
                 );
 
             return msg.TryGetProperty("result", out var r) ? r.Clone() : default;
