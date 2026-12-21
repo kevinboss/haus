@@ -17,9 +17,6 @@ internal sealed record EntityKind(string Domain, string Article, string Platform
     public static readonly EntityKind Scene = new("scene", "a", "homeassistant");
     public static readonly EntityKind Script = new("script", "a", "script");
 
-    private const int RegistrationAttempts = 25;
-    private static readonly TimeSpan RegistrationPoll = TimeSpan.FromMilliseconds(200);
-
     private string Hint => $"Run `haus {Domain} list` to see them.";
 
     private string ConfigFile => $"{Domain}s.yaml";
@@ -45,24 +42,11 @@ internal sealed record EntityKind(string Domain, string Article, string Platform
     /// Waits for the registry entry of the entity Home Assistant loads from a config it just
     /// saved, and returns null if none turns up within five seconds.
     /// </summary>
-    public async Task<EntityRegistryEntry?> WaitForEntityAsync(
+    public Task<EntityRegistryEntry?> WaitForEntityAsync(
         IHassClient client,
         string uniqueId,
         CancellationToken cancellationToken
-    )
-    {
-        for (var attempt = 0; attempt < RegistrationAttempts; attempt++)
-        {
-            var entries = await client.EntityRegistry.ListAsync(cancellationToken);
-            var entry = entries.SingleOrDefault(e =>
-                e.Platform == Platform && e.UniqueId == uniqueId
-            );
-            if (entry is not null)
-                return entry;
-            await Task.Delay(RegistrationPoll, cancellationToken);
-        }
-        return null;
-    }
+    ) => EntityRegistration.WaitAsync(client, Platform, uniqueId, cancellationToken);
 
     public static async Task<bool> ExistsAsync(
         IHassClient client,

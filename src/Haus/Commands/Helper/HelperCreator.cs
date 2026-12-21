@@ -33,20 +33,29 @@ internal static class HelperCreator
             return 1;
         }
 
-        var entry = await FindByUniqueIdAsync(client, domain, createdId, cancellationToken);
-        string? entityId = entry?.EntityId;
-        if (objectId is not null && entry is not null)
+        var entry = await EntityRegistration.WaitAsync(
+            client,
+            domain,
+            createdId,
+            cancellationToken
+        );
+        if (entry is null)
         {
-            var desiredEntityId = $"{domain}.{objectId}";
-            await client.EntityRegistry.UpdateAsync(
-                entry.EntityId,
-                new(NewEntityId: desiredEntityId),
-                cancellationToken
-            );
-            entityId = desiredEntityId;
+            OutputHelper.WriteError(settings, NotRegistered(domain, name, objectId));
+            return 1;
         }
 
-        var finalId = entityId ?? $"{domain}.{createdId}";
+        var finalId = entry.EntityId;
+        if (objectId is not null)
+        {
+            finalId = $"{domain}.{objectId}";
+            await client.EntityRegistry.UpdateAsync(
+                entry.EntityId,
+                new(NewEntityId: finalId),
+                cancellationToken
+            );
+        }
+
         OutputHelper.WriteResult(
             settings,
             new
@@ -62,25 +71,12 @@ internal static class HelperCreator
         return 0;
     }
 
-    private static async Task<EntityRegistryEntry?> FindByUniqueIdAsync(
-        IHassClient client,
-        string platform,
-        string uniqueId,
-        CancellationToken cancellationToken,
-        int attempts = 10,
-        int delayMs = 200
-    )
-    {
-        for (var attempt = 0; attempt < attempts; attempt++)
-        {
-            var entries = await client.EntityRegistry.ListAsync(cancellationToken);
-            var entry = entries.SingleOrDefault(e =>
-                e.Platform == platform && e.UniqueId == uniqueId
-            );
-            if (entry is not null)
-                return entry;
-            await Task.Delay(delayMs, cancellationToken);
-        }
-        return null;
-    }
+    internal static string NotRegistered(string domain, string name, string? objectId) =>
+        $"Created {domain} helper '{name}', but Home Assistant registered no entity for it "
+        + (
+            objectId is null
+                ? "within five seconds."
+                : "within five seconds, so --object-id was not applied."
+        )
+        + " Run `haus helper list` to find it.";
 }
