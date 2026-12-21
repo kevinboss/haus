@@ -46,6 +46,14 @@ public sealed class LookupTests(HassFixture hass)
     [InlineData("Entity not found: sensor.nope.", "state", "delete", "sensor.nope")]
     [InlineData("Script not found: script.nope.", "script", "get", "script.nope")]
     [InlineData("Script not found: script.nope.", "script", "delete", "script.nope")]
+    [InlineData(
+        "Script not found: script.nope.",
+        "script",
+        "update",
+        "script.nope",
+        "--data",
+        """{"alias":"Nope","sequence":[]}"""
+    )]
     [InlineData(NotInRegistry, "entity", "get", "light.nope")]
     [InlineData(NotInRegistry, "entity", "update", "light.nope", "--name", "x")]
     [InlineData(NotInRegistry, "entity", "delete", "light.nope")]

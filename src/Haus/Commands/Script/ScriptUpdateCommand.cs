@@ -62,6 +62,14 @@ public sealed class ScriptUpdateCommand(IAuthService auth, IHassClient client)
     {
         var objectId = ScriptGetCommand.StripPrefix(settings.ScriptId);
         var config = JsonInput.ReadAs<ScriptConfig>(settings.Data, settings.FromFile)!;
+        if (!await client.ScriptConfig.ExistsAsync(objectId, cancellationToken))
+        {
+            OutputHelper.WriteError(
+                settings,
+                await ScriptGetCommand.MissingConfigAsync(client, objectId, cancellationToken)
+            );
+            return 1;
+        }
 
         await client.ScriptConfig.SaveAsync(objectId, config, cancellationToken);
 
