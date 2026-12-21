@@ -112,9 +112,11 @@ public sealed class IntegrationReconfigureCommand(IAuthService auth, IHassClient
             return 0;
         }
 
-        var result = await client.Integration.SubmitFlowAsync(
-            step.FlowId,
-            userInput,
+        var result = await FlowProgress.WaitAsync(
+            settings,
+            await client.Integration.SubmitFlowAsync(step.FlowId, userInput, cancellationToken),
+            ct => client.Integration.GetFlowAsync(step.FlowId, ct),
+            ct => client.Integration.AbortFlowAsync(step.FlowId, ct),
             cancellationToken
         );
         return ConfigFlow.WriteResult(settings, result, settings.EntryId, "Reconfigured");

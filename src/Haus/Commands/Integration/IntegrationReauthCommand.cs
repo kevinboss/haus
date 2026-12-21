@@ -107,9 +107,11 @@ public sealed class IntegrationReauthCommand(IAuthService auth, IHassClient clie
             return 0;
         }
 
-        var result = await client.Integration.SubmitFlowAsync(
-            flow.FlowId,
-            userInput,
+        var result = await FlowProgress.WaitAsync(
+            settings,
+            await client.Integration.SubmitFlowAsync(flow.FlowId, userInput, cancellationToken),
+            ct => client.Integration.GetFlowAsync(flow.FlowId, ct),
+            ct => client.Integration.AbortFlowAsync(flow.FlowId, ct),
             cancellationToken
         );
         return ConfigFlow.WriteResult(settings, result, settings.EntryId, "Re-authenticated");

@@ -200,6 +200,12 @@ public interface IHassApiClient
         CancellationToken cancellationToken = default
     );
 
+    // GET /api/repairs/issues/fix/{flow_id}
+    Task<OptionsFlowStep> GetRepairFlowAsync(
+        string flowId,
+        CancellationToken cancellationToken = default
+    );
+
     // POST /api/repairs/issues/fix/{flow_id}
     Task<OptionsFlowStep> ConfigureRepairFlowAsync(
         string flowId,

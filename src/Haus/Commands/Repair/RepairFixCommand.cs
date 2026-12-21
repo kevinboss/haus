@@ -131,10 +131,11 @@ public sealed class RepairFixCommand(IAuthService auth, IHassClient client)
 
         object userInput = input is { } given ? given : new { };
 
-        var result = await client.Repairs.SubmitFixAsync(
-            issue,
-            step.FlowId,
-            userInput,
+        var result = await FlowProgress.WaitAsync(
+            settings,
+            await client.Repairs.SubmitFixAsync(issue, step.FlowId, userInput, cancellationToken),
+            ct => client.Repairs.GetFixAsync(issue, step.FlowId, ct),
+            ct => client.Repairs.AbortFixAsync(step.FlowId, ct),
             cancellationToken
         );
         return Finish(settings, result, label);

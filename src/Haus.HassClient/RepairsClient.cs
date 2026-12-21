@@ -41,6 +41,14 @@ public interface IRepairsClient
         object userInput,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>Reads the issue's fix flow again, translated like <see cref="StartFixAsync"/>.</summary>
+    Task<OptionsFlowStep> GetFixAsync(
+        RepairIssue issue,
+        string flowId,
+        CancellationToken cancellationToken = default
+    );
+
     Task AbortFixAsync(string flowId, CancellationToken cancellationToken = default);
 }
 
@@ -102,6 +110,16 @@ internal sealed class RepairsClient(IHassWebSocketClient ws, IHassApiClient rest
     )
     {
         var step = await rest.ConfigureRepairFlowAsync(flowId, userInput, cancellationToken);
+        return await LocalizeStepAsync(issue, step, cancellationToken);
+    }
+
+    public async Task<OptionsFlowStep> GetFixAsync(
+        RepairIssue issue,
+        string flowId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var step = await rest.GetRepairFlowAsync(flowId, cancellationToken);
         return await LocalizeStepAsync(issue, step, cancellationToken);
     }
 

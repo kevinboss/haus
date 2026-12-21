@@ -42,7 +42,7 @@ public sealed class IntegrationGetCommand(IAuthService auth, IHassClient client)
         }
 
         var schema = entry.SupportsOptions
-            ? await FirstStepAsync(settings.EntryId, cancellationToken)
+            ? await FirstStepAsync(settings, cancellationToken)
             : null;
 
         var submitHint =
@@ -62,14 +62,14 @@ public sealed class IntegrationGetCommand(IAuthService auth, IHassClient client)
     }
 
     private async Task<OptionsFlowStep?> FirstStepAsync(
-        string entryId,
+        Settings settings,
         CancellationToken cancellationToken
     )
     {
-        var walker = new OptionsFlowWalker(client.Integration);
+        var walker = new OptionsFlowWalker(client.Integration, settings);
         try
         {
-            return await walker.FirstStepAsync(entryId, cancellationToken);
+            return await walker.FirstStepAsync(settings.EntryId, cancellationToken);
         }
         catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException)
         {

@@ -52,5 +52,6 @@ public sealed record OptionsFlowStep(
     [property: JsonPropertyName("description")] string? Description,
     [property: JsonPropertyName("reason")] string? Reason,
     [property: JsonPropertyName("url")] string? Url = null,
-    [property: JsonPropertyName("menu_options")] JsonElement? MenuOptions = null
+    [property: JsonPropertyName("menu_options")] JsonElement? MenuOptions = null,
+    [property: JsonPropertyName("progress_action")] string? ProgressAction = null
 );

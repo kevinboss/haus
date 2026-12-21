@@ -346,6 +346,15 @@ public sealed class HassApiClient : IHassApiClient, IDisposable
             cancellationToken
         );
 
+    public Task<OptionsFlowStep> GetRepairFlowAsync(
+        string flowId,
+        CancellationToken cancellationToken = default
+    ) =>
+        GetAsync<OptionsFlowStep>(
+            $"/api/repairs/issues/fix/{Uri.EscapeDataString(flowId)}",
+            cancellationToken
+        );
+
     public Task<OptionsFlowStep> ConfigureRepairFlowAsync(
         string flowId,
         object userInput,

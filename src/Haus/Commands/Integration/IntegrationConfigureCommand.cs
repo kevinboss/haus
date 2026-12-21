@@ -112,7 +112,7 @@ public sealed class IntegrationConfigureCommand(IAuthService auth, IHassClient c
             return 1;
         }
 
-        var walker = new OptionsFlowWalker(client.Integration);
+        var walker = new OptionsFlowWalker(client.Integration, settings);
         if (settings.Start)
             return WriteOutcome(
                 settings,

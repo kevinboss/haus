@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Haus.HassClient;
+using Haus.Output;
 
 namespace Haus.Commands.Integration;
 
@@ -131,7 +132,7 @@ internal sealed record FlowWalk(
 /// Carries an options flow through its forms and menus. Each form is submitted with the
 /// input for its step and the current values for every other field.
 /// </summary>
-internal sealed class OptionsFlowWalker(IIntegrationClient integration)
+internal sealed class OptionsFlowWalker(IIntegrationClient integration, IOutputSettings settings)
 {
     private const int MaxSteps = 20;
     private const string FormType = "form";
@@ -257,7 +258,18 @@ internal sealed class OptionsFlowWalker(IIntegrationClient integration)
         var values = step.Type == MenuType ? MenuChoice(step, input) : FormValues(step, input);
         try
         {
-            return await integration.ConfigureOptionsAsync(step.FlowId, values, cancellationToken);
+            var next = await integration.ConfigureOptionsAsync(
+                step.FlowId,
+                values,
+                cancellationToken
+            );
+            return await FlowProgress.WaitAsync(
+                settings,
+                next,
+                ct => integration.GetOptionsAsync(step.FlowId, ct),
+                ct => integration.AbortOptionsAsync(step.FlowId, ct),
+                cancellationToken
+            );
         }
         catch (HassApiException ex)
             when (ex.StatusCode == HttpStatusCode.BadRequest

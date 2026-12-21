@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Haus.Commands.Integration;
 using Haus.HassClient;
+using Haus.Output;
 using Haus.Tests.HassClient;
 
 namespace Haus.Tests.Commands;
@@ -17,6 +18,10 @@ public sealed class OptionsFlowWalkerTests
         """;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private sealed record JsonOutput(bool Json = true, bool Porcelain = false) : IOutputSettings;
+
+    private static readonly IOutputSettings Output = new JsonOutput();
 
     private static OptionsFlowStep Step(
         string type,
@@ -79,7 +84,7 @@ public sealed class OptionsFlowWalkerTests
             Step("create_entry")
         );
 
-        var walk = await new OptionsFlowWalker(flow.Client()).SubmitAsync(
+        var walk = await new OptionsFlowWalker(flow.Client(), Output).SubmitAsync(
             "e1",
             Inputs(null, """Lan={"cache_size":5}"""),
             Ct
@@ -102,7 +107,11 @@ public sealed class OptionsFlowWalkerTests
             Step("form", "init", InitFields, errors: """{"printer_mode":"invalid"}""")
         );
 
-        var walk = await new OptionsFlowWalker(flow.Client()).SubmitAsync("e1", Inputs(), Ct);
+        var walk = await new OptionsFlowWalker(flow.Client(), Output).SubmitAsync(
+            "e1",
+            Inputs(),
+            Ct
+        );
 
         Assert.Equal("init", walk.Step.StepId);
         Assert.NotNull(walk.Step.Errors);
@@ -119,7 +128,7 @@ public sealed class OptionsFlowWalkerTests
         );
         var asked = new List<OptionsFlowStep>();
 
-        var walk = await new OptionsFlowWalker(flow.Client()).AskAsync(
+        var walk = await new OptionsFlowWalker(flow.Client(), Output).AskAsync(
             "e1",
             (step, _) =>
             {
@@ -143,7 +152,7 @@ public sealed class OptionsFlowWalkerTests
             Step("form", "init", InitFields, lastStep: false),
             Step("form", "Lan", LanFields)
         );
-        var walker = new OptionsFlowWalker(flow.Client());
+        var walker = new OptionsFlowWalker(flow.Client(), Output);
 
         var first = await walker.StartAsync("e1", Ct);
         var next = await walker.ContinueAsync(first, [], Ct);
@@ -169,7 +178,7 @@ public sealed class OptionsFlowWalkerTests
             }
         );
 
-        var next = await new OptionsFlowWalker(client).ContinueAsync(
+        var next = await new OptionsFlowWalker(client, Output).ContinueAsync(
             Step("form", "Lan", LanFields),
             new JsonObject { ["cache_size"] = "lots" },
             Ct
@@ -185,7 +194,7 @@ public sealed class OptionsFlowWalkerTests
         var flow = new FakeFlow(Step("menu", "pick_firmware", menu: """["zigbee","thread"]"""));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new OptionsFlowWalker(flow.Client()).SubmitAsync("e1", Inputs(), Ct)
+            new OptionsFlowWalker(flow.Client(), Output).SubmitAsync("e1", Inputs(), Ct)
         );
 
         Assert.Contains("Options: zigbee, thread", ex.Message);
@@ -200,7 +209,7 @@ public sealed class OptionsFlowWalkerTests
             Step("create_entry")
         );
 
-        await new OptionsFlowWalker(flow.Client()).SubmitAsync(
+        await new OptionsFlowWalker(flow.Client(), Output).SubmitAsync(
             "e1",
             Inputs(null, """pick_firmware={"next_step_id":"thread"}"""),
             Ct
@@ -215,7 +224,11 @@ public sealed class OptionsFlowWalkerTests
         var flow = new FakeFlow(Step("form", "init", InitFields));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new OptionsFlowWalker(flow.Client()).SubmitAsync("e1", Inputs("""{"mode":"lan"}"""), Ct)
+            new OptionsFlowWalker(flow.Client(), Output).SubmitAsync(
+                "e1",
+                Inputs("""{"mode":"lan"}"""),
+                Ct
+            )
         );
 
         Assert.Contains("no field mode", ex.Message);
@@ -229,7 +242,7 @@ public sealed class OptionsFlowWalkerTests
         var flow = new FakeFlow(Step("form", "init", InitFields));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new OptionsFlowWalker(flow.Client()).SubmitAsync(
+            new OptionsFlowWalker(flow.Client(), Output).SubmitAsync(
                 "e1",
                 Inputs("""{"printer_mode":"lan"}""", """init={"printer_mode":"cloud"}"""),
                 Ct
@@ -252,7 +265,7 @@ public sealed class OptionsFlowWalkerTests
     {
         var flow = LoopingMenu();
 
-        var walk = await new OptionsFlowWalker(flow.Client()).SubmitAsync(
+        var walk = await new OptionsFlowWalker(flow.Client(), Output).SubmitAsync(
             "e1",
             Inputs(
                 null,
@@ -282,7 +295,7 @@ public sealed class OptionsFlowWalkerTests
         var flow = LoopingMenu();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new OptionsFlowWalker(flow.Client()).SubmitAsync(
+            new OptionsFlowWalker(flow.Client(), Output).SubmitAsync(
                 "e1",
                 Inputs(null, """init={"next_step_id":"Lan"}"""),
                 Ct
@@ -303,7 +316,7 @@ public sealed class OptionsFlowWalkerTests
     {
         var flow = new FakeFlow(Step("form", "init", InitFields), Step("create_entry"));
 
-        var walk = await new OptionsFlowWalker(flow.Client()).SubmitAsync(
+        var walk = await new OptionsFlowWalker(flow.Client(), Output).SubmitAsync(
             "e1",
             Inputs(
                 null,
