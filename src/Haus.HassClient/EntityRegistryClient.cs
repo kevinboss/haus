@@ -14,16 +14,6 @@ public interface IEntityRegistryClient
         EntityRegistryUpdate update,
         CancellationToken cancellationToken = default
     );
-    Task SetEnabledAsync(
-        string entityId,
-        bool enabled,
-        CancellationToken cancellationToken = default
-    );
-    Task SetHiddenAsync(
-        string entityId,
-        bool hidden,
-        CancellationToken cancellationToken = default
-    );
     Task RemoveAsync(string entityId, CancellationToken cancellationToken = default);
 }
 
@@ -43,18 +33,6 @@ internal sealed class EntityRegistryClient(IHassWebSocketClient ws) : IEntityReg
         EntityRegistryUpdate update,
         CancellationToken cancellationToken = default
     ) => ws.UpdateEntityRegistryEntryAsync(entityId, update, cancellationToken);
-
-    public Task SetEnabledAsync(
-        string entityId,
-        bool enabled,
-        CancellationToken cancellationToken = default
-    ) => ws.SetEntityEnabledAsync(entityId, enabled, cancellationToken);
-
-    public Task SetHiddenAsync(
-        string entityId,
-        bool hidden,
-        CancellationToken cancellationToken = default
-    ) => ws.SetEntityHiddenAsync(entityId, hidden, cancellationToken);
 
     public Task RemoveAsync(string entityId, CancellationToken cancellationToken = default) =>
         ws.RemoveEntityRegistryEntryAsync(entityId, cancellationToken);

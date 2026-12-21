@@ -22,13 +22,13 @@ public sealed class AreaUpdateCommand(IAuthService auth, IHassClient client)
 
     private static readonly Option<string?> IconOption = new("--icon")
     {
-        Description = "Set icon (e.g. mdi:sofa); pass empty to clear",
+        Description = "Set icon (e.g. mdi:sofa). Pass empty to clear",
         HelpName = "ICON",
     };
 
     private static readonly Option<string?> FloorOption = new("--floor")
     {
-        Description = "Set floor (e.g. ground_floor); pass empty to clear",
+        Description = "Set floor (e.g. ground_floor). Pass empty to clear",
         HelpName = "FLOOR_ID",
     };
 

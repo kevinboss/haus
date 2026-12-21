@@ -129,6 +129,35 @@ public sealed class RegistryTests(HassFixture hass)
             l.StartsWith($"{sensor}\tLifecycle Outside\t", StringComparison.Ordinal)
         );
 
+        const string renamed = "sensor.outside_temperature_b";
+        await hass.SucceedsAsync(
+            "entity",
+            "update",
+            sensor,
+            "--new-id",
+            renamed,
+            "--disable",
+            "--hide",
+            "--name",
+            "",
+            "--area",
+            ""
+        );
+        entity = (await hass.SucceedsAsync("entity", "get", renamed, "--json")).Json;
+        Assert.Null(OptionalString(entity, "name"));
+        Assert.Null(OptionalString(entity, "area_id"));
+        Assert.Equal("user", entity.GetProperty("disabled_by").GetString());
+        Assert.Equal("user", entity.GetProperty("hidden_by").GetString());
+
+        await hass.SucceedsAsync(
+            "entity",
+            "update",
+            renamed,
+            "--new-id",
+            sensor,
+            "--enable",
+            "--show"
+        );
         await hass.SucceedsAsync("area", "delete", "lifecycle_hall");
     }
 

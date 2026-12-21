@@ -143,7 +143,7 @@ Home Assistant only finds references it tracks, such as targets and `entity_id` 
 ```bash
 dotnet run --project src/Haus -- entity update <entity_id> [--name <NAME>] [--icon <ICON>] [--area <AREA_ID>] [--new-id <ENTITY_ID>] [--disable|--enable] [--hide|--show]
 ```
-At least one field is required. `--disable`/`--enable` and `--hide`/`--show` are mutually exclusive. Use `--new-id` to rename the entity ID itself (e.g. `sensor.temp_123` → `sensor.living_room_temp`).
+At least one field is required. `--disable`/`--enable` and `--hide`/`--show` are mutually exclusive. An empty `--name` reverts to the integration's name, and an empty `--icon` or `--area` clears it. All changes go to Home Assistant in one update, so `--new-id` combines with the other options. Use `--new-id` to rename the entity ID itself (e.g. `sensor.temp_123` → `sensor.living_room_temp`).
 
 ### entity delete — Remove an entity from the registry
 ```bash

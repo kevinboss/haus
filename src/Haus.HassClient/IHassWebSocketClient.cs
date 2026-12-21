@@ -22,20 +22,6 @@ public interface IHassWebSocketClient
         CancellationToken cancellationToken = default
     );
 
-    // config/entity_registry/update — flips disabled_by between "user" and null
-    Task SetEntityEnabledAsync(
-        string entityId,
-        bool enabled,
-        CancellationToken cancellationToken = default
-    );
-
-    // config/entity_registry/update — flips hidden_by between "user" and null
-    Task SetEntityHiddenAsync(
-        string entityId,
-        bool hidden,
-        CancellationToken cancellationToken = default
-    );
-
     // config/entity_registry/remove
     Task RemoveEntityRegistryEntryAsync(
         string entityId,

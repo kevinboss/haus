@@ -22,19 +22,19 @@ public sealed class LabelUpdateCommand(IAuthService auth, IHassClient client)
 
     private static readonly Option<string?> ColorOption = new("--color")
     {
-        Description = "Set color; pass empty to clear",
+        Description = "Set color. Pass empty to clear",
         HelpName = "COLOR",
     };
 
     private static readonly Option<string?> IconOption = new("--icon")
     {
-        Description = "Set icon (e.g. mdi:alert); pass empty to clear",
+        Description = "Set icon (e.g. mdi:alert). Pass empty to clear",
         HelpName = "ICON",
     };
 
     private static readonly Option<string?> DescriptionOption = new("--description")
     {
-        Description = "Set description; pass empty to clear",
+        Description = "Set description. Pass empty to clear",
         HelpName = "TEXT",
     };
 

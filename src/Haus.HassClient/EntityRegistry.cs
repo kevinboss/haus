@@ -9,7 +9,9 @@ public sealed record EntityRegistryUpdate(
     string? Icon = null,
     string? AreaId = null,
     string? NewEntityId = null,
-    IReadOnlyList<string>? Labels = null
+    IReadOnlyList<string>? Labels = null,
+    bool? Disabled = null,
+    bool? Hidden = null
 );
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

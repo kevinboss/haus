@@ -49,47 +49,21 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
             ["entity_id"] = entityId,
         };
         if (update.Name is not null)
-            payload["name"] = update.Name;
+            payload["name"] = update.Name.Length == 0 ? null : update.Name;
         if (update.Icon is not null)
-            payload["icon"] = update.Icon;
+            payload["icon"] = update.Icon.Length == 0 ? null : update.Icon;
         if (update.AreaId is not null)
-            payload["area_id"] = update.AreaId;
+            payload["area_id"] = update.AreaId.Length == 0 ? null : update.AreaId;
         if (update.NewEntityId is not null)
             payload["new_entity_id"] = update.NewEntityId;
+        if (update.Disabled is not null)
+            payload["disabled_by"] = update.Disabled.Value ? "user" : null;
+        if (update.Hidden is not null)
+            payload["hidden_by"] = update.Hidden.Value ? "user" : null;
         if (update.Labels is not null)
             payload["labels"] = update.Labels;
         return SendAsync(payload, cancellationToken);
     }
-
-    public Task SetEntityEnabledAsync(
-        string entityId,
-        bool enabled,
-        CancellationToken cancellationToken = default
-    ) =>
-        SendAsync(
-            new()
-            {
-                ["type"] = "config/entity_registry/update",
-                ["entity_id"] = entityId,
-                ["disabled_by"] = enabled ? null : "user",
-            },
-            cancellationToken
-        );
-
-    public Task SetEntityHiddenAsync(
-        string entityId,
-        bool hidden,
-        CancellationToken cancellationToken = default
-    ) =>
-        SendAsync(
-            new()
-            {
-                ["type"] = "config/entity_registry/update",
-                ["entity_id"] = entityId,
-                ["hidden_by"] = hidden ? "user" : null,
-            },
-            cancellationToken
-        );
 
     public Task RemoveEntityRegistryEntryAsync(
         string entityId,

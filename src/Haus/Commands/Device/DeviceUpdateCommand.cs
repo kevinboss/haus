@@ -16,13 +16,13 @@ public sealed class DeviceUpdateCommand(IAuthService auth, IHassClient client)
 
     private static readonly Option<string?> NameOption = new("--name")
     {
-        Description = "Set the user-facing name; pass empty to revert to the integration's name",
+        Description = "Set the user-facing name. Pass empty to revert to the integration's name",
         HelpName = "NAME",
     };
 
     private static readonly Option<string?> AreaOption = new("--area")
     {
-        Description = "Set area (e.g. living_room); pass empty to clear",
+        Description = "Set area (e.g. living_room). Pass empty to clear",
         HelpName = "AREA_ID",
     };
 

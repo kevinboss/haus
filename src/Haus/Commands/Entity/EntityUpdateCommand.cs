@@ -16,19 +16,19 @@ public sealed class EntityUpdateCommand(IAuthService auth, IHassClient client)
 
     private static readonly Option<string?> NameOption = new("--name")
     {
-        Description = "Set display name",
+        Description = "Set display name. Pass empty to revert to the integration's name",
         HelpName = "NAME",
     };
 
     private static readonly Option<string?> IconOption = new("--icon")
     {
-        Description = "Set icon (e.g. mdi:thermometer)",
+        Description = "Set icon (e.g. mdi:thermometer). Pass empty to clear",
         HelpName = "ICON",
     };
 
     private static readonly Option<string?> AreaOption = new("--area")
     {
-        Description = "Set area (e.g. living_room)",
+        Description = "Set area (e.g. living_room). Pass empty to clear",
         HelpName = "AREA_ID",
     };
 
@@ -139,35 +139,22 @@ public sealed class EntityUpdateCommand(IAuthService auth, IHassClient client)
             return 1;
         }
 
-        if (
-            settings.Name is not null
-            || settings.Icon is not null
-            || settings.AreaId is not null
-            || settings.NewEntityId is not null
-        )
-            await client.EntityRegistry.UpdateAsync(
-                settings.EntityId,
-                new(
-                    Name: settings.Name,
-                    Icon: settings.Icon,
-                    AreaId: settings.AreaId,
-                    NewEntityId: settings.NewEntityId
-                ),
-                cancellationToken
-            );
-
-        if (settings.Disable)
-            await client.EntityRegistry.SetEnabledAsync(
-                settings.EntityId,
-                false,
-                cancellationToken
-            );
-        if (settings.Enable)
-            await client.EntityRegistry.SetEnabledAsync(settings.EntityId, true, cancellationToken);
-        if (settings.Hide)
-            await client.EntityRegistry.SetHiddenAsync(settings.EntityId, true, cancellationToken);
-        if (settings.Show)
-            await client.EntityRegistry.SetHiddenAsync(settings.EntityId, false, cancellationToken);
+        await client.EntityRegistry.UpdateAsync(
+            settings.EntityId,
+            new(
+                Name: settings.Name,
+                Icon: settings.Icon,
+                AreaId: settings.AreaId,
+                NewEntityId: settings.NewEntityId,
+                Disabled: settings.Disable ? true
+                    : settings.Enable ? false
+                    : null,
+                Hidden: settings.Hide ? true
+                    : settings.Show ? false
+                    : null
+            ),
+            cancellationToken
+        );
 
         var finalId = settings.NewEntityId ?? settings.EntityId;
 
