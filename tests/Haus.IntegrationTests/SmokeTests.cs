@@ -81,6 +81,19 @@ public sealed class SmokeTests(HassFixture hass)
         Assert.Contains("ignored\tno", await IssueAsync());
     }
 
+    [Fact]
+    public async Task Repair_fix_translates_the_reason_a_flow_ends_with()
+    {
+        var run = await hass.SucceedsAsync("repair", "fix", "kitchen_sink", "cold_tea", "--json");
+
+        Assert.Equal("abort", run.Json.GetProperty("type").GetString());
+        Assert.Equal("not_tea_time", run.Json.GetProperty("reason").GetString());
+        Assert.Equal(
+            "Cannot reheat the tea at this time",
+            run.Json.GetProperty("description").GetString()
+        );
+    }
+
     private async Task<string[]> IssueAsync() =>
         (await hass.SucceedsAsync("repair", "get", "kitchen_sink", "bad_psu", "--porcelain")).Lines;
 }
