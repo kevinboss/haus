@@ -83,6 +83,12 @@ fish, PowerShell or Nushell. For fish, for example:
 haus completions script fish > ~/.config/fish/completions/haus.fish
 ```
 
+## AI coding agents
+
+`haus skill install` adds a skill that teaches Claude Code, agy or pi every haus command and its output.
+It installs for the agent it runs in, or for the one named with `--agent`.
+When an agent runs haus without the skill, or with an older copy, haus prints one tip on stderr per session.
+
 ## How to contribute
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for build prerequisites (.NET 11 SDK),

@@ -27,11 +27,12 @@ Output that goes to a pipe or a file without `COLUMNS` is 80 columns wide, and h
 
 ## Commands
 
-### skill install — Install this skill into Claude Code
+### skill install — Install this skill for Claude Code, agy or pi
 ```bash
-dotnet run --project src/Haus -- skill install [-f|--force]
+dotnet run --project src/Haus -- skill install [--agent claude|agy|pi] [-f|--force]
 ```
-Writes the embedded skill file to `~/.claude/skills/haus/SKILL.md`. The embedded version is generated at build time so the examples use the published `haus` binary rather than the dev-time invocation. `--force` overwrites an existing file.
+Writes the embedded skill file to the agent's skill folder: `~/.claude/skills/haus/` for Claude Code, `~/.gemini/config/skills/haus/` for agy, `~/.pi/agent/skills/haus/` for pi. Without `--agent` it installs for the agent haus runs in, or for Claude Code from a plain shell. The embedded version is generated at build time so the examples use the published `haus` binary rather than the dev-time invocation. `--force` overwrites an existing file.
+When haus runs inside one of these agents and the agent's copy of the skill is missing or differs from the embedded one, haus prints one tip on stderr naming the command to run. It prints the tip once per agent session, or once a day when no session ID is set.
 
 ### login — Authenticate with Home Assistant
 ```bash
