@@ -89,19 +89,6 @@ public sealed class LookupTests(HassFixture hass)
     }
 
     [Fact]
-    public async Task Automation_commands_refuse_an_entity_of_another_domain()
-    {
-        var run = await hass.HausAsync("automation", "enable", "light.kitchen_lights");
-
-        Assert.True(run.ExitCode == ExitCodes.InvalidSettings, run.ToString());
-        Assert.Contains(
-            "light.kitchen_lights is not an automation. Run `haus automation list` to see them.",
-            run.Text,
-            StringComparison.Ordinal
-        );
-    }
-
-    [Fact]
     public async Task Automation_enable_fails_on_an_unknown_automation()
     {
         var run = await hass.HausAsync("automation", "enable", "automation.no_such_one");

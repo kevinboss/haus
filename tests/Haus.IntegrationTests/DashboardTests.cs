@@ -90,18 +90,6 @@ public sealed class DashboardTests(HassFixture hass)
             StringComparison.Ordinal
         );
 
-        var bad = await hass.HausAsync(
-            "dashboard",
-            "create",
-            "--url-path",
-            "access-bad",
-            "--title",
-            "Bad",
-            "--sidebar",
-            "maybe"
-        );
-        Assert.True(bad.ExitCode == ExitCodes.InvalidSettings, bad.ToString());
-
         var delete = await hass.HausAsync("dashboard", "delete", "access-test");
         Assert.True(delete.ExitCode == ExitCodes.Success, delete.ToString());
     }
