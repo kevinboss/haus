@@ -55,10 +55,16 @@ public sealed class UpdateInstallCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var preflight = await client.States.GetAsync<UpdateState>(
+        var preflight = await EntityKind.FindStateAsync<UpdateState>(
+            client,
             settings.EntityId,
             cancellationToken
         );
+        if (preflight is null)
+        {
+            OutputHelper.WriteError(settings, EntityKind.Update.NotFound(settings.EntityId));
+            return 1;
+        }
         if ((preflight.Attributes.SupportedFeatures & UpdateEntityFeature.Install) == 0)
         {
             OutputHelper.WriteError(

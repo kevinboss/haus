@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.Net;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -36,7 +37,19 @@ public sealed class ScriptDeleteCommand(IAuthService auth, IHassClient client)
     )
     {
         var objectId = ScriptGetCommand.StripPrefix(settings.ScriptId);
-        await client.ScriptConfig.DeleteAsync(objectId, cancellationToken);
+        try
+        {
+            await client.ScriptConfig.DeleteAsync(objectId, cancellationToken);
+        }
+        catch (HttpRequestException ex)
+            when (ex.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest)
+        {
+            OutputHelper.WriteError(
+                settings,
+                await ScriptGetCommand.MissingConfigAsync(client, objectId, cancellationToken)
+            );
+            return 1;
+        }
 
         OutputHelper.WriteResult(
             settings,

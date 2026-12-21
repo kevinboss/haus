@@ -37,7 +37,16 @@ public sealed class SceneGetCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var state = await client.States.GetAsync<SceneState>(settings.SceneId, cancellationToken);
+        var state = await EntityKind.FindStateAsync<SceneState>(
+            client,
+            settings.SceneId,
+            cancellationToken
+        );
+        if (state is null)
+        {
+            OutputHelper.WriteError(settings, EntityKind.Scene.NotFound(settings.SceneId));
+            return 1;
+        }
 
         // Runtime scenes have no config endpoint — render from state only
         if (state.Attributes.Id is null)

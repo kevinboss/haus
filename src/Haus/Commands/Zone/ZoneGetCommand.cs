@@ -34,7 +34,16 @@ public sealed class ZoneGetCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var zone = await client.States.GetAsync<ZoneState>(settings.ZoneId, cancellationToken);
+        var zone = await EntityKind.FindStateAsync<ZoneState>(
+            client,
+            settings.ZoneId,
+            cancellationToken
+        );
+        if (zone is null)
+        {
+            OutputHelper.WriteError(settings, EntityKind.Zone.NotFound(settings.ZoneId));
+            return 1;
+        }
 
         OutputHelper.WriteResult(
             settings,

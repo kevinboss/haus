@@ -39,6 +39,39 @@ public sealed class LookupTests(HassFixture hass)
         );
     }
 
+    [Theory]
+    [InlineData("Entity not found: sensor.nope.", "state", "get", "sensor.nope")]
+    [InlineData("Entity not found: sensor.nope.", "state", "delete", "sensor.nope")]
+    [InlineData("Script not found: script.nope.", "script", "get", "script.nope")]
+    [InlineData("Script not found: script.nope.", "script", "delete", "script.nope")]
+    public async Task Commands_name_an_entity_home_assistant_does_not_know(
+        string message,
+        params string[] args
+    )
+    {
+        var run = await hass.HausAsync(args);
+
+        Assert.True(run.ExitCode == ExitCodes.Failure, run.ToString());
+        Assert.Contains(message, run.Text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("automation", "get", "automation.yaml_only", "automations.yaml")]
+    [InlineData("script", "get", "script.yaml_only_script", "scripts.yaml")]
+    [InlineData("script", "delete", "script.yaml_only_script", "scripts.yaml")]
+    public async Task Commands_refuse_a_config_kept_outside_the_include_file(
+        string domain,
+        string command,
+        string id,
+        string file
+    )
+    {
+        var run = await hass.HausAsync(domain, command, id);
+
+        Assert.True(run.ExitCode == ExitCodes.Failure, run.ToString());
+        Assert.Contains($"{id} is not stored in {file}", run.Text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Automation_commands_refuse_an_entity_of_another_domain()
     {

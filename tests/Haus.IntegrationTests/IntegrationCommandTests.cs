@@ -16,6 +16,19 @@ public sealed class IntegrationCommandTests(HassFixture hass)
     }
 
     [Fact]
+    public async Task Diagnostics_names_an_integration_that_has_none()
+    {
+        var run = await hass.HausAsync("integration", "diagnostics", await EntryIdAsync("sun"));
+
+        Assert.True(run.ExitCode == ExitCodes.Failure, run.ToString());
+        Assert.Contains(
+            "The sun integration has no diagnostics.",
+            run.Text,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
     public async Task Reload_refuses_a_disabled_entry()
     {
         var sun = await EntryIdAsync("sun");

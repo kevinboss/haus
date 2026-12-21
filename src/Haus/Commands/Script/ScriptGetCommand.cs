@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.Net;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
@@ -37,7 +38,19 @@ public sealed class ScriptGetCommand(IAuthService auth, IHassClient client)
     )
     {
         var objectId = StripPrefix(settings.ScriptId);
-        var config = await client.ScriptConfig.GetAsync<ScriptConfig>(objectId, cancellationToken);
+        ScriptConfig config;
+        try
+        {
+            config = await client.ScriptConfig.GetAsync<ScriptConfig>(objectId, cancellationToken);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            OutputHelper.WriteError(
+                settings,
+                await MissingConfigAsync(client, objectId, cancellationToken)
+            );
+            return 1;
+        }
 
         OutputHelper.WriteResult(
             settings,
@@ -47,6 +60,22 @@ public sealed class ScriptGetCommand(IAuthService auth, IHassClient client)
         );
 
         return 0;
+    }
+
+    /// <summary>
+    /// The error for a script whose config Home Assistant did not return: not found, or not stored in
+    /// scripts.yaml when the entity exists.
+    /// </summary>
+    internal static async Task<string> MissingConfigAsync(
+        IHassClient client,
+        string objectId,
+        CancellationToken cancellationToken
+    )
+    {
+        var entityId = $"{EntityKind.Script.Domain}.{objectId}";
+        return await EntityKind.ExistsAsync(client, entityId, cancellationToken)
+            ? EntityKind.Script.NoConfig(entityId)
+            : EntityKind.Script.NotFound(entityId);
     }
 
     internal static string StripPrefix(string id) =>

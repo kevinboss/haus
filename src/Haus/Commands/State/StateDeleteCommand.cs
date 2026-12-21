@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.Net;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -26,6 +27,8 @@ public sealed class StateDeleteCommand(IAuthService auth, IHassClient client)
     public sealed record Settings : HausSettings
     {
         public required string EntityId { get; init; }
+
+        public override string? Validate() => EntityKind.ValidateEntityId(EntityId);
     }
 
     protected override async Task<int> RunAsync(
@@ -33,7 +36,15 @@ public sealed class StateDeleteCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        await client.States.DeleteAsync(settings.EntityId, cancellationToken);
+        try
+        {
+            await client.States.DeleteAsync(settings.EntityId, cancellationToken);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            OutputHelper.WriteError(settings, EntityKind.EntityNotFound(settings.EntityId));
+            return 1;
+        }
 
         OutputHelper.WriteResult(
             settings,

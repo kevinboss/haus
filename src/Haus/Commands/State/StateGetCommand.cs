@@ -28,6 +28,8 @@ public sealed class StateGetCommand(IAuthService auth, IHassClient client)
     public sealed record Settings : HausSettings
     {
         public required string EntityId { get; init; }
+
+        public override string? Validate() => EntityKind.ValidateEntityId(EntityId);
     }
 
     protected override async Task<int> RunAsync(
@@ -35,7 +37,16 @@ public sealed class StateGetCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var state = await client.States.GetAsync<EntityState>(settings.EntityId, cancellationToken);
+        var state = await EntityKind.FindStateAsync<EntityState>(
+            client,
+            settings.EntityId,
+            cancellationToken
+        );
+        if (state is null)
+        {
+            OutputHelper.WriteError(settings, EntityKind.EntityNotFound(settings.EntityId));
+            return 1;
+        }
 
         OutputHelper.WriteResult(
             settings,

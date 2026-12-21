@@ -21,6 +21,19 @@ automation: !include automations.yaml
 script: !include scripts.yaml
 scene: !include scenes.yaml
 
+# Loaded from here rather than the include files, so haus finds the entities but no config
+# it can edit.
+automation yaml_only:
+  - alias: YAML only
+    triggers:
+      - trigger: event
+        event_type: yaml_only
+    actions: []
+
+script yaml_only:
+  yaml_only_script:
+    sequence: []
+
 demo:
 kitchen_sink:
 

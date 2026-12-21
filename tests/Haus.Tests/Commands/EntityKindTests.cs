@@ -31,6 +31,34 @@ public sealed class EntityKindTests
         );
     }
 
+    [Theory]
+    [InlineData("sun.sun", true)]
+    [InlineData("nodot", false)]
+    public void An_entity_id_needs_a_domain(string id, bool valid) =>
+        Assert.Equal(valid, EntityKind.ValidateEntityId(id) is null);
+
+    [Fact]
+    public void Missing_entities_and_configs_say_what_is_missing()
+    {
+        Assert.Equal(
+            "nodot is not an entity ID. Entity IDs look like light.kitchen.",
+            EntityKind.ValidateEntityId("nodot")
+        );
+        Assert.Equal(
+            "Entity not found: sensor.nope. Run `haus state list` to see them.",
+            EntityKind.EntityNotFound("sensor.nope")
+        );
+        Assert.Equal(
+            "Update not found: update.nope. Run `haus update list` to see them.",
+            EntityKind.Update.NotFound("update.nope")
+        );
+        Assert.Equal(
+            "script.notify is not stored in scripts.yaml, so haus can't read or change its config. "
+                + "It is set up in YAML elsewhere or by an integration.",
+            EntityKind.Script.NoConfig("script.notify")
+        );
+    }
+
     [Fact]
     public void A_config_that_never_loads_points_at_the_include_line() =>
         Assert.Equal(

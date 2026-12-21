@@ -36,15 +36,24 @@ public sealed class AutomationGetCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var state = await client.States.GetAsync<AutomationState>(
+        var state = await EntityKind.FindStateAsync<AutomationState>(
+            client,
             settings.AutomationId,
             cancellationToken
         );
+        if (state is null)
+        {
+            OutputHelper.WriteError(
+                settings,
+                EntityKind.Automation.NotFound(settings.AutomationId)
+            );
+            return 1;
+        }
         if (state.Attributes.Id is null)
         {
             OutputHelper.WriteError(
                 settings,
-                $"No config ID found for '{settings.AutomationId}'. Is it a valid automation?"
+                EntityKind.Automation.NoConfig(settings.AutomationId)
             );
             return 1;
         }

@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.Net;
 using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
@@ -34,16 +35,29 @@ public sealed class IntegrationDiagnosticsCommand(IAuthService auth, IHassClient
         CancellationToken cancellationToken
     )
     {
-        if (await IntegrationLookup.FindAsync(client, settings.EntryId, cancellationToken) is null)
+        var entry = await IntegrationLookup.FindAsync(client, settings.EntryId, cancellationToken);
+        if (entry is null)
         {
             OutputHelper.WriteError(settings, IntegrationLookup.NotFound(settings.EntryId));
             return 1;
         }
 
-        var diagnostics = await client.Integration.GetDiagnosticsAsync(
-            settings.EntryId,
-            cancellationToken
-        );
+        JsonElement diagnostics;
+        try
+        {
+            diagnostics = await client.Integration.GetDiagnosticsAsync(
+                settings.EntryId,
+                cancellationToken
+            );
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            OutputHelper.WriteError(
+                settings,
+                $"The {entry.Domain} integration has no diagnostics."
+            );
+            return 1;
+        }
 
         OutputHelper.WriteResult(
             settings,

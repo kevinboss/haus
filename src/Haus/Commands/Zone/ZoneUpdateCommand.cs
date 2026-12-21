@@ -156,7 +156,20 @@ public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
         if (objectId == "home")
             return await UpdateHomeZoneAsync(settings, cancellationToken);
 
-        var update = await BuildZoneUpdateAsync(settings, cancellationToken);
+        var entityId = $"{EntityKind.Zone.Domain}.{objectId}";
+        var current = await EntityKind.FindStateAsync<ZoneState>(
+            client,
+            entityId,
+            cancellationToken
+        );
+        if (current is null)
+        {
+            OutputHelper.WriteError(settings, EntityKind.Zone.NotFound(entityId));
+            return 1;
+        }
+
+        var update = JsonInput.ReadAs<ZoneUpdate>(settings.Data, settings.FromFile)
+            ?? Merge(settings, objectId, current);
         await client.Zone.UpdateAsync(objectId, update, cancellationToken);
         return WriteSuccess(settings);
     }
@@ -204,19 +217,12 @@ public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
         return 0;
     }
 
-    private async Task<ZoneUpdate> BuildZoneUpdateAsync(
-        Settings settings,
-        CancellationToken cancellationToken
-    )
+    private static ZoneUpdate Merge(Settings settings, string objectId, ZoneState current)
     {
-        if (JsonInput.ReadAs<ZoneUpdate>(settings.Data, settings.FromFile) is { } given)
-            return given;
-
-        var current = await client.States.GetAsync<ZoneState>(settings.ZoneId, cancellationToken);
         var a = current.Attributes;
 
         return new ZoneUpdate(
-            Name: a.FriendlyName ?? StripPrefix(settings.ZoneId),
+            Name: a.FriendlyName ?? objectId,
             Latitude: settings.Latitude ?? a.Latitude,
             Longitude: settings.Longitude ?? a.Longitude,
             Radius: settings.Radius ?? a.Radius,
