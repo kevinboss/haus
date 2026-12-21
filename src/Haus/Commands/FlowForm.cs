@@ -167,7 +167,9 @@ internal static partial class FlowForm
     /// <summary>Whether a field's name says it holds a secret, such as access_code or api_key.</summary>
     public static bool IsSecretName(string name) => SecretName().IsMatch(name);
 
-    [GeneratedRegex("(^|_)(password|passwd|token|secret|key|code|email)($|_)")]
+    [GeneratedRegex(
+        "(^|_)(password|passwd|token|secret|pin|api_key|access_key|private_key|auth_key|access_code|auth_code)($|_)"
+    )]
     private static partial Regex SecretName();
 
     /// <summary>

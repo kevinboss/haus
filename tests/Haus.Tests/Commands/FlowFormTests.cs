@@ -92,6 +92,37 @@ public sealed class FlowFormTests
         Assert.Equal("50", shown["advanced.image_cache"]);
     }
 
+    [Theory]
+    [InlineData("password")]
+    [InlineData("admin_passwd")]
+    [InlineData("token")]
+    [InlineData("client_secret")]
+    [InlineData("pin")]
+    [InlineData("api_key")]
+    [InlineData("cloud_access_key")]
+    [InlineData("private_key_path")]
+    [InlineData("auth_key")]
+    [InlineData("access_code")]
+    [InlineData("auth_code")]
+    public void Secret_names_are_recognised(string name)
+    {
+        Assert.True(FlowForm.IsSecretName(name));
+    }
+
+    [Theory]
+    [InlineData("email")]
+    [InlineData("key")]
+    [InlineData("code")]
+    [InlineData("country_code")]
+    [InlineData("device_key")]
+    [InlineData("update_key_info")]
+    [InlineData("ping_interval")]
+    [InlineData("tokens_per_minute")]
+    public void Ordinary_names_are_shown(string name)
+    {
+        Assert.False(FlowForm.IsSecretName(name));
+    }
+
     [Fact]
     public void Mask_secrets_rewrites_only_secret_strings_in_the_json_schema()
     {
