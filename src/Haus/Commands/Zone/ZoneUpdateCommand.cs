@@ -121,6 +121,9 @@ public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
 
         public override string? Validate()
         {
+            if (EntityKind.Zone.ValidateOptionalDomain(ZoneId) is { } notAZone)
+                return notAZone;
+
             var jsonResult = JsonInput.ValidateOptional(Data, FromFile);
             if (jsonResult is not null)
                 return jsonResult;
@@ -231,6 +234,6 @@ public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
         );
     }
 
-    private static string StripPrefix(string entityId) =>
+    internal static string StripPrefix(string entityId) =>
         entityId.StartsWith("zone.", StringComparison.Ordinal) ? entityId[5..] : entityId;
 }

@@ -27,6 +27,8 @@ public sealed class ZoneGetCommand(IAuthService auth, IHassClient client)
     public sealed record Settings : HausSettings
     {
         public required string ZoneId { get; init; }
+
+        public override string? Validate() => EntityKind.Zone.ValidateOptionalDomain(ZoneId);
     }
 
     protected override async Task<int> RunAsync(
@@ -34,14 +36,11 @@ public sealed class ZoneGetCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var zone = await EntityKind.FindStateAsync<ZoneState>(
-            client,
-            settings.ZoneId,
-            cancellationToken
-        );
+        var entityId = $"{EntityKind.Zone.Domain}.{ZoneUpdateCommand.StripPrefix(settings.ZoneId)}";
+        var zone = await EntityKind.FindStateAsync<ZoneState>(client, entityId, cancellationToken);
         if (zone is null)
         {
-            OutputHelper.WriteError(settings, EntityKind.Zone.NotFound(settings.ZoneId));
+            OutputHelper.WriteError(settings, EntityKind.Zone.NotFound(entityId));
             return 1;
         }
 

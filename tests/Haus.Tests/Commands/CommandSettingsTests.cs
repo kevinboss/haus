@@ -98,6 +98,28 @@ public sealed class CommandSettingsTests
         Assert.Equal("Domain prefix must match: cannot rename light.* to switch.*.", result);
     }
 
+    private const string NotAZone =
+        "light.bed_light is not a zone. Run `haus zone list` to see them.";
+
+    [Fact]
+    public void Zone_get_and_update_refuse_an_entity_of_another_domain()
+    {
+        Assert.Equal(
+            NotAZone,
+            new ZoneGetCommand.Settings { ZoneId = "light.bed_light" }.Validate()
+        );
+        Assert.Equal(
+            NotAZone,
+            new ZoneUpdateCommand.Settings { ZoneId = "light.bed_light", Radius = 50 }.Validate()
+        );
+    }
+
+    [Theory]
+    [InlineData("zone.home")]
+    [InlineData("home")]
+    public void Zone_get_takes_a_zone_with_or_without_its_domain(string zoneId) =>
+        Assert.Null(new ZoneGetCommand.Settings { ZoneId = zoneId }.Validate());
+
     [Fact]
     public void Zone_update_needs_at_least_one_field()
     {
