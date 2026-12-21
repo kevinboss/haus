@@ -28,6 +28,8 @@ public sealed class LifecycleTests(HassFixture hass)
 
         await hass.SucceedsAsync("event", "fire", "lifecycle_auto");
         Assert.Equal("finished", await LastTraceAsync());
+        var last = await hass.SucceedsAsync("automation", "trace", Automation, "--last", "--json");
+        Assert.StartsWith("{\n  \"", last.Out, StringComparison.Ordinal);
 
         await hass.SucceedsAsync(
             "automation",

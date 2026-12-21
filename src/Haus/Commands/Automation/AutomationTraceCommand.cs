@@ -173,19 +173,12 @@ public sealed class AutomationTraceCommand(IAuthService auth, IHassClient client
 
     private static int WriteRunDetails(Settings settings, TraceSummary summary, JsonElement trace)
     {
-        if (settings.Json)
-        {
-            Console.WriteLine(JsonSerializer.Serialize(trace, HassJsonOptions.Default));
-            return 0;
-        }
-
-        if (settings.Porcelain)
-        {
-            WriteStepTreePorcelain(summary, trace);
-            return 0;
-        }
-
-        WriteRunHuman(summary, trace);
+        OutputHelper.WriteResult(
+            settings,
+            trace,
+            () => WriteRunHuman(summary, trace),
+            () => WriteStepTreePorcelain(summary, trace)
+        );
         return 0;
     }
 
