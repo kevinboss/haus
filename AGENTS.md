@@ -92,7 +92,7 @@ Dependency direction: `Haus → Haus.HassClient`. `Haus.HassClient` takes an `IT
   - `script`: script get/create/update/delete commands.
   - `scene`: scene list/get/create/update/delete/activate commands.
   - `zone`: zone list/get/update commands.
-  - `integration`: integration list/get/configure/reload/enable/disable/remove/reauth/reconfigure commands (config-entry lifecycle + flows).
+  - `integration`: integration list/get/add/configure/reload/enable/disable/remove/reauth/reconfigure commands (config-entry lifecycle + flows).
   - `dashboard`: Lovelace dashboard list/get/create/update/delete + config get/save commands.
   - `update`: update list command (Home Assistant update entities).
   - `log`: error log command.

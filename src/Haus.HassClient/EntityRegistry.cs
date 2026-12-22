@@ -28,7 +28,8 @@ public sealed record EntityRegistryEntry(
     [property: JsonPropertyName("hidden_by")] string? HiddenBy,
     [property: JsonPropertyName("entity_category")] string? EntityCategory,
     [property: JsonPropertyName("device_class")] string? DeviceClass,
-    [property: JsonPropertyName("labels")] List<string>? Labels
+    [property: JsonPropertyName("labels")] List<string>? Labels,
+    [property: JsonPropertyName("config_entry_id")] string? ConfigEntryId = null
 )
 {
     [JsonIgnore]

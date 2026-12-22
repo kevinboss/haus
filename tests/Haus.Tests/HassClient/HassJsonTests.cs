@@ -175,6 +175,54 @@ public sealed class HassJsonTests
     }
 
     [Fact]
+    public void Options_flow_step_reads_created_entry_id_from_config_flow_result()
+    {
+        var step = Read<OptionsFlowStep>(
+            """
+            {
+              "type": "create_entry",
+              "flow_id": "01JFLOW",
+              "handler": "template",
+              "title": "Battery (NiMH)",
+              "result": {
+                "entry_id": "01JENTRY",
+                "domain": "template",
+                "title": "Battery (NiMH)"
+              }
+            }
+            """
+        );
+
+        Assert.Equal("01JENTRY", step.CreatedEntryId);
+    }
+
+    [Fact]
+    public void Options_flow_step_allows_boolean_result_from_options_flow()
+    {
+        var step = Read<OptionsFlowStep>(
+            """
+            {
+              "type": "create_entry",
+              "flow_id": "01JFLOW",
+              "result": true
+            }
+            """
+        );
+
+        Assert.Null(step.CreatedEntryId);
+    }
+
+    [Fact]
+    public void Entity_registry_entry_reads_config_entry_id()
+    {
+        var entry = Read<EntityRegistryEntry>(
+            """{"entity_id":"sensor.battery","config_entry_id":"01JENTRY"}"""
+        );
+
+        Assert.Equal("01JENTRY", entry.ConfigEntryId);
+    }
+
+    [Fact]
     public void System_log_entry_joins_the_message_parts()
     {
         using var json = JsonDocument.Parse(

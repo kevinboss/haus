@@ -128,28 +128,59 @@ internal sealed record FlowWalk(
     IReadOnlyList<UnusedInput> Unused
 );
 
+internal sealed record FlowTransport(
+    Func<string, CancellationToken, Task<OptionsFlowStep>> Init,
+    Func<string, CancellationToken, Task<OptionsFlowStep>> Get,
+    Func<string, object, CancellationToken, Task<OptionsFlowStep>> Submit,
+    Func<string, CancellationToken, Task> Abort
+)
+{
+    public static FlowTransport Options(IIntegrationClient integration) =>
+        new(
+            integration.InitOptionsAsync,
+            integration.GetOptionsAsync,
+            integration.ConfigureOptionsAsync,
+            integration.AbortOptionsAsync
+        );
+
+    public static FlowTransport Config(IIntegrationClient integration) =>
+        new(
+            integration.StartFlowAsync,
+            integration.GetFlowAsync,
+            integration.SubmitFlowAsync,
+            integration.AbortFlowAsync
+        );
+}
+
 /// <summary>
-/// Carries an options flow through its forms and menus. Each form is submitted with the
-/// input for its step and the current values for every other field.
+/// Carries a data-entry flow (options or config) through its forms and menus. Each form is
+/// submitted with the input for its step and the current values for every other field.
 /// </summary>
-internal sealed class OptionsFlowWalker(IIntegrationClient integration, IOutputSettings settings)
+internal sealed class FlowWalker(FlowTransport transport, IOutputSettings settings)
 {
     private const int MaxSteps = 20;
     private const string FormType = "form";
     private const string MenuType = "menu";
+    private const string ExternalStepType = "external_step";
     private const string NextStepKey = "next_step_id";
 
+    public static FlowWalker ForOptions(IIntegrationClient integration, IOutputSettings settings) =>
+        new(FlowTransport.Options(integration), settings);
+
+    public static FlowWalker ForConfig(IIntegrationClient integration, IOutputSettings settings) =>
+        new(FlowTransport.Config(integration), settings);
+
     /// <summary>
-    /// Submits every step until the flow ends, which saves the options on success. A form that
-    /// comes back for the same step was rejected, and is returned as it is.
+    /// Submits every step until the flow ends. A form that comes back for the same step was
+    /// rejected, and is returned as it is.
     /// </summary>
     public async Task<FlowWalk> SubmitAsync(
-        string entryId,
+        string target,
         StepInputs inputs,
         CancellationToken cancellationToken
     )
     {
-        var step = await integration.InitOptionsAsync(entryId, cancellationToken);
+        var step = await StartAsync(target, cancellationToken);
         var queue = inputs.QueueFrom(step.StepId);
         string? submitted = null;
         var walk = await WalkAsync(
@@ -171,12 +202,12 @@ internal sealed class OptionsFlowWalker(IIntegrationClient integration, IOutputS
     /// ends. A rejected form comes back to <paramref name="ask"/> with its errors.
     /// </summary>
     public async Task<FlowWalk> AskAsync(
-        string entryId,
+        string target,
         Func<OptionsFlowStep, CancellationToken, Task<JsonObject>> ask,
         CancellationToken cancellationToken
     )
     {
-        var step = await integration.InitOptionsAsync(entryId, cancellationToken);
+        var step = await StartAsync(target, cancellationToken);
         return await WalkAsync(
             step,
             async (current, ct) => await ask(current, ct),
@@ -186,25 +217,37 @@ internal sealed class OptionsFlowWalker(IIntegrationClient integration, IOutputS
 
     /// <summary>Starts the flow, returns its first step, and closes the flow again.</summary>
     public async Task<OptionsFlowStep> FirstStepAsync(
-        string entryId,
+        string target,
         CancellationToken cancellationToken
     )
     {
-        var step = await integration.InitOptionsAsync(entryId, cancellationToken);
-        if (IsOpen(step))
+        var step = await StartAsync(target, cancellationToken);
+        if (IsOpen(step) || step.Type == ExternalStepType)
             await AbortAsync(step.FlowId);
         return step;
     }
 
     /// <summary>Starts the flow and leaves it open, to be continued with <see cref="ContinueAsync"/>.</summary>
-    public Task<OptionsFlowStep> StartAsync(string entryId, CancellationToken cancellationToken) =>
-        integration.InitOptionsAsync(entryId, cancellationToken);
+    public async Task<OptionsFlowStep> StartAsync(
+        string target,
+        CancellationToken cancellationToken
+    )
+    {
+        var step = await transport.Init(target, cancellationToken);
+        return await FlowProgress.WaitAsync(
+            settings,
+            step,
+            ct => transport.Get(step.FlowId, ct),
+            ct => transport.Abort(step.FlowId, ct),
+            cancellationToken
+        );
+    }
 
     /// <summary>The step an open flow is waiting at.</summary>
     public Task<OptionsFlowStep> CurrentStepAsync(
         string flowId,
         CancellationToken cancellationToken
-    ) => integration.GetOptionsAsync(flowId, cancellationToken);
+    ) => transport.Get(flowId, cancellationToken);
 
     /// <summary>
     /// Submits <paramref name="input"/> to the step an open flow is waiting at and returns the
@@ -234,7 +277,7 @@ internal sealed class OptionsFlowWalker(IIntegrationClient integration, IOutputS
                     visited.Add(id);
                 if (visited.Count > MaxSteps)
                     throw new InvalidOperationException(
-                        $"The options flow did not end after {MaxSteps} steps."
+                        $"The flow did not end after {MaxSteps} steps."
                     );
                 step = await SubmitStepAsync(step, input, cancellationToken);
             }
@@ -258,16 +301,12 @@ internal sealed class OptionsFlowWalker(IIntegrationClient integration, IOutputS
         var values = step.Type == MenuType ? MenuChoice(step, input) : FormValues(step, input);
         try
         {
-            var next = await integration.ConfigureOptionsAsync(
-                step.FlowId,
-                values,
-                cancellationToken
-            );
+            var next = await transport.Submit(step.FlowId, values, cancellationToken);
             return await FlowProgress.WaitAsync(
                 settings,
                 next,
-                ct => integration.GetOptionsAsync(step.FlowId, ct),
-                ct => integration.AbortOptionsAsync(step.FlowId, ct),
+                ct => transport.Get(step.FlowId, ct),
+                ct => transport.Abort(step.FlowId, ct),
                 cancellationToken
             );
         }
@@ -334,7 +373,7 @@ internal sealed class OptionsFlowWalker(IIntegrationClient integration, IOutputS
     {
         try
         {
-            await integration.AbortOptionsAsync(flowId, CancellationToken.None);
+            await transport.Abort(flowId, CancellationToken.None);
         }
         catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException)
         {

@@ -209,6 +209,7 @@ public static class CommandTree
             {
                 IntegrationListCommand.Define(services),
                 IntegrationGetCommand.Define(services),
+                IntegrationAddCommand.Define(services),
                 IntegrationConfigureCommand.Define(services),
                 IntegrationReloadCommand.Define(services),
                 IntegrationEnableCommand.Define(services),

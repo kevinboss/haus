@@ -66,7 +66,7 @@ public sealed class IntegrationGetCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        var walker = new OptionsFlowWalker(client.Integration, settings);
+        var walker = FlowWalker.ForOptions(client.Integration, settings);
         try
         {
             return await walker.FirstStepAsync(settings.EntryId, cancellationToken);

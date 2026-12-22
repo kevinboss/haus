@@ -35,6 +35,10 @@ public interface IIntegrationClient
     Task<IReadOnlyList<ConfigFlowProgress>> ListInProgressFlowsAsync(
         CancellationToken cancellationToken = default
     );
+    Task<OptionsFlowStep> StartFlowAsync(
+        string handler,
+        CancellationToken cancellationToken = default
+    );
     Task<OptionsFlowStep> StartReconfigureAsync(
         string handler,
         string entryId,
@@ -101,6 +105,11 @@ internal sealed class IntegrationClient(IHassWebSocketClient ws, IHassApiClient 
     public Task<IReadOnlyList<ConfigFlowProgress>> ListInProgressFlowsAsync(
         CancellationToken cancellationToken = default
     ) => ws.ListFlowsInProgressAsync(cancellationToken);
+
+    public Task<OptionsFlowStep> StartFlowAsync(
+        string handler,
+        CancellationToken cancellationToken = default
+    ) => rest.StartConfigFlowAsync(handler, null, cancellationToken);
 
     public Task<OptionsFlowStep> StartReconfigureAsync(
         string handler,

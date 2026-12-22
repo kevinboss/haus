@@ -496,6 +496,25 @@ Current values of secret fields (password fields, and names like `access_code`, 
 The flow is closed again afterwards, so nothing changes.
 Later steps of a multi-step flow only appear after the step before them is submitted. Run `integration configure --start`, or run `integration configure` in a terminal, to step through them.
 
+### integration add — Start a config flow to add an integration or helper
+```bash
+dotnet run --project src/Haus -- integration add <domain>
+dotnet run --project src/Haus -- integration add <domain> (--data '<JSON>' | --from-file <PATH>)
+dotnet run --project src/Haus -- integration add <domain> --step-data 'user={"next_step_id": "sensor"}' --step-data 'sensor={"name": "Battery", "state": "{{ 1 }}"}'
+dotnet run --project src/Haus -- integration add <domain> --start
+dotnet run --project src/Haus -- integration add <domain> --flow <FLOW_ID> [--data '<JSON>' | --from-file <PATH>]
+```
+Starts a new config flow for an integration or config-entry helper (such as a UI `template` sensor).
+
+Without `--data`, `--from-file`, `--step-data`, `--start` or `--flow`, haus starts the flow, prints the first step's menu or schema, and aborts the flow so nothing stays open in Home Assistant.
+
+With `--data`, `--from-file` or repeatable `--step-data STEP=JSON`, haus walks the flow to the end and creates the config entry.
+`--start` and `--flow <FLOW_ID>` step through the flow one call at a time, leaving the flow open between calls, just like `integration configure`.
+
+On success, `--json` returns `entry_id`, `domain`, `title`, `entity_ids`, and the raw `result` object.
+`entity_ids` lists the entities Home Assistant registered for the new entry.
+`--porcelain` prints the created `entry_id`.
+
 ### integration configure — Submit options for a config entry
 ```bash
 dotnet run --project src/Haus -- integration configure <entry_id> (--data '<JSON>' | --from-file <PATH>)

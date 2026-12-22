@@ -112,7 +112,7 @@ public sealed class IntegrationConfigureCommand(IAuthService auth, IHassClient c
             return 1;
         }
 
-        var walker = new OptionsFlowWalker(client.Integration, settings);
+        var walker = FlowWalker.ForOptions(client.Integration, settings);
         if (settings.Start)
             return WriteOutcome(
                 settings,
@@ -144,7 +144,7 @@ public sealed class IntegrationConfigureCommand(IAuthService auth, IHassClient c
 
     private static Task<FlowWalk> SubmitAsync(
         Settings settings,
-        OptionsFlowWalker walker,
+        FlowWalker walker,
         CancellationToken cancellationToken
     )
     {
@@ -157,7 +157,7 @@ public sealed class IntegrationConfigureCommand(IAuthService auth, IHassClient c
 
     private static async Task<int> ContinueAsync(
         Settings settings,
-        OptionsFlowWalker walker,
+        FlowWalker walker,
         string flowId,
         CancellationToken cancellationToken
     )
@@ -201,7 +201,7 @@ public sealed class IntegrationConfigureCommand(IAuthService auth, IHassClient c
             OutputHelper.WriteWarning(
                 settings,
                 $"Some --step-data input was not used: {string.Join(", ", walk.Unused.Select(u => $"{u.Count} for {u.Step}"))}. "
-                    + $"The flow went through {OptionsFlowWalker.Path(walk.Steps)}."
+                    + $"The flow went through {FlowWalker.Path(walk.Steps)}."
             );
 
         return walk.Step.Type switch
@@ -222,7 +222,7 @@ public sealed class IntegrationConfigureCommand(IAuthService auth, IHassClient c
     {
         if (next.Type == "create_entry")
             return WriteSuccess(settings, new FlowWalk(next, [submitted?.StepId ?? ""], []));
-        if (!OptionsFlowWalker.IsOpen(next))
+        if (!FlowWalker.IsOpen(next))
             return WriteEnded(settings, next);
         if (submitted is null || next.StepId != submitted.StepId || !HasErrors(next))
             return WriteOpenStep(settings, next);
@@ -271,7 +271,7 @@ public sealed class IntegrationConfigureCommand(IAuthService auth, IHassClient c
             {
                 var steps =
                     walk.Steps.Count > 1
-                        ? $" [dim](steps: {OptionsFlowWalker.Path(walk.Steps).EscapeMarkup()})[/]"
+                        ? $" [dim](steps: {FlowWalker.Path(walk.Steps).EscapeMarkup()})[/]"
                         : "";
                 AnsiConsole.MarkupLine(
                     $"[green]Updated[/] options for [bold]{settings.EntryId.EscapeMarkup()}[/]{steps}"

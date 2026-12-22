@@ -53,5 +53,15 @@ public sealed record OptionsFlowStep(
     [property: JsonPropertyName("reason")] string? Reason,
     [property: JsonPropertyName("url")] string? Url = null,
     [property: JsonPropertyName("menu_options")] JsonElement? MenuOptions = null,
-    [property: JsonPropertyName("progress_action")] string? ProgressAction = null
-);
+    [property: JsonPropertyName("progress_action")] string? ProgressAction = null,
+    [property: JsonPropertyName("result")] JsonElement? Result = null
+)
+{
+    [JsonIgnore]
+    public string? CreatedEntryId =>
+        Result is { ValueKind: JsonValueKind.Object } r
+        && r.TryGetProperty("entry_id", out var id)
+        && id.ValueKind == JsonValueKind.String
+            ? id.GetString()
+            : null;
+}
