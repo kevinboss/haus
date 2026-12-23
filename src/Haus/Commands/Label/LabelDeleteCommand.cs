@@ -33,6 +33,12 @@ public sealed class LabelDeleteCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
+        if (await client.Label.GetAsync(settings.LabelId, cancellationToken) is null)
+        {
+            OutputHelper.WriteError(settings, $"Label '{settings.LabelId}' not found in registry.");
+            return 1;
+        }
+
         await client.Label.DeleteAsync(settings.LabelId, cancellationToken);
 
         OutputHelper.WriteResult(

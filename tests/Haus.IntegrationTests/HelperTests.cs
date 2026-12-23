@@ -26,7 +26,8 @@ public sealed class HelperTests(HassFixture hass)
 
         var created = await hass.SucceedsAsync([
             "helper",
-            $"create-{kind}",
+            "create",
+            kind,
             "--json",
             "--name",
             $"Lifecycle {kind}",
@@ -48,5 +49,44 @@ public sealed class HelperTests(HassFixture hass)
         Assert.DoesNotContain(list.Lines, l =>
             l.StartsWith($"{entityId}\t", StringComparison.Ordinal)
         );
+    }
+
+    [Fact]
+    public async Task Helper_get_and_update_read_and_change_config()
+    {
+        const string entityId = "input_number.lifecycle_update";
+        await hass.SucceedsAsync(
+            "helper",
+            "create",
+            "number",
+            "--name",
+            "Lifecycle Update",
+            "--object-id",
+            "lifecycle_update",
+            "--min",
+            "0",
+            "--max",
+            "10"
+        );
+        try
+        {
+            var got = await hass.SucceedsAsync("helper", "get", entityId, "--json");
+            Assert.Equal(10, got.Json.GetProperty("config").GetProperty("max").GetDouble());
+
+            var updated = await hass.SucceedsAsync(
+                "helper",
+                "update",
+                entityId,
+                "--data",
+                """{"max": 25}""",
+                "--json"
+            );
+            Assert.Equal("updated", updated.Json.GetProperty("action").GetString());
+            Assert.Equal(25, updated.Json.GetProperty("config").GetProperty("max").GetDouble());
+        }
+        finally
+        {
+            await hass.HausAsync("helper", "delete", entityId);
+        }
     }
 }

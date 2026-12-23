@@ -64,6 +64,17 @@ public sealed class DashboardCreateCommand(IAuthService auth, IHassClient client
         public string? Sidebar { get; init; }
 
         public string? Access { get; init; }
+
+        public override string? Validate()
+        {
+            if (string.IsNullOrWhiteSpace(UrlPath))
+                return "--url-path cannot be empty.";
+            if (!UrlPath.Contains('-', StringComparison.Ordinal))
+                return "--url-path must contain a hyphen (e.g. my-dashboard).";
+            if (string.IsNullOrWhiteSpace(Title))
+                return "--title cannot be empty.";
+            return null;
+        }
     }
 
     protected override async Task<int> RunAsync(

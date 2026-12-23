@@ -1,4 +1,6 @@
 using System.CommandLine;
+using System.Net;
+using System.Text.Json;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -16,7 +18,7 @@ public sealed class ServiceCallCommand(IAuthService auth, IHassClient client)
 
     private static readonly Option<string?> EntityIdOption = new("--entity")
     {
-        Description = "Target entity ID (shorthand for --data '{\"entity_id\": \"...\"}'",
+        Description = "Target entity ID (shorthand for --data '{\"entity_id\": \"...\"}')",
         HelpName = "ENTITY_ID",
     };
 
@@ -69,6 +71,9 @@ public sealed class ServiceCallCommand(IAuthService auth, IHassClient client)
             if (dot <= 0 || dot >= Service.Length - 1)
                 return "Service must be in domain.service format (e.g. light.turn_on).";
 
+            if (EntityId is not null && EntityKind.ValidateEntityId(EntityId) is { } entityError)
+                return entityError;
+
             return JsonInput.ValidateOptional(Data, FromFile);
         }
     }
@@ -88,7 +93,22 @@ public sealed class ServiceCallCommand(IAuthService auth, IHassClient client)
             data["entity_id"] = settings.EntityId;
         }
 
-        var result = await client.Services.CallAsync(domain, service, data, cancellationToken);
+        JsonElement result;
+        try
+        {
+            result = await client.Services.CallAsync(domain, service, data, cancellationToken);
+        }
+        catch (HassApiException ex)
+            when (ex.StatusCode == HttpStatusCode.BadRequest
+                && ex.Message is "400: Bad Request" or "HTTP 400 Bad Request"
+            )
+        {
+            OutputHelper.WriteError(
+                settings,
+                $"Service call failed for '{domain}.{service}' (400 Bad Request). Run `haus service list` to check the service name and its fields."
+            );
+            return 1;
+        }
 
         OutputHelper.WriteResult(
             settings,

@@ -45,7 +45,9 @@ public sealed class LogbookListCommand(IAuthService auth, IHassClient client)
 
         public required TimeWindow Window { get; init; }
 
-        public override string? Validate() => Window.Validate();
+        public override string? Validate() =>
+            (EntityId is not null ? EntityKind.ValidateEntityId(EntityId) : null)
+            ?? Window.Validate();
     }
 
     protected override async Task<int> RunAsync(

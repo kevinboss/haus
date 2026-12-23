@@ -50,7 +50,9 @@ public sealed class StateSetCommand(IAuthService auth, IHassClient client)
 
         public string? Attributes { get; init; }
 
-        public override string? Validate() => JsonInput.ValidateObject(Attributes, "--attributes");
+        public override string? Validate() =>
+            EntityKind.ValidateEntityId(EntityId)
+            ?? JsonInput.ValidateObject(Attributes, "--attributes");
     }
 
     protected override async Task<int> RunAsync(

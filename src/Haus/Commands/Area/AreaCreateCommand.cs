@@ -51,6 +51,9 @@ public sealed class AreaCreateCommand(IAuthService auth, IHassClient client)
         public string? Icon { get; init; }
 
         public string? FloorId { get; init; }
+
+        public override string? Validate() =>
+            string.IsNullOrWhiteSpace(Name) ? "--name cannot be empty." : null;
     }
 
     protected override async Task<int> RunAsync(

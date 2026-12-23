@@ -26,7 +26,7 @@ public sealed class SmokeTests(HassFixture hass)
             { "statistics validate", "STATISTIC ID\tISSUE\tDETAILS" },
             { "logbook list", "WHEN\tENTITY ID\tNAME\tDOMAIN\tMESSAGE" },
             { "history get light.kitchen_lights", "WHEN\tSTATE" },
-            { "log", "WHEN\tLEVEL\tLOGGER\tCOUNT\tMESSAGE" },
+            { "log get", "WHEN\tLEVEL\tLOGGER\tCOUNT\tMESSAGE" },
         };
 
     [Theory]
@@ -47,10 +47,15 @@ public sealed class SmokeTests(HassFixture hass)
     [Fact]
     public async Task Template_renders_through_home_assistant()
     {
-        var json = await hass.SucceedsAsync("template", "{{ 1 + 2 }}", "--json");
+        var json = await hass.SucceedsAsync("template", "render", "{{ 1 + 2 }}", "--json");
         Assert.Equal("3", json.Json.GetProperty("rendered").GetString());
 
-        var porcelain = await hass.SucceedsAsync("template", "{{ 1 + 2 }}", "--porcelain");
+        var porcelain = await hass.SucceedsAsync(
+            "template",
+            "render",
+            "{{ 1 + 2 }}",
+            "--porcelain"
+        );
         Assert.Equal("3", porcelain.Out.Trim());
     }
 

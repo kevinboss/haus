@@ -121,7 +121,7 @@ public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
 
         public override string? Validate()
         {
-            if (EntityKind.Zone.ValidateOptionalDomain(ZoneId) is { } notAZone)
+            if (EntityKind.Zone.Validate(ZoneId) is { } notAZone)
                 return notAZone;
 
             var jsonResult = JsonInput.ValidateOptional(Data, FromFile);
@@ -133,7 +133,7 @@ public sealed class ZoneUpdateCommand(IAuthService auth, IHassClient client)
                 return "--data/--from-file cannot be combined with partial flags (--radius, --lat, --lng, --icon, --passive, --active).";
 
             if (!hasFullBody && !HasPartialField)
-                return "Provide at least one field to update (--radius, --lat, --lng, --icon, --passive/--active, --data, --from-file).";
+                return "No fields to update. Pass at least one option (--radius, --lat, --lng, --icon, --passive/--active, --data, --from-file).";
 
             if (Passive && Active)
                 return "Cannot pass both --passive and --active.";

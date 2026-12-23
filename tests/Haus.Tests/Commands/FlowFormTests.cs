@@ -106,6 +106,26 @@ public sealed class FlowFormTests
         Assert.Equal("{...}", FlowForm.DataExample(Fields().Where(f => !f.IsSection).ToList()));
 
     [Fact]
+    public void The_data_example_includes_required_fields_without_defaults()
+    {
+        var schema = JsonDocument.Parse(
+            """
+            [
+              {"name": "name", "type": "string", "required": true},
+              {"name": "state", "type": "string", "required": true},
+              {"name": "additional_options", "type": "expandable", "schema": [
+                {"name": "availability", "type": "string", "optional": true}
+              ]}
+            ]
+            """
+        );
+        Assert.Equal(
+            """{"name": ..., "state": ..., "additional_options": {"availability": ...}}""",
+            FlowForm.DataExample(FlowForm.Parse(schema.RootElement))
+        );
+    }
+
+    [Fact]
     public void Display_masks_password_fields_and_secret_names_but_only_their_strings()
     {
         var shown = FlowForm

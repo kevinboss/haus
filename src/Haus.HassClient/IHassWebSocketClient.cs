@@ -200,8 +200,20 @@ public interface IHassWebSocketClient
     );
 
     // {domain}/create — generic helper create (input_boolean, input_text, counter, timer, ...)
+    Task<IReadOnlyList<JsonElement>> ListHelpersAsync(
+        string domain,
+        CancellationToken cancellationToken = default
+    );
+
     Task<JsonElement> CreateHelperAsync(
         string domain,
+        IReadOnlyDictionary<string, object?> fields,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<JsonElement> UpdateHelperAsync(
+        string domain,
+        string id,
         IReadOnlyDictionary<string, object?> fields,
         CancellationToken cancellationToken = default
     );
@@ -209,12 +221,16 @@ public interface IHassWebSocketClient
     // {domain}/delete — generic helper delete
     Task DeleteHelperAsync(string domain, string id, CancellationToken cancellationToken = default);
 
+    Task<string> CreateZoneAsync(ZoneUpdate zone, CancellationToken cancellationToken = default);
+
     // zone/update — null fields are not sent
     Task UpdateZoneAsync(
         string zoneId,
         ZoneUpdate update,
         CancellationToken cancellationToken = default
     );
+
+    Task DeleteZoneAsync(string zoneId, CancellationToken cancellationToken = default);
 
     // config/core/update — installation-level config (used for zone.home location)
     Task UpdateCoreConfigAsync(

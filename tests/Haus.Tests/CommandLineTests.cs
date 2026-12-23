@@ -1,9 +1,11 @@
 using System.CommandLine;
 using Haus.Commands;
+using Haus.Tests.Output;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Haus.Tests;
 
+[Collection(nameof(OutputHelperTests))]
 public sealed class CommandLineTests
 {
     private static readonly RootCommand Root = CommandTree.Build(
@@ -47,11 +49,11 @@ public sealed class CommandLineTests
     }
 
     [Theory]
-    [InlineData("template -")]
+    [InlineData("template render -")]
     [InlineData("statistics clear sensor.energy")]
     [InlineData("state set sensor.x -5")]
     [InlineData("state set sensor.x -- -abc")]
-    [InlineData("template -- -{{1}}")]
+    [InlineData("template render -- -{{1}}")]
     [InlineData("login -- --bogus")]
     public void An_argument_may_be_stdin_an_id_or_a_value_after_a_double_dash(string commandLine)
     {
@@ -92,15 +94,15 @@ public sealed class CommandLineTests
     [Fact]
     public void A_missing_required_option_is_an_error()
     {
-        var error = Assert.Single(Root.Parse("helper create-number --name Volume --max 5").Errors);
+        var error = Assert.Single(Root.Parse("helper create number --name Volume --max 5").Errors);
 
         Assert.Equal("Option '--min' is required.", error.Message);
     }
 
     [Theory]
-    [InlineData("helper create-number --name Volume --min 0 --max 10 --initial abc")]
-    [InlineData("helper create-number --name Volume --min 0 --max 10 --initial 1,5")]
-    [InlineData("helper create-counter --name Visits --initial 1.5")]
+    [InlineData("helper create number --name Volume --min 0 --max 10 --initial abc")]
+    [InlineData("helper create number --name Volume --min 0 --max 10 --initial 1,5")]
+    [InlineData("helper create counter --name Visits --initial 1.5")]
     [InlineData("zone update home --lat 1,000")]
     [InlineData("scene activate scene.x --transition NaN")]
     public void A_number_that_does_not_parse_is_an_error(string commandLine)
@@ -112,7 +114,7 @@ public sealed class CommandLineTests
     public void A_decimal_comma_names_the_option_and_the_value()
     {
         var result = Root.Parse(
-            "helper create-number --name Volume --min 0 --max 10 --initial 1,5"
+            "helper create number --name Volume --min 0 --max 10 --initial 1,5"
         );
 
         Assert.Equal(
@@ -125,13 +127,13 @@ public sealed class CommandLineTests
     public void A_value_outside_a_fixed_list_names_the_option_and_its_values() =>
         Assert.Equal(
             "--level must be one of: debug, info, warning, error, critical.",
-            Assert.Single(Root.Parse("log --level bogus").Errors).Message
+            Assert.Single(Root.Parse("log get --level bogus").Errors).Message
         );
 
     [Theory]
-    [InlineData("log -n abc", "--limit takes a whole number like 5, not 'abc'.")]
+    [InlineData("log get -n abc", "--limit takes a whole number like 5, not 'abc'.")]
     [InlineData(
-        "helper create-counter --name Visits --step 1.5",
+        "helper create counter --name Visits --step 1.5",
         "--step takes a whole number like 5, not '1.5'."
     )]
     public void A_value_that_is_not_a_whole_number_names_the_option_and_the_value(
@@ -143,7 +145,7 @@ public sealed class CommandLineTests
     public void Numbers_with_a_decimal_point_or_an_exponent_parse()
     {
         var result = Root.Parse(
-            "helper create-number --name Volume --min -2.5 --max 1e3 --step .5"
+            "helper create number --name Volume --min -2.5 --max 1e3 --step .5"
         );
 
         Assert.Empty(result.Errors);
@@ -173,14 +175,14 @@ public sealed class CommandLineTests
     }
 
     [Theory]
-    [InlineData("log --level WARNING")]
-    [InlineData("log --level warn")]
+    [InlineData("log get --level WARNING")]
+    [InlineData("log get --level warn")]
     [InlineData("history get sensor.x --statistics Hour")]
     [InlineData("search related x --type Automation")]
     [InlineData("marketplace list --category dashboard")]
     [InlineData("marketplace custom add https://github.com/a/b --category Theme")]
-    [InlineData("helper create-number --name V --min 0 --max 1 --mode slidr")]
-    [InlineData("helper create-text --name T --mode secret")]
+    [InlineData("helper create number --name V --min 0 --max 1 --mode slidr")]
+    [InlineData("helper create text --name T --mode secret")]
     [InlineData("statistics list --type max")]
     public void A_value_outside_an_options_list_is_an_error(string commandLine)
     {
@@ -188,13 +190,13 @@ public sealed class CommandLineTests
     }
 
     [Theory]
-    [InlineData("log --level warning")]
+    [InlineData("log get --level warning")]
     [InlineData("history get sensor.x --statistics 5minute")]
     [InlineData("search related x --type config_entry")]
     [InlineData("marketplace list --category python_script")]
     [InlineData("marketplace custom add https://github.com/a/b --category theme")]
-    [InlineData("helper create-number --name V --min 0 --max 1 --mode slider")]
-    [InlineData("helper create-text --name T --mode password")]
+    [InlineData("helper create number --name V --min 0 --max 1 --mode slider")]
+    [InlineData("helper create text --name T --mode password")]
     [InlineData("statistics list --type sum")]
     public void A_value_from_an_options_list_parses(string commandLine)
     {
@@ -274,6 +276,30 @@ public sealed class CommandLineTests
             );
 
         Assert.Equal(1, exitCode);
+    }
+
+    [Fact]
+    public async Task Json_and_porcelain_together_exit_with_usage_error()
+    {
+        var exitCode = await Root.Parse("status --json --porcelain")
+            .InvokeAsync(
+                new InvocationConfiguration { EnableDefaultExceptionHandler = false },
+                TestContext.Current.CancellationToken
+            );
+
+        Assert.Equal(Cli.UsageError, exitCode);
+    }
+
+    [Fact]
+    public async Task Entity_get_with_invalid_entity_id_exits_with_usage_error()
+    {
+        var exitCode = await Root.Parse("entity get bed_light")
+            .InvokeAsync(
+                new InvocationConfiguration { EnableDefaultExceptionHandler = false },
+                TestContext.Current.CancellationToken
+            );
+
+        Assert.Equal(Cli.UsageError, exitCode);
     }
 
     private sealed class ThrowingCommand : CliCommand<ThrowingCommand.Settings>

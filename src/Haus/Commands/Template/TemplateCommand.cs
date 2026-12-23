@@ -25,7 +25,7 @@ public sealed class TemplateCommand(IAuthService auth, IHassClient client)
     public static Command Define(IServiceProvider services) =>
         Cli.Define<TemplateCommand, Settings>(
             services,
-            "template",
+            "render",
             "Render a Jinja2 template against current state",
             result => new Settings
             {
@@ -42,10 +42,14 @@ public sealed class TemplateCommand(IAuthService auth, IHassClient client)
 
         public string? FromFile { get; init; }
 
-        public override string? Validate() =>
-            Template is not null && FromFile is not null
-                ? "Positional template and --from-file are mutually exclusive."
-                : null;
+        public override string? Validate()
+        {
+            if (Template is not null && FromFile is not null)
+                return "Positional template and --from-file are mutually exclusive.";
+            if (string.IsNullOrWhiteSpace(Template) && FromFile is null)
+                return "No template provided. Pass it as an argument or use --from-file <PATH> (--from-file=- for stdin).";
+            return null;
+        }
     }
 
     protected override async Task<int> RunAsync(

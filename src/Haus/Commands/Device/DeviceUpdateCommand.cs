@@ -26,34 +26,20 @@ public sealed class DeviceUpdateCommand(IAuthService auth, IHassClient client)
         HelpName = "AREA_ID",
     };
 
-    private static readonly Option<bool> DisableOption = new("--disable")
-    {
-        Description = "Disable the device (and its entities)",
-    };
-
-    private static readonly Option<bool> EnableOption = new("--enable")
-    {
-        Description = "Re-enable the device",
-    };
-
     public static Command Define(IServiceProvider services) =>
         Cli.Define<DeviceUpdateCommand, Settings>(
             services,
             "update",
-            "Update a device (name, area, disable/enable)",
+            "Update a device's registry fields (name, area)",
             result => new Settings
             {
                 DeviceId = result.GetRequiredValue(DeviceIdArgument),
                 Name = result.GetValue(NameOption),
                 AreaId = result.GetValue(AreaOption),
-                Disable = result.GetValue(DisableOption),
-                Enable = result.GetValue(EnableOption),
             },
             DeviceIdArgument,
             NameOption,
-            AreaOption,
-            DisableOption,
-            EnableOption
+            AreaOption
         );
 
     public sealed record Settings : HausSettings
@@ -64,20 +50,10 @@ public sealed class DeviceUpdateCommand(IAuthService auth, IHassClient client)
 
         public string? AreaId { get; init; }
 
-        public bool Disable { get; init; }
-
-        public bool Enable { get; init; }
-
-        public override string? Validate()
-        {
-            if (Disable && Enable)
-                return "Cannot pass both --disable and --enable.";
-
-            var hasAnyChange = Name is not null || AreaId is not null || Disable || Enable;
-            return hasAnyChange
+        public override string? Validate() =>
+            Name is not null || AreaId is not null
                 ? null
-                : "No fields to update. Pass at least one option (--name, --area, --disable, --enable).";
-        }
+                : "No fields to update. Pass at least one option (--name, --area).";
     }
 
     protected override async Task<int> RunAsync(
@@ -85,14 +61,18 @@ public sealed class DeviceUpdateCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
-        bool? disabled =
-            settings.Disable ? true
-            : settings.Enable ? false
-            : null;
+        if (await client.Device.GetAsync(settings.DeviceId, cancellationToken) is null)
+        {
+            OutputHelper.WriteError(
+                settings,
+                $"Device '{settings.DeviceId}' not found in registry."
+            );
+            return 1;
+        }
 
         await client.Device.UpdateAsync(
             settings.DeviceId,
-            new(NameByUser: settings.Name, AreaId: settings.AreaId, Disabled: disabled),
+            new(NameByUser: settings.Name, AreaId: settings.AreaId),
             cancellationToken
         );
 

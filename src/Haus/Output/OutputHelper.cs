@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using Haus.HassClient;
 using Spectre.Console;
@@ -19,6 +20,7 @@ public static class OutputHelper
     private static readonly JsonSerializerOptions JsonOptions = new(HassJsonOptions.Default)
     {
         WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
     private const string ColumnsVariable = "COLUMNS";
     private const int UnlimitedWidth = short.MaxValue;
@@ -83,6 +85,20 @@ public static class OutputHelper
     /// </summary>
     public static string Count(int count, string singular, string? plural = null) =>
         $"{count} {(count == 1 ? singular : plural ?? singular + "s")}";
+
+    public static string FormatTimestamp(DateTimeOffset timestamp) =>
+        timestamp.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+
+    public static string FormatTimestamp(string? raw) =>
+        !string.IsNullOrEmpty(raw)
+        && DateTimeOffset.TryParse(
+            raw,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal,
+            out var dt
+        )
+            ? FormatTimestamp(dt)
+            : raw ?? "";
 
     public static void WriteError(IOutputSettings settings, Exception ex)
     {

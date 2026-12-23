@@ -43,12 +43,6 @@ public sealed class SceneListCommand(IAuthService auth, IHassClient client)
 
     private static void WriteHuman(List<SceneState> scenes)
     {
-        if (scenes.Count == 0)
-        {
-            AnsiConsole.MarkupLine("[dim]No scenes found.[/]");
-            return;
-        }
-
         var table = new Table()
             .Border(TableBorder.Rounded)
             .AddColumn(new TableColumn("Entity ID").NoWrap())
@@ -65,7 +59,7 @@ public sealed class SceneListCommand(IAuthService auth, IHassClient client)
                 (a.FriendlyName ?? "").EscapeMarkup(),
                 a.Id is null ? "[yellow]runtime[/]" : "[green]config[/]",
                 (a.EntityIds?.Count ?? 0).ToString(CultureInfo.InvariantCulture),
-                FormatLastActivated(scene.State).EscapeMarkup()
+                OutputHelper.FormatTimestamp(scene.State).EscapeMarkup()
             );
         }
 
@@ -89,14 +83,4 @@ public sealed class SceneListCommand(IAuthService auth, IHassClient client)
             )
         );
     }
-
-    private static string FormatLastActivated(string state) =>
-        DateTimeOffset.TryParse(
-            state,
-            CultureInfo.InvariantCulture,
-            DateTimeStyles.AssumeUniversal,
-            out var dt
-        )
-            ? dt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
-            : state;
 }

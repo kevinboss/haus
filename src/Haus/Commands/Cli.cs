@@ -57,7 +57,11 @@ public static class Cli
         try
         {
             var settings = (TSettings)bind(result).WithOutput(result);
-            if (settings.Validate() is { } error)
+            var error =
+                settings.Json && settings.Porcelain
+                    ? "Pass either --json or --porcelain, not both."
+                    : settings.Validate();
+            if (error is not null)
             {
                 OutputHelper.WriteError(settings, error);
                 return UsageError;

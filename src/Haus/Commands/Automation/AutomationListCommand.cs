@@ -70,7 +70,7 @@ public sealed class AutomationListCommand(IAuthService auth, IHassClient client)
                 s.EntityId.EscapeMarkup(),
                 GetFriendlyName(s).EscapeMarkup(),
                 stateMarkup,
-                s.LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture).EscapeMarkup()
+                OutputHelper.FormatTimestamp(s.LastChanged).EscapeMarkup()
             );
         }
 

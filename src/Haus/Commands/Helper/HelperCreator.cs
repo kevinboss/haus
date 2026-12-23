@@ -6,6 +6,12 @@ namespace Haus.Commands.Helper;
 
 internal static class HelperCreator
 {
+    public static string? ValidateBase(string name, string? objectId) =>
+        string.IsNullOrWhiteSpace(name) ? "--name cannot be empty."
+        : objectId is not null && string.IsNullOrWhiteSpace(objectId)
+            ? "--object-id cannot be empty."
+        : null;
+
     public static async Task<int> CreateAsync(
         IHassClient client,
         HelperKind kind,

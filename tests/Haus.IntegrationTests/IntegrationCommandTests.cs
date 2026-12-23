@@ -119,7 +119,7 @@ public sealed class IntegrationCommandTests(HassFixture hass)
         }
         finally
         {
-            await hass.HausAsync("integration", "remove", entryId!);
+            await hass.HausAsync("integration", "delete", entryId!);
         }
     }
 
@@ -166,7 +166,7 @@ public sealed class IntegrationCommandTests(HassFixture hass)
         }
         finally
         {
-            await hass.HausAsync("integration", "remove", entryId!);
+            await hass.HausAsync("integration", "delete", entryId!);
         }
     }
 

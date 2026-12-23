@@ -28,7 +28,7 @@ public sealed class ZoneGetCommand(IAuthService auth, IHassClient client)
     {
         public required string ZoneId { get; init; }
 
-        public override string? Validate() => EntityKind.Zone.ValidateOptionalDomain(ZoneId);
+        public override string? Validate() => EntityKind.Zone.Validate(ZoneId);
     }
 
     protected override async Task<int> RunAsync(
@@ -57,25 +57,24 @@ public sealed class ZoneGetCommand(IAuthService auth, IHassClient client)
     private static void WriteHuman(ZoneState zone)
     {
         var a = zone.Attributes;
-        AnsiConsole.MarkupLine($"[bold]{(a.FriendlyName ?? zone.EntityId).EscapeMarkup()}[/]");
-        AnsiConsole.WriteLine();
-
         var table = new Table()
-            .Border(TableBorder.None)
-            .HideHeaders()
-            .AddColumn("Key")
+            .Border(TableBorder.Rounded)
+            .AddColumn("Property")
             .AddColumn("Value");
-        table.AddRow("[dim]Entity ID[/]", zone.EntityId.EscapeMarkup());
+
+        table.AddRow("[bold]Entity ID[/]", zone.EntityId.EscapeMarkup());
+        if (a.FriendlyName is not null)
+            table.AddRow("[bold]Name[/]", a.FriendlyName.EscapeMarkup());
         table.AddRow(
-            "[dim]Coordinates[/]",
+            "[bold]Coordinates[/]",
             $"{a.Latitude.ToString("F6", CultureInfo.InvariantCulture)}, {a.Longitude.ToString("F6", CultureInfo.InvariantCulture)}"
         );
         table.AddRow(
-            "[dim]Radius[/]",
+            "[bold]Radius[/]",
             $"{a.Radius.ToString("F0", CultureInfo.InvariantCulture)} m"
         );
-        table.AddRow("[dim]Passive[/]", a.Passive ? "yes" : "no");
-        table.AddRow("[dim]Editable[/]", a.Editable ? "yes" : "no");
+        table.AddRow("[bold]Passive[/]", a.Passive ? "yes" : "no");
+        table.AddRow("[bold]Editable[/]", a.Editable ? "yes" : "no");
         if (a.Icon is not null)
             table.AddRow("[dim]Icon[/]", a.Icon.EscapeMarkup());
         table.AddRow(

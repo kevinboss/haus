@@ -29,10 +29,6 @@ internal sealed record EntityKind(string Domain, string Article, string? Platfor
             ? null
             : $"{entityId} is not {Article} {Domain}. {Hint}";
 
-    /// <summary>Like <see cref="Validate"/>, but also takes an ID without any domain.</summary>
-    public string? ValidateOptionalDomain(string entityId) =>
-        entityId.Contains('.', StringComparison.Ordinal) ? Validate(entityId) : null;
-
     public string NotFound(string entityId) =>
         $"{char.ToUpperInvariant(Domain[0])}{Domain[1..]} not found: {entityId}. {Hint}";
 

@@ -6,19 +6,19 @@ using Spectre.Console;
 
 namespace Haus.Commands.Integration;
 
-public sealed class IntegrationRemoveCommand(IAuthService auth, IHassClient client)
-    : HausCommand<IntegrationRemoveCommand.Settings>(auth)
+public sealed class IntegrationDeleteCommand(IAuthService auth, IHassClient client)
+    : HausCommand<IntegrationDeleteCommand.Settings>(auth)
 {
     private static readonly Argument<string> EntryIdArgument = new("entry_id")
     {
-        Description = "Config entry ID to uninstall (from `haus integration list`)",
+        Description = "Config entry ID to delete (from `haus integration list`)",
     };
 
     public static Command Define(IServiceProvider services) =>
-        Cli.Define<IntegrationRemoveCommand, Settings>(
+        Cli.Define<IntegrationDeleteCommand, Settings>(
             services,
-            "remove",
-            "Uninstall a config entry",
+            "delete",
+            "Delete a config entry",
             result => new Settings { EntryId = result.GetRequiredValue(EntryIdArgument) },
             EntryIdArgument
         );
@@ -45,14 +45,14 @@ public sealed class IntegrationRemoveCommand(IAuthService auth, IHassClient clie
             settings,
             new
             {
-                action = "removed",
+                action = "deleted",
                 entry_id = settings.EntryId,
                 require_restart = result.RequireRestart,
             },
             () =>
             {
                 AnsiConsole.MarkupLine(
-                    $"[green]Removed[/] [bold]{settings.EntryId.EscapeMarkup()}[/]"
+                    $"[green]Deleted[/] [bold]{settings.EntryId.EscapeMarkup()}[/]"
                 );
                 if (result.RequireRestart)
                     AnsiConsole.MarkupLine(

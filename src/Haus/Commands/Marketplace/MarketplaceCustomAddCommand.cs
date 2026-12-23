@@ -74,7 +74,7 @@ public sealed class MarketplaceCustomAddCommand(IAuthService auth, IHassClient c
             OutputHelper.WriteError(
                 settings,
                 $"The Marketplace did not add {fullName}. Check the URL and the category. "
-                    + "`haus log` shows the reason."
+                    + "`haus log get` shows the reason."
             );
             return 1;
         }

@@ -62,22 +62,65 @@ public sealed class RegistryTests(HassFixture hass)
         var got = await hass.SucceedsAsync("label", "get", "lifecycle_label", "--porcelain");
         Assert.Contains("description\tSet by a test", got.Lines);
 
+        var entity = (await hass.SucceedsAsync("entity", "get", Light, "--json")).Json;
+        var deviceId = entity.GetProperty("device_id").GetString()!;
+
         var assigned = await hass.SucceedsAsync(
             "label",
             "assign",
             "lifecycle_label",
             "--entity",
             Light,
+            "--device",
+            deviceId,
             "--json"
         );
-        Assert.Equal(1, assigned.Json.GetProperty("changed").GetInt32());
+        Assert.Equal(2, assigned.Json.GetProperty("changed").GetInt32());
         Assert.Contains("lifecycle_label", await EntityLabelsAsync());
+        Assert.Contains("lifecycle_label", await DeviceLabelsAsync(deviceId));
 
-        await hass.SucceedsAsync("label", "remove", "lifecycle_label", "--entity", Light);
+        await hass.SucceedsAsync(
+            "label",
+            "remove",
+            "lifecycle_label",
+            "--entity",
+            Light,
+            "--device",
+            deviceId
+        );
         Assert.DoesNotContain("lifecycle_label", await EntityLabelsAsync());
+        Assert.DoesNotContain("lifecycle_label", await DeviceLabelsAsync(deviceId));
 
         var deleted = await hass.SucceedsAsync("label", "delete", "lifecycle_label", "--porcelain");
         Assert.Equal("lifecycle_label", deleted.Out.Trim());
+    }
+
+    [Fact]
+    public async Task Zone_create_and_delete_lifecycle()
+    {
+        var created = await hass.SucceedsAsync(
+            "zone",
+            "create",
+            "--name",
+            "Lifecycle Office",
+            "--lat",
+            "47.3769",
+            "--lng",
+            "8.5417",
+            "--radius",
+            "200",
+            "--passive",
+            "--json"
+        );
+        var entityId = created.Json.GetProperty("entity_id").GetString()!;
+        Assert.Equal("zone.lifecycle_office", entityId);
+
+        var got = await hass.SucceedsAsync("zone", "get", entityId, "--json");
+        Assert.Equal(200, got.Json.GetProperty("attributes").GetProperty("radius").GetDouble());
+        Assert.True(got.Json.GetProperty("attributes").GetProperty("passive").GetBoolean());
+
+        var deleted = await hass.SucceedsAsync("zone", "delete", entityId, "--porcelain");
+        Assert.Equal(entityId, deleted.Out.Trim());
     }
 
     [Fact]
@@ -112,15 +155,15 @@ public sealed class RegistryTests(HassFixture hass)
             "--name",
             "Lifecycle Outside",
             "--area",
-            "lifecycle_hall",
-            "--hide"
+            "lifecycle_hall"
         );
+        await hass.SucceedsAsync("entity", "hide", sensor);
         var entity = (await hass.SucceedsAsync("entity", "get", sensor, "--json")).Json;
         Assert.Equal("Lifecycle Outside", entity.GetProperty("name").GetString());
         Assert.Equal("lifecycle_hall", entity.GetProperty("area_id").GetString());
         Assert.Equal("user", entity.GetProperty("hidden_by").GetString());
 
-        await hass.SucceedsAsync("entity", "update", sensor, "--show");
+        await hass.SucceedsAsync("entity", "show", sensor);
         entity = (await hass.SucceedsAsync("entity", "get", sensor, "--json")).Json;
         Assert.Null(OptionalString(entity, "hidden_by"));
 
@@ -136,28 +179,22 @@ public sealed class RegistryTests(HassFixture hass)
             sensor,
             "--new-id",
             renamed,
-            "--disable",
-            "--hide",
             "--name",
             "",
             "--area",
             ""
         );
+        await hass.SucceedsAsync("entity", "disable", renamed);
+        await hass.SucceedsAsync("entity", "hide", renamed);
         entity = (await hass.SucceedsAsync("entity", "get", renamed, "--json")).Json;
         Assert.Null(OptionalString(entity, "name"));
         Assert.Null(OptionalString(entity, "area_id"));
         Assert.Equal("user", entity.GetProperty("disabled_by").GetString());
         Assert.Equal("user", entity.GetProperty("hidden_by").GetString());
 
-        await hass.SucceedsAsync(
-            "entity",
-            "update",
-            renamed,
-            "--new-id",
-            sensor,
-            "--enable",
-            "--show"
-        );
+        await hass.SucceedsAsync("entity", "enable", renamed);
+        await hass.SucceedsAsync("entity", "show", renamed);
+        await hass.SucceedsAsync("entity", "update", renamed, "--new-id", sensor);
         await hass.SucceedsAsync("area", "delete", "lifecycle_hall");
     }
 
@@ -179,6 +216,14 @@ public sealed class RegistryTests(HassFixture hass)
         Assert.Equal(deviceId, updated.Json.GetProperty("id").GetString());
         Assert.Equal("lifecycle_attic", await DeviceAreaAsync(deviceId));
 
+        await hass.SucceedsAsync("device", "disable", deviceId);
+        var disabled = (await hass.SucceedsAsync("device", "get", deviceId, "--json")).Json;
+        Assert.Equal("user", OptionalString(disabled, "disabled_by"));
+
+        await hass.SucceedsAsync("device", "enable", deviceId);
+        var enabled = (await hass.SucceedsAsync("device", "get", deviceId, "--json")).Json;
+        Assert.Null(OptionalString(enabled, "disabled_by"));
+
         await hass.SucceedsAsync("device", "update", deviceId, "--area", "");
         Assert.Null(await DeviceAreaAsync(deviceId));
 
@@ -192,6 +237,12 @@ public sealed class RegistryTests(HassFixture hass)
     {
         var entity = (await hass.SucceedsAsync("entity", "get", Light, "--json")).Json;
         return [.. entity.GetProperty("labels").EnumerateArray().Select(l => l.GetString())];
+    }
+
+    private async Task<List<string?>> DeviceLabelsAsync(string deviceId)
+    {
+        var device = (await hass.SucceedsAsync("device", "get", deviceId, "--json")).Json;
+        return [.. device.GetProperty("labels").EnumerateArray().Select(l => l.GetString())];
     }
 
     private async Task<string?> DeviceAreaAsync(string deviceId)

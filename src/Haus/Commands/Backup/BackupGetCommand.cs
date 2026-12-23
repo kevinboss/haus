@@ -60,12 +60,24 @@ public sealed class BackupGetCommand(IAuthService auth, IHassClient client)
         void Row(string label, string key)
         {
             if (doc.TryGetProperty(key, out var v) && v.ValueKind is not JsonValueKind.Null)
-                table.AddRow($"[dim]{label}[/]", v.ToString().EscapeMarkup());
+            {
+                var display = v.ValueKind switch
+                {
+                    JsonValueKind.True => "yes",
+                    JsonValueKind.False => "no",
+                    _ => v.ToString(),
+                };
+                table.AddRow($"[dim]{label}[/]", display.EscapeMarkup());
+            }
         }
 
         Row("Backup ID", "backup_id");
         Row("Name", "name");
-        Row("Date", "date");
+        if (doc.TryGetProperty("date", out var date) && date.ValueKind == JsonValueKind.String)
+            table.AddRow(
+                "[dim]Date[/]",
+                OutputHelper.FormatTimestamp(date.GetString()).EscapeMarkup()
+            );
         Row("HA Version", "homeassistant_version");
         Row("HA Included", "homeassistant_included");
         Row("Database Included", "database_included");

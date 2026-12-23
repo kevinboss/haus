@@ -47,7 +47,7 @@ public sealed class BackupListCommand(IAuthService auth, IHassClient client)
                     table.AddRow(
                         b.BackupId.EscapeMarkup(),
                         (b.Name ?? "").EscapeMarkup(),
-                        (b.Date ?? "").EscapeMarkup(),
+                        OutputHelper.FormatTimestamp(b.Date).EscapeMarkup(),
                         (b.HomeassistantVersion ?? "").EscapeMarkup(),
                         b.SizeMb?.ToString("0.0", CultureInfo.CurrentCulture) ?? "",
                         b.Protected ? "[yellow]yes[/]" : "[dim]no[/]"

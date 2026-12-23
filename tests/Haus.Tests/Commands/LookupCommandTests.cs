@@ -134,7 +134,7 @@ public sealed class LookupCommandTests : IDisposable
     [InlineData("diagnostics")]
     [InlineData("enable")]
     [InlineData("disable")]
-    [InlineData("remove")]
+    [InlineData("delete")]
     [InlineData("configure")]
     [InlineData("reauth")]
     public async Task Integration_commands_check_the_config_entry_first(string command) =>
@@ -152,9 +152,20 @@ public sealed class LookupCommandTests : IDisposable
 
     [Theory]
     [InlineData(NotInRegistry, "entity", "update", "light.nope", "--name", "x")]
+    [InlineData(NotInRegistry, "entity", "enable", "light.nope")]
+    [InlineData(NotInRegistry, "entity", "disable", "light.nope")]
+    [InlineData(NotInRegistry, "entity", "hide", "light.nope")]
+    [InlineData(NotInRegistry, "entity", "show", "light.nope")]
     [InlineData(NotInRegistry, "entity", "delete", "light.nope")]
-    [InlineData(NotInRegistry, "entity", "rename", "light.nope", "x")]
-    [InlineData(NotInRegistry, "entity", "rename-id", "light.nope", "light.nope_b")]
+    [InlineData("Helper not found: input_boolean.nope.", "helper", "get", "input_boolean.nope")]
+    [InlineData(
+        "Helper not found: input_boolean.nope.",
+        "helper",
+        "update",
+        "input_boolean.nope",
+        "--data",
+        "{\"name\":\"x\"}"
+    )]
     [InlineData("Helper not found: input_boolean.nope.", "helper", "delete", "input_boolean.nope")]
     public async Task Registry_commands_check_the_entity_first(
         string message,

@@ -32,7 +32,7 @@ public sealed class LogCommand(IAuthService auth, IHassClient client)
     public static Command Define(IServiceProvider services) =>
         Cli.Define<LogCommand, Settings>(
             services,
-            "log",
+            "get",
             "Show the Home Assistant error log",
             result => new Settings
             {

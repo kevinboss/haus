@@ -103,22 +103,34 @@ public sealed class IntegrationAddCommand(IAuthService auth, IHassClient client)
     )
     {
         var walker = FlowWalker.ForConfig(client.Integration, settings);
-        if (settings.Start)
-            return await WriteOutcomeAsync(
+        try
+        {
+            if (settings.Start)
+                return await WriteOutcomeAsync(
+                    settings,
+                    null,
+                    await walker.StartAsync(settings.Domain, cancellationToken),
+                    cancellationToken
+                );
+            if (settings.Flow is not null)
+                return await ContinueAsync(settings, walker, settings.Flow, cancellationToken);
+            if (settings.HasInput)
+                return await WriteWalkAsync(
+                    settings,
+                    await SubmitAsync(settings, walker, cancellationToken),
+                    cancellationToken
+                );
+            return await InspectAsync(settings, walker, cancellationToken);
+        }
+        catch (HassApiException ex)
+            when (ex.Message.Contains("Invalid handler", StringComparison.OrdinalIgnoreCase))
+        {
+            OutputHelper.WriteError(
                 settings,
-                null,
-                await walker.StartAsync(settings.Domain, cancellationToken),
-                cancellationToken
+                $"Integration '{settings.Domain}' was not found or does not support config flows."
             );
-        if (settings.Flow is not null)
-            return await ContinueAsync(settings, walker, settings.Flow, cancellationToken);
-        if (settings.HasInput)
-            return await WriteWalkAsync(
-                settings,
-                await SubmitAsync(settings, walker, cancellationToken),
-                cancellationToken
-            );
-        return await InspectAsync(settings, walker, cancellationToken);
+            return 1;
+        }
     }
 
     private async Task<int> InspectAsync(

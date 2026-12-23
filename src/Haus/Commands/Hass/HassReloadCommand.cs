@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.Net;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -27,6 +28,9 @@ public sealed class HassReloadCommand(IAuthService auth, IHassClient client)
     public sealed record Settings : HausSettings
     {
         public required string Domain { get; init; }
+
+        public override string? Validate() =>
+            string.IsNullOrWhiteSpace(Domain) ? "Domain cannot be empty." : null;
     }
 
     protected override async Task<int> RunAsync(
@@ -42,7 +46,18 @@ public sealed class HassReloadCommand(IAuthService auth, IHassClient client)
             var d => (d, "reload"),
         };
 
-        await client.Services.CallAsync(domain, service, null, cancellationToken);
+        try
+        {
+            await client.Services.CallAsync(domain, service, null, cancellationToken);
+        }
+        catch (HassApiException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
+        {
+            OutputHelper.WriteError(
+                settings,
+                $"Cannot reload '{settings.Domain}'. Check that the domain exists and supports reloading."
+            );
+            return 1;
+        }
 
         OutputHelper.WriteResult(
             settings,

@@ -45,7 +45,7 @@ public sealed class HelperCreateDatetimeCommand(IAuthService auth, IHassClient c
     public static Command Define(IServiceProvider services) =>
         Cli.Define<HelperCreateDatetimeCommand, Settings>(
             services,
-            "create-datetime",
+            "datetime",
             "Create an input_datetime",
             result => new Settings
             {
@@ -79,7 +79,8 @@ public sealed class HelperCreateDatetimeCommand(IAuthService auth, IHassClient c
         public string? Initial { get; init; }
 
         public override string? Validate() =>
-            HasDate || HasTime ? null : "Pass --has-date and/or --has-time.";
+            HelperCreator.ValidateBase(Name, ObjectId)
+            ?? (HasDate || HasTime ? null : "Pass --has-date and/or --has-time.");
     }
 
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)

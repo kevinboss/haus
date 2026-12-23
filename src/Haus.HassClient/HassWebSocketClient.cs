@@ -519,6 +519,17 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
         return SendAsync(payload, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<JsonElement>> ListHelpersAsync(
+        string domain,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var result = await SendAsync(new() { ["type"] = $"{domain}/list" }, cancellationToken);
+        return result.ValueKind == JsonValueKind.Array
+            ? [.. result.EnumerateArray().Select(e => e.Clone())]
+            : [];
+    }
+
     public Task<JsonElement> CreateHelperAsync(
         string domain,
         IReadOnlyDictionary<string, object?> fields,
@@ -526,6 +537,21 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
     )
     {
         var payload = new Dictionary<string, object?>(fields) { ["type"] = $"{domain}/create" };
+        return SendAsync(payload, cancellationToken);
+    }
+
+    public Task<JsonElement> UpdateHelperAsync(
+        string domain,
+        string id,
+        IReadOnlyDictionary<string, object?> fields,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var payload = new Dictionary<string, object?>(fields)
+        {
+            ["type"] = $"{domain}/update",
+            [$"{domain}_id"] = id,
+        };
         return SendAsync(payload, cancellationToken);
     }
 
@@ -539,6 +565,17 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
             cancellationToken
         );
 
+    public async Task<string> CreateZoneAsync(
+        ZoneUpdate zone,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var payload = new Dictionary<string, object?> { ["type"] = "zone/create" };
+        AddZoneFields(payload, zone);
+        var result = await SendAsync(payload, cancellationToken);
+        return result.GetProperty("id").GetString()!;
+    }
+
     public Task UpdateZoneAsync(
         string zoneId,
         ZoneUpdate update,
@@ -550,19 +587,27 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
             ["type"] = "zone/update",
             ["zone_id"] = zoneId,
         };
-        if (update.Name is not null)
-            payload["name"] = update.Name;
-        if (update.Latitude is not null)
-            payload["latitude"] = update.Latitude.Value;
-        if (update.Longitude is not null)
-            payload["longitude"] = update.Longitude.Value;
-        if (update.Radius is not null)
-            payload["radius"] = update.Radius.Value;
-        if (update.Passive is not null)
-            payload["passive"] = update.Passive.Value;
-        if (update.Icon is not null)
-            payload["icon"] = update.Icon;
+        AddZoneFields(payload, update);
         return SendAsync(payload, cancellationToken);
+    }
+
+    public Task DeleteZoneAsync(string zoneId, CancellationToken cancellationToken = default) =>
+        SendAsync(new() { ["type"] = "zone/delete", ["zone_id"] = zoneId }, cancellationToken);
+
+    private static void AddZoneFields(Dictionary<string, object?> payload, ZoneUpdate zone)
+    {
+        if (zone.Name is not null)
+            payload["name"] = zone.Name;
+        if (zone.Latitude is not null)
+            payload["latitude"] = zone.Latitude.Value;
+        if (zone.Longitude is not null)
+            payload["longitude"] = zone.Longitude.Value;
+        if (zone.Radius is not null)
+            payload["radius"] = zone.Radius.Value;
+        if (zone.Passive is not null)
+            payload["passive"] = zone.Passive.Value;
+        if (zone.Icon is not null)
+            payload["icon"] = zone.Icon;
     }
 
     public Task UpdateCoreConfigAsync(

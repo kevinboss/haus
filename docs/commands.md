@@ -43,8 +43,8 @@ haus service call notify.mobile_app --from-file payload.json
 haus event list
 haus event fire my_event --data '{"key":"value"}'
 
-haus template "{{ states('sensor.temperature') }}"
-haus template --from-file ./my_template.j2
+haus template render "{{ states('sensor.temperature') }}"
+haus template render --from-file ./my_template.j2
 ```
 
 Commands that accept `--from-file <PATH>` also accept `--from-file=-` to read
@@ -113,15 +113,20 @@ zones:
 ```bash
 haus entity list
 haus entity get sensor.unused
-haus entity rename sensor.temp_123 "Living Room Temperature"
+haus entity update sensor.temp_123 --name "Living Room Temperature"
 haus search related automation.old_name
-haus entity rename-id automation.old_name automation.new_name
-haus entity update sensor.unused --disable
+haus entity update automation.old_name --new-id automation.new_name
+haus entity disable sensor.unused
+haus entity enable sensor.unused
+haus entity hide sensor.unused
+haus entity show sensor.unused
 haus entity delete sensor.unused
 
 haus device list
 haus device get <device_id>
 haus device update <device_id> --area living_room
+haus device disable <device_id>
+haus device enable <device_id>
 
 haus area list
 haus area get living_room
@@ -133,21 +138,25 @@ haus label list
 haus label get critical
 haus label create --name "Critical" --color red --icon mdi:alert
 haus label update critical --description "Safety sensors"
-haus label assign critical --entity sensor.front_door --entity sensor.back_door --area garage
+haus label assign critical --entity sensor.front_door --device <device_id> --area garage
 haus label remove critical --area garage
 haus label delete critical
 
 haus helper list
-haus helper create-boolean --name "Bedtime lock" --object-id bedtime_lock
+haus helper get input_boolean.bedtime_lock
+haus helper create boolean --name "Bedtime lock" --object-id bedtime_lock
+haus helper update input_boolean.bedtime_lock --data '{"name": "Night lock"}'
 haus helper delete input_boolean.bedtime_lock
 
 haus zone list
 haus zone get zone.home
+haus zone create --name "Work" --lat 47.3769 --lng 8.5417 --radius 150
 haus zone update zone.home --radius 100
+haus zone delete zone.work
 ```
 
-Other helper creation commands are `create-text`, `create-number`,
-`create-select`, `create-datetime`, `create-counter`, and `create-timer`.
+Other helper kinds under `helper create` are `text`, `number`, `select`,
+`datetime`, `counter`, and `timer`.
 
 ## Integrations and repairs
 
@@ -161,6 +170,7 @@ step per call:
 ```bash
 haus integration list
 haus integration get 01KKCVMQESC1RV1YQ39ANVHT78
+haus integration add template --start
 haus integration configure 01KKCVMQESC1RV1YQ39ANVHT78 --data '{"notify": []}'
 haus integration configure 01KKCVMQESC1RV1YQ39ANVHT78
 haus integration configure 01KKCVMQESC1RV1YQ39ANVHT78 --start
@@ -170,7 +180,7 @@ haus integration enable 01KKCVMQESC1RV1YQ39ANVHT78
 haus integration reauth 01K68HW3ZFF0B0X3XQ0ZZKNYJP
 haus integration reconfigure 01K68HW3ZFF0B0X3XQ0ZZKNYJP
 haus integration diagnostics 01KKCVMQESC1RV1YQ39ANVHT78 --json
-haus integration remove 01KKCVMQESC1RV1YQ39ANVHT78
+haus integration delete 01KKCVMQESC1RV1YQ39ANVHT78
 ```
 
 Inspect and resolve issues under Settings -> Repairs. Confirm-only repairs
@@ -200,8 +210,8 @@ Check recent system log entries, see what changed in the logbook, and query
 entity state history or recorder statistics:
 
 ```bash
-haus log --limit 10
-haus log --level error --with-trace
+haus log get --limit 10
+haus log get --level error --with-trace
 
 haus logbook list
 haus logbook list --entity automation.morning_routine --since 1d

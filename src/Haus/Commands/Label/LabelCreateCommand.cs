@@ -61,6 +61,9 @@ public sealed class LabelCreateCommand(IAuthService auth, IHassClient client)
         public string? Icon { get; init; }
 
         public string? Description { get; init; }
+
+        public override string? Validate() =>
+            string.IsNullOrWhiteSpace(Name) ? "--name cannot be empty." : null;
     }
 
     protected override async Task<int> RunAsync(

@@ -51,8 +51,7 @@ public sealed class ScriptUpdateCommand(IAuthService auth, IHassClient client)
         public string? FromFile { get; init; }
 
         public override string? Validate() =>
-            EntityKind.Script.ValidateOptionalDomain(ScriptId)
-            ?? JsonInput.ValidateRequired(Data, FromFile);
+            EntityKind.Script.Validate(ScriptId) ?? JsonInput.ValidateRequired(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(

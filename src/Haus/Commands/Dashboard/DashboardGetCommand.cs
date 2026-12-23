@@ -61,17 +61,18 @@ public sealed class DashboardGetCommand(IAuthService auth, IHassClient client)
     private static void WriteHumanOutput(DashboardRegistryEntry entry, JsonElement? saved)
     {
         var registryId = DashboardLookup.IsRegistered(entry) ? entry.Id : "—";
-        AnsiConsole.MarkupLine($"[bold]{entry.UrlPath.EscapeMarkup()}[/]");
-        AnsiConsole.MarkupLine($"[dim]Title:[/]        {entry.Title.EscapeMarkup()}");
-        AnsiConsole.MarkupLine($"[dim]Icon:[/]         {(entry.Icon ?? "—").EscapeMarkup()}");
-        AnsiConsole.MarkupLine($"[dim]Mode:[/]         {entry.Mode.EscapeMarkup()}");
-        AnsiConsole.MarkupLine(
-            $"[dim]Sidebar:[/]      {(entry.ShowInSidebar ? "[green]yes[/]" : "[dim]no[/]")}"
-        );
-        AnsiConsole.MarkupLine(
-            $"[dim]Admin only:[/]   {(entry.RequireAdmin ? "[yellow]yes[/]" : "[dim]no[/]")}"
-        );
-        AnsiConsole.MarkupLine($"[dim]Registry ID:[/]  {registryId.EscapeMarkup()}");
+        var summary = new Table()
+            .Border(TableBorder.Rounded)
+            .AddColumn("Property")
+            .AddColumn("Value");
+        summary.AddRow("[dim]URL Path[/]", entry.UrlPath.EscapeMarkup());
+        summary.AddRow("[dim]Title[/]", entry.Title.EscapeMarkup());
+        summary.AddRow("[dim]Icon[/]", (entry.Icon ?? "—").EscapeMarkup());
+        summary.AddRow("[dim]Mode[/]", entry.Mode.EscapeMarkup());
+        summary.AddRow("[dim]Sidebar[/]", entry.ShowInSidebar ? "[green]yes[/]" : "[dim]no[/]");
+        summary.AddRow("[dim]Admin only[/]", entry.RequireAdmin ? "[yellow]yes[/]" : "[dim]no[/]");
+        summary.AddRow("[dim]Registry ID[/]", registryId.EscapeMarkup());
+        AnsiConsole.Write(summary);
         AnsiConsole.WriteLine();
 
         if (saved is not { ValueKind: JsonValueKind.Object } config)

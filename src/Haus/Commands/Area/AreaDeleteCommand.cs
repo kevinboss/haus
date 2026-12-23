@@ -33,6 +33,12 @@ public sealed class AreaDeleteCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
+        if (await client.Area.GetAsync(settings.AreaId, cancellationToken) is null)
+        {
+            OutputHelper.WriteError(settings, $"Area '{settings.AreaId}' not found in registry.");
+            return 1;
+        }
+
         await client.Area.DeleteAsync(settings.AreaId, cancellationToken);
 
         OutputHelper.WriteResult(

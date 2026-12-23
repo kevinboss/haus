@@ -36,7 +36,7 @@ public sealed class HelperCreateBooleanCommand(IAuthService auth, IHassClient cl
     public static Command Define(IServiceProvider services) =>
         Cli.Define<HelperCreateBooleanCommand, Settings>(
             services,
-            "create-boolean",
+            "boolean",
             "Create an input_boolean",
             result => new Settings
             {
@@ -60,6 +60,8 @@ public sealed class HelperCreateBooleanCommand(IAuthService auth, IHassClient cl
         public string? Icon { get; init; }
 
         public bool? Initial { get; init; }
+
+        public override string? Validate() => HelperCreator.ValidateBase(Name, ObjectId);
     }
 
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)

@@ -46,9 +46,7 @@ public sealed class StateListCommand(IAuthService auth, IHassClient client)
                     table.AddRow(
                         state.EntityId.EscapeMarkup(),
                         state.State.EscapeMarkup(),
-                        state
-                            .LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
-                            .EscapeMarkup()
+                        OutputHelper.FormatTimestamp(state.LastChanged).EscapeMarkup()
                     );
                 }
 

@@ -62,15 +62,11 @@ public sealed class StateGetCommand(IAuthService auth, IHassClient client)
                 table.AddRow("[bold]State[/]", state.State.EscapeMarkup());
                 table.AddRow(
                     "[bold]Last Changed[/]",
-                    state
-                        .LastChanged.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
-                        .EscapeMarkup()
+                    OutputHelper.FormatTimestamp(state.LastChanged).EscapeMarkup()
                 );
                 table.AddRow(
                     "[bold]Last Updated[/]",
-                    state
-                        .LastUpdated.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)
-                        .EscapeMarkup()
+                    OutputHelper.FormatTimestamp(state.LastUpdated).EscapeMarkup()
                 );
 
                 foreach (var (key, value) in state.Attributes.OrderBy(a => a.Key))

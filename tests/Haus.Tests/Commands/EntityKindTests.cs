@@ -13,10 +13,10 @@ public sealed class EntityKindTests
 
     [Theory]
     [InlineData("script.notify", true)]
-    [InlineData("notify", true)]
+    [InlineData("notify", false)]
     [InlineData("light.bed_light", false)]
-    public void A_script_id_may_leave_out_the_domain(string id, bool valid) =>
-        Assert.Equal(valid, EntityKind.Script.ValidateOptionalDomain(id) is null);
+    public void A_script_id_needs_the_script_domain(string id, bool valid) =>
+        Assert.Equal(valid, EntityKind.Script.Validate(id) is null);
 
     [Fact]
     public void The_errors_name_the_id_and_the_list_command()

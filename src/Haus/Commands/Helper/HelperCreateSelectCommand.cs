@@ -42,7 +42,7 @@ public sealed class HelperCreateSelectCommand(IAuthService auth, IHassClient cli
     public static Command Define(IServiceProvider services) =>
         Cli.Define<HelperCreateSelectCommand, Settings>(
             services,
-            "create-select",
+            "select",
             "Create an input_select",
             result => new Settings
             {
@@ -70,6 +70,8 @@ public sealed class HelperCreateSelectCommand(IAuthService auth, IHassClient cli
         public required string Options { get; init; }
 
         public string? Initial { get; init; }
+
+        public override string? Validate() => HelperCreator.ValidateBase(Name, ObjectId);
     }
 
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)

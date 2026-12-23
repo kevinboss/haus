@@ -6,8 +6,8 @@ using Spectre.Console;
 
 namespace Haus.Commands.Marketplace;
 
-public sealed class MarketplaceCustomRemoveCommand(IAuthService auth, IHassClient client)
-    : HausCommand<MarketplaceCustomRemoveCommand.Settings>(auth)
+public sealed class MarketplaceCustomDeleteCommand(IAuthService auth, IHassClient client)
+    : HausCommand<MarketplaceCustomDeleteCommand.Settings>(auth)
 {
     private static readonly Argument<string> RepositoryArgument = new("repository")
     {
@@ -15,10 +15,10 @@ public sealed class MarketplaceCustomRemoveCommand(IAuthService auth, IHassClien
     };
 
     public static Command Define(IServiceProvider services) =>
-        Cli.Define<MarketplaceCustomRemoveCommand, Settings>(
+        Cli.Define<MarketplaceCustomDeleteCommand, Settings>(
             services,
-            "remove",
-            "Remove a custom repository",
+            "delete",
+            "Delete a custom repository",
             result => new Settings { Repository = result.GetRequiredValue(RepositoryArgument) },
             RepositoryArgument
         );
@@ -57,13 +57,13 @@ public sealed class MarketplaceCustomRemoveCommand(IAuthService auth, IHassClien
             settings,
             new
             {
-                action = "removed",
+                action = "deleted",
                 repository = repository.FullName,
                 id = repository.Id,
             },
             () =>
                 AnsiConsole.MarkupLine(
-                    $"[green]Removed[/] custom repository [bold]{repository.FullName.EscapeMarkup()}[/]"
+                    $"[green]Deleted[/] custom repository [bold]{repository.FullName.EscapeMarkup()}[/]"
                 ),
             () => Console.WriteLine(repository.FullName)
         );

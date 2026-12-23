@@ -65,7 +65,7 @@ public sealed class DashboardUpdateCommand(IAuthService auth, IHassClient client
         public override string? Validate() =>
             Title is not null || Icon is not null || Sidebar is not null || Access is not null
                 ? null
-                : "At least one field is required (--title, --icon, --sidebar, --access).";
+                : "No fields to update. Pass at least one option (--title, --icon, --sidebar, --access).";
     }
 
     protected override async Task<int> RunAsync(

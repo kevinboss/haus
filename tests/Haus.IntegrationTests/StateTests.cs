@@ -45,7 +45,8 @@ public sealed class StateTests(HassFixture hass)
         const string flag = "input_boolean.lifecycle_service";
         await hass.SucceedsAsync(
             "helper",
-            "create-boolean",
+            "create",
+            "boolean",
             "--name",
             "Lifecycle service",
             "--object-id",

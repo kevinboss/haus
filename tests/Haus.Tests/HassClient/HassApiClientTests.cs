@@ -161,7 +161,7 @@ public sealed class HassApiClientTests
         );
 
         Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
-        Assert.Equal("""{"message":"Service light.fly not found."}""", ex.Message);
+        Assert.Equal("Service light.fly not found.", ex.Message);
     }
 
     [Fact]

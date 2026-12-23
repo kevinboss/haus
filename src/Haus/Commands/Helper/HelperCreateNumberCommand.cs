@@ -71,7 +71,7 @@ public sealed class HelperCreateNumberCommand(IAuthService auth, IHassClient cli
     public static Command Define(IServiceProvider services) =>
         Cli.Define<HelperCreateNumberCommand, Settings>(
             services,
-            "create-number",
+            "number",
             "Create an input_number",
             result => new Settings
             {
@@ -117,9 +117,12 @@ public sealed class HelperCreateNumberCommand(IAuthService auth, IHassClient cli
         public string? Unit { get; init; }
 
         public override string? Validate() =>
-            Max <= Min ? "--max must be greater than --min."
-            : Initial < Min || Initial > Max ? "--initial must lie between --min and --max."
-            : null;
+            HelperCreator.ValidateBase(Name, ObjectId)
+            ?? (
+                Max <= Min ? "--max must be greater than --min."
+                : Initial < Min || Initial > Max ? "--initial must lie between --min and --max."
+                : null
+            );
     }
 
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)

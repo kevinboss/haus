@@ -54,7 +54,10 @@ public sealed class ScriptCreateCommand(IAuthService auth, IHassClient client)
 
         public required string ObjectId { get; init; }
 
-        public override string? Validate() => JsonInput.ValidateRequired(Data, FromFile);
+        public override string? Validate() =>
+            string.IsNullOrWhiteSpace(ObjectId)
+                ? "--object-id cannot be empty."
+                : JsonInput.ValidateRequired(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(

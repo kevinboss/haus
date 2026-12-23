@@ -41,7 +41,7 @@ public sealed class HelperCreateTimerCommand(IAuthService auth, IHassClient clie
     public static Command Define(IServiceProvider services) =>
         Cli.Define<HelperCreateTimerCommand, Settings>(
             services,
-            "create-timer",
+            "timer",
             "Create a timer",
             result => new Settings
             {
@@ -72,6 +72,8 @@ public sealed class HelperCreateTimerCommand(IAuthService auth, IHassClient clie
 
         public override string? Validate()
         {
+            if (HelperCreator.ValidateBase(Name, ObjectId) is { } baseError)
+                return baseError;
             TimeSpan duration;
             try
             {

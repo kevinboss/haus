@@ -48,6 +48,8 @@ public sealed class UpdateInstallCommand(IAuthService auth, IHassClient client)
         public string? Version { get; init; }
 
         public bool Backup { get; init; }
+
+        public override string? Validate() => EntityKind.Update.Validate(EntityId);
     }
 
     protected override async Task<int> RunAsync(

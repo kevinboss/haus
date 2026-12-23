@@ -84,15 +84,15 @@ Dependency direction: `Haus → Haus.HassClient`. `Haus.HassClient` takes an `IT
   - `state`: state list/get/set/delete commands.
   - `service`: service list/call commands.
   - `event`: event list/fire commands.
-  - `device`: device registry list/get/update commands.
-  - `entity`: entity registry list/get/rename/rename-id/update/delete commands.
+  - `device`: device registry list/get/update/enable/disable commands.
+  - `entity`: entity registry list/get/update/enable/disable/hide/show/delete commands.
   - `area`: area registry list/get/create/update/delete commands.
   - `label`: label registry list/get/create/update/delete + assign/remove commands.
   - `automation`: automation get/toggle/create/update/delete commands.
   - `script`: script get/create/update/delete commands.
   - `scene`: scene list/get/create/update/delete/activate commands.
-  - `zone`: zone list/get/update commands.
-  - `integration`: integration list/get/add/configure/reload/enable/disable/remove/reauth/reconfigure commands (config-entry lifecycle + flows).
+  - `zone`: zone list/get/create/update/delete commands.
+  - `integration`: integration list/get/add/configure/reload/enable/disable/delete/reauth/reconfigure commands (config-entry lifecycle + flows).
   - `dashboard`: Lovelace dashboard list/get/create/update/delete + config get/save commands.
   - `update`: update list command (Home Assistant update entities).
   - `log`: error log command.
@@ -104,7 +104,7 @@ Dependency direction: `Haus → Haus.HassClient`. `Haus.HassClient` takes an `IT
   - `repair`: repair issue list/get/fix/ignore/unignore commands (HA repairs / issue registry).
   - `search`: search related command.
   - `statistics`: statistics list/validate/clear commands (recorder long-term statistics).
-  - `marketplace`: marketplace (alias hacs) list/get/install/uninstall + custom list/add/remove commands.
+  - `marketplace`: marketplace (alias hacs) list/get/install/uninstall + custom list/add/delete commands.
   - `app`: app list/get/configure/start/stop/restart commands (Supervisor apps).
   - `matter`: matter commission command.
   - `skill`: skill install command.

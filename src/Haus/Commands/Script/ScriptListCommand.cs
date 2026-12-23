@@ -79,8 +79,7 @@ public sealed class ScriptListCommand(IAuthService auth, IHassClient client)
             ? name.ToString() ?? ""
             : "";
 
-    private static string FormatLocal(DateTimeOffset time) =>
-        time.LocalDateTime.ToString("g", CultureInfo.CurrentCulture);
+    private static string FormatLocal(DateTimeOffset time) => OutputHelper.FormatTimestamp(time);
 
     private static string GetLastTriggered(EntityState s, Func<DateTimeOffset, string> format)
     {

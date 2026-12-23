@@ -67,7 +67,7 @@ haus login --no-browser                                 # Sign in over SSH
 haus state list                                         # List entity states
 haus state get light.kitchen --json                     # Get state as JSON
 haus service call light.turn_on --entity light.kitchen  # Call a service
-haus log --limit 10                                     # Show recent logs
+haus log get --limit 10                                 # Show recent logs
 haus state list --porcelain | grep automation           # Pipe tab output
 ```
 

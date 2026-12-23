@@ -74,7 +74,8 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
 
         public string? Statistics { get; init; }
 
-        public override string? Validate() => Window.Validate();
+        public override string? Validate() =>
+            EntityKind.ValidateEntityId(EntityId) ?? Window.Validate();
     }
 
     protected override async Task<int> RunAsync(
@@ -155,7 +156,7 @@ public sealed class HistoryGetCommand(IAuthService auth, IHassClient client)
         {
             table.AddRow(
                 FormatTimeLocal(state.LastChanged ?? state.LastUpdated).EscapeMarkup(),
-                (state.State ?? "").EscapeMarkup()
+                string.IsNullOrEmpty(state.State) ? "[dim](empty)[/]" : state.State.EscapeMarkup()
             );
         }
 

@@ -74,6 +74,12 @@ public sealed class AreaUpdateCommand(IAuthService auth, IHassClient client)
         CancellationToken cancellationToken
     )
     {
+        if (await client.Area.GetAsync(settings.AreaId, cancellationToken) is null)
+        {
+            OutputHelper.WriteError(settings, $"Area '{settings.AreaId}' not found in registry.");
+            return 1;
+        }
+
         await client.Area.UpdateAsync(
             settings.AreaId,
             new(Name: settings.Name, Icon: settings.Icon, FloorId: settings.FloorId),

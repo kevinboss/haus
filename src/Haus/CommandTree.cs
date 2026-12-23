@@ -52,7 +52,7 @@ public static class CommandTree
             {
                 MarketplaceCustomListCommand.Define(services),
                 MarketplaceCustomAddCommand.Define(services),
-                MarketplaceCustomRemoveCommand.Define(services),
+                MarketplaceCustomDeleteCommand.Define(services),
             },
         };
         marketplace.Aliases.Add("hacs");
@@ -67,8 +67,14 @@ public static class CommandTree
             OutputOptions.Wide,
             LoginCommand.Define(services),
             StatusCommand.Define(services),
-            LogCommand.Define(services),
-            TemplateCommand.Define(services),
+            new Command("log", "Inspect the Home Assistant error log")
+            {
+                LogCommand.Define(services),
+            },
+            new Command("template", "Render Jinja2 templates against current state")
+            {
+                TemplateCommand.Define(services),
+            },
             new Command("logbook", "Browse the Home Assistant logbook")
             {
                 LogbookListCommand.Define(services),
@@ -130,14 +136,18 @@ public static class CommandTree
                 DeviceListCommand.Define(services),
                 DeviceGetCommand.Define(services),
                 DeviceUpdateCommand.Define(services),
+                DeviceEnableCommand.Define(services),
+                DeviceDisableCommand.Define(services),
             },
             new Command("entity", "Manage entity registry")
             {
                 EntityListCommand.Define(services),
                 EntityGetCommand.Define(services),
-                EntityRenameCommand.Define(services),
-                EntityRenameIdCommand.Define(services),
                 EntityUpdateCommand.Define(services),
+                EntityEnableCommand.Define(services),
+                EntityDisableCommand.Define(services),
+                EntityHideCommand.Define(services),
+                EntityShowCommand.Define(services),
                 EntityDeleteCommand.Define(services),
             },
             new Command("area", "Manage areas (Settings → Areas & Zones)")
@@ -148,7 +158,7 @@ public static class CommandTree
                 AreaUpdateCommand.Define(services),
                 AreaDeleteCommand.Define(services),
             },
-            new Command("label", "Manage labels and assign them to entities and areas")
+            new Command("label", "Manage labels and assign them to entities, areas, and devices")
             {
                 LabelListCommand.Define(services),
                 LabelGetCommand.Define(services),
@@ -164,14 +174,19 @@ public static class CommandTree
             )
             {
                 HelperListCommand.Define(services),
+                HelperGetCommand.Define(services),
+                new Command("create", "Create a helper entity")
+                {
+                    HelperCreateBooleanCommand.Define(services),
+                    HelperCreateTextCommand.Define(services),
+                    HelperCreateNumberCommand.Define(services),
+                    HelperCreateSelectCommand.Define(services),
+                    HelperCreateDatetimeCommand.Define(services),
+                    HelperCreateCounterCommand.Define(services),
+                    HelperCreateTimerCommand.Define(services),
+                },
+                HelperUpdateCommand.Define(services),
                 HelperDeleteCommand.Define(services),
-                HelperCreateBooleanCommand.Define(services),
-                HelperCreateTextCommand.Define(services),
-                HelperCreateNumberCommand.Define(services),
-                HelperCreateSelectCommand.Define(services),
-                HelperCreateDatetimeCommand.Define(services),
-                HelperCreateCounterCommand.Define(services),
-                HelperCreateTimerCommand.Define(services),
             },
             new Command("service", "Call Home Assistant services")
             {
@@ -200,7 +215,9 @@ public static class CommandTree
             {
                 ZoneListCommand.Define(services),
                 ZoneGetCommand.Define(services),
+                ZoneCreateCommand.Define(services),
                 ZoneUpdateCommand.Define(services),
+                ZoneDeleteCommand.Define(services),
             },
             new Command(
                 "integration",
@@ -214,7 +231,7 @@ public static class CommandTree
                 IntegrationReloadCommand.Define(services),
                 IntegrationEnableCommand.Define(services),
                 IntegrationDisableCommand.Define(services),
-                IntegrationRemoveCommand.Define(services),
+                IntegrationDeleteCommand.Define(services),
                 IntegrationReauthCommand.Define(services),
                 IntegrationReconfigureCommand.Define(services),
                 IntegrationDiagnosticsCommand.Define(services),

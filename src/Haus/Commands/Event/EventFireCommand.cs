@@ -50,7 +50,10 @@ public sealed class EventFireCommand(IAuthService auth, IHassClient client)
 
         public string? FromFile { get; init; }
 
-        public override string? Validate() => JsonInput.ValidateOptional(Data, FromFile);
+        public override string? Validate() =>
+            string.IsNullOrWhiteSpace(EventType)
+                ? "Event type cannot be empty."
+                : JsonInput.ValidateOptional(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(

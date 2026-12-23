@@ -61,7 +61,7 @@ public sealed class HelperCreateTextCommand(IAuthService auth, IHassClient clien
     public static Command Define(IServiceProvider services) =>
         Cli.Define<HelperCreateTextCommand, Settings>(
             services,
-            "create-text",
+            "text",
             "Create an input_text",
             result => new Settings
             {
@@ -101,6 +101,8 @@ public sealed class HelperCreateTextCommand(IAuthService auth, IHassClient clien
         public string? Mode { get; init; }
 
         public string? Pattern { get; init; }
+
+        public override string? Validate() => HelperCreator.ValidateBase(Name, ObjectId);
     }
 
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)

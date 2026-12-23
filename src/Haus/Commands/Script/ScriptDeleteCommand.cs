@@ -28,7 +28,7 @@ public sealed class ScriptDeleteCommand(IAuthService auth, IHassClient client)
     {
         public required string ScriptId { get; init; }
 
-        public override string? Validate() => EntityKind.Script.ValidateOptionalDomain(ScriptId);
+        public override string? Validate() => EntityKind.Script.Validate(ScriptId);
     }
 
     protected override async Task<int> RunAsync(

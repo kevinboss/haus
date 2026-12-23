@@ -26,20 +26,28 @@ public sealed class LabelAssignCommand(IAuthService auth, IHassClient client)
         HelpName = "AREA_ID",
     };
 
+    private static readonly Option<string[]> DeviceOption = new("--device")
+    {
+        Description = "Device to label (repeatable)",
+        HelpName = "DEVICE_ID",
+    };
+
     public static Command Define(IServiceProvider services) =>
         Cli.Define<LabelAssignCommand, Settings>(
             services,
             "assign",
-            "Assign a label to entities and/or areas",
+            "Assign a label to entities, areas, and/or devices",
             result => new Settings
             {
                 LabelId = result.GetRequiredValue(LabelIdArgument),
                 Entities = result.GetValue(EntityOption) ?? [],
                 Areas = result.GetValue(AreaOption) ?? [],
+                Devices = result.GetValue(DeviceOption) ?? [],
             },
             LabelIdArgument,
             EntityOption,
-            AreaOption
+            AreaOption,
+            DeviceOption
         );
 
     public sealed record Settings : HausSettings
@@ -50,10 +58,19 @@ public sealed class LabelAssignCommand(IAuthService auth, IHassClient client)
 
         public string[] Areas { get; init; } = [];
 
-        public override string? Validate() =>
-            Entities.Length + Areas.Length > 0
-                ? null
-                : "Pass at least one target: --entity and/or --area.";
+        public string[] Devices { get; init; } = [];
+
+        public override string? Validate()
+        {
+            if (Entities.Length + Areas.Length + Devices.Length == 0)
+                return "Pass at least one target: --entity, --area, and/or --device.";
+            foreach (var entityId in Entities)
+            {
+                if (EntityKind.ValidateEntityId(entityId) is { } entityError)
+                    return entityError;
+            }
+            return null;
+        }
     }
 
     protected override async Task<int> RunAsync(
@@ -76,6 +93,7 @@ public sealed class LabelAssignCommand(IAuthService auth, IHassClient client)
             settings.LabelId,
             settings.Entities,
             settings.Areas,
+            settings.Devices,
             add: true,
             cancellationToken
         );

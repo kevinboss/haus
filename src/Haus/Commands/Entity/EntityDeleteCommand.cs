@@ -26,6 +26,8 @@ public sealed class EntityDeleteCommand(IAuthService auth, IHassClient client)
     public sealed record Settings : HausSettings
     {
         public required string EntityId { get; init; }
+
+        public override string? Validate() => EntityKind.ValidateEntityId(EntityId);
     }
 
     protected override async Task<int> RunAsync(

@@ -86,17 +86,17 @@ public sealed class RepairGetCommand(IAuthService auth, IHassClient client)
             AnsiConsole.MarkupLine($"[dim]{description.EscapeMarkup()}[/]");
         AnsiConsole.WriteLine();
 
-        var table = new Table().Border(TableBorder.Rounded).AddColumn("Field").AddColumn("Value");
+        var table = new Table()
+            .Border(TableBorder.Rounded)
+            .AddColumn("Property")
+            .AddColumn("Value");
         table.AddRow("Domain", issue.Domain.EscapeMarkup());
         table.AddRow("Issue ID", issue.IssueId.EscapeMarkup());
         table.AddRow("Severity", (issue.Severity ?? "").EscapeMarkup());
         table.AddRow("Fixable", issue.IsFixable ? "[green]yes[/]" : "[dim]no[/]");
         table.AddRow("Ignored", issue.Ignored ? "[yellow]yes[/]" : "[dim]no[/]");
         if (issue.Created is { } created)
-            table.AddRow(
-                "Created",
-                created.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture)
-            );
+            table.AddRow("Created", OutputHelper.FormatTimestamp(created));
         if (issue.IssueDomain is { } issueDomain)
             table.AddRow("Issue domain", issueDomain.EscapeMarkup());
         if (issue.BreaksInHaVersion is { } breaks)

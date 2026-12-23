@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.Text.RegularExpressions;
 using Haus.Auth;
 using Haus.HassClient;
 using Haus.Output;
@@ -6,9 +7,15 @@ using Spectre.Console;
 
 namespace Haus.Commands.Entity;
 
-public sealed class EntityUpdateCommand(IAuthService auth, IHassClient client)
+public sealed partial class EntityUpdateCommand(IAuthService auth, IHassClient client)
     : HausCommand<EntityUpdateCommand.Settings>(auth)
 {
+    [GeneratedRegex(@"^[a-z0-9_]+\.[a-z0-9_]+\z")]
+    private static partial Regex EntityIdRegex { get; }
+
+    private static string StaleReferencesWarning(string oldEntityId) =>
+        $"Home Assistant does not update references to {oldEntityId}. Check automations, scripts, groups, template entities, and dashboards for leftover uses.";
+
     private static readonly Argument<string> EntityIdArgument = new("entity_id")
     {
         Description = "Entity ID to update (e.g. sensor.living_room_temperature)",
@@ -34,35 +41,15 @@ public sealed class EntityUpdateCommand(IAuthService auth, IHassClient client)
 
     private static readonly Option<string?> NewIdOption = new("--new-id")
     {
-        Description = "Change the entity ID itself",
+        Description = "Change the entity ID itself (must share the same domain)",
         HelpName = "ENTITY_ID",
-    };
-
-    private static readonly Option<bool> DisableOption = new("--disable")
-    {
-        Description = "Disable the entity",
-    };
-
-    private static readonly Option<bool> EnableOption = new("--enable")
-    {
-        Description = "Re-enable the entity",
-    };
-
-    private static readonly Option<bool> HideOption = new("--hide")
-    {
-        Description = "Hide the entity from the UI",
-    };
-
-    private static readonly Option<bool> ShowOption = new("--show")
-    {
-        Description = "Unhide the entity",
     };
 
     public static Command Define(IServiceProvider services) =>
         Cli.Define<EntityUpdateCommand, Settings>(
             services,
             "update",
-            "Update an entity's registry fields (name, icon, area, disable, hide, new ID)",
+            "Update an entity's registry fields (name, icon, area, new ID)",
             result => new Settings
             {
                 EntityId = result.GetRequiredValue(EntityIdArgument),
@@ -70,20 +57,12 @@ public sealed class EntityUpdateCommand(IAuthService auth, IHassClient client)
                 Icon = result.GetValue(IconOption),
                 AreaId = result.GetValue(AreaOption),
                 NewEntityId = result.GetValue(NewIdOption),
-                Disable = result.GetValue(DisableOption),
-                Enable = result.GetValue(EnableOption),
-                Hide = result.GetValue(HideOption),
-                Show = result.GetValue(ShowOption),
             },
             EntityIdArgument,
             NameOption,
             IconOption,
             AreaOption,
-            NewIdOption,
-            DisableOption,
-            EnableOption,
-            HideOption,
-            ShowOption
+            NewIdOption
         );
 
     public sealed record Settings : HausSettings
@@ -98,33 +77,30 @@ public sealed class EntityUpdateCommand(IAuthService auth, IHassClient client)
 
         public string? NewEntityId { get; init; }
 
-        public bool Disable { get; init; }
-
-        public bool Enable { get; init; }
-
-        public bool Hide { get; init; }
-
-        public bool Show { get; init; }
-
         public override string? Validate()
         {
-            if (Disable && Enable)
-                return "Cannot pass both --disable and --enable.";
-            if (Hide && Show)
-                return "Cannot pass both --hide and --show.";
+            if (EntityKind.ValidateEntityId(EntityId) is { } entityError)
+                return entityError;
+
+            if (NewEntityId is not null)
+            {
+                if (!EntityIdRegex.IsMatch(NewEntityId))
+                    return $"'{NewEntityId}' is not a valid entity ID. Expected <domain>.<object_id> with lowercase letters, digits, and underscores only.";
+
+                var oldDomain = EntityId.Split('.', 2)[0];
+                var newDomain = NewEntityId.Split('.', 2)[0];
+                if (oldDomain != newDomain)
+                    return $"Domain prefix must match: cannot rename {oldDomain}.* to {newDomain}.*.";
+            }
 
             var hasAnyChange =
                 Name is not null
                 || Icon is not null
                 || AreaId is not null
-                || NewEntityId is not null
-                || Disable
-                || Enable
-                || Hide
-                || Show;
+                || NewEntityId is not null;
             return hasAnyChange
                 ? null
-                : "No fields to update. Pass at least one option (--name, --icon, --area, --new-id, --disable, --enable, --hide, --show).";
+                : "No fields to update. Pass at least one option (--name, --icon, --area, --new-id).";
         }
     }
 
@@ -145,13 +121,7 @@ public sealed class EntityUpdateCommand(IAuthService auth, IHassClient client)
                 Name: settings.Name,
                 Icon: settings.Icon,
                 AreaId: settings.AreaId,
-                NewEntityId: settings.NewEntityId,
-                Disabled: settings.Disable ? true
-                    : settings.Enable ? false
-                    : null,
-                Hidden: settings.Hide ? true
-                    : settings.Show ? false
-                    : null
+                NewEntityId: settings.NewEntityId
             ),
             cancellationToken
         );
@@ -165,10 +135,7 @@ public sealed class EntityUpdateCommand(IAuthService auth, IHassClient client)
             () => Console.WriteLine(finalId)
         );
         if (settings.NewEntityId is not null)
-            OutputHelper.WriteWarning(
-                settings,
-                EntityRenameIdCommand.StaleReferencesWarning(settings.EntityId)
-            );
+            OutputHelper.WriteWarning(settings, StaleReferencesWarning(settings.EntityId));
 
         return 0;
     }

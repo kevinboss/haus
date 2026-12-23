@@ -52,7 +52,10 @@ public sealed class SceneCreateCommand(IAuthService auth, IHassClient client)
 
         public string? ConfigId { get; init; }
 
-        public override string? Validate() => JsonInput.ValidateRequired(Data, FromFile);
+        public override string? Validate() =>
+            ConfigId is not null && string.IsNullOrWhiteSpace(ConfigId)
+                ? "--config-id cannot be empty."
+                : JsonInput.ValidateRequired(Data, FromFile);
     }
 
     protected override async Task<int> RunAsync(

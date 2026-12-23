@@ -101,9 +101,19 @@ Shows manufacturer/model, versions, area, config entries, labels, and the user-s
 
 ### device update — Update a device
 ```bash
-dotnet run --project src/Haus -- device update <device_id> [--name <NAME>] [--area <AREA_ID>] [--disable|--enable]
+dotnet run --project src/Haus -- device update <device_id> [--name <NAME>] [--area <AREA_ID>]
 ```
-At least one field is required. `--name` sets the user-facing name (pass empty to revert to the integration's name); `--area` empty clears it. `--disable`/`--enable` are mutually exclusive. (Device deletion isn't exposed — HA removes a device only by detaching it from its config entries.)
+At least one field is required.
+`--name` sets the user-facing name (pass empty to revert to the integration's name).
+Pass an empty `--area` to clear the area.
+Device deletion is not exposed because HA removes a device only when you detach it from its config entries.
+
+### device enable / disable — Enable or disable a device
+```bash
+dotnet run --project src/Haus -- device enable <device_id>
+dotnet run --project src/Haus -- device disable <device_id>
+```
+Disabling a device also disables its entities.
 
 ### entity list — List all registered entities
 ```bash
@@ -116,18 +126,6 @@ Returns every entity in the entity registry, including disabled and hidden ones 
 dotnet run --project src/Haus -- entity get <entity_id>
 ```
 Returns registry metadata: platform, area, device, icon, category, disabled/hidden status. For runtime state, use `state get` instead.
-
-### entity rename — Rename an entity's display name
-```bash
-dotnet run --project src/Haus -- entity rename <entity_id> <name>
-```
-Example: `entity rename sensor.temp_123 "Living Room Temperature"`
-
-### entity rename-id — Rename an entity's ID
-```bash
-dotnet run --project src/Haus -- entity rename-id <old_entity_id> <new_entity_id>
-```
-Example: `entity rename-id automation.sunday_morning_cleaning automation.weekly_cleaning`. The new ID must share the same domain prefix. **Only the registry entry is renamed — HA does not rewrite references.** Automations, scripts, groups, template entities, and dashboards that use the old ID keep pointing at it (groups go unavailable, templates break). Before a rename, run `search related <old_entity_id> -t entity` to see what uses the ID, then update those items after the rename. The command prints a reminder to stderr. (`entity update --new-id` does the same thing as part of the kitchen-sink update command, with the same caveat and warning.)
 
 ### search related — Find what references an item
 ```bash
@@ -142,9 +140,26 @@ Home Assistant only finds references it tracks, such as targets and `entity_id` 
 
 ### entity update — Update an entity's registry fields
 ```bash
-dotnet run --project src/Haus -- entity update <entity_id> [--name <NAME>] [--icon <ICON>] [--area <AREA_ID>] [--new-id <ENTITY_ID>] [--disable|--enable] [--hide|--show]
+dotnet run --project src/Haus -- entity update <entity_id> [--name <NAME>] [--icon <ICON>] [--area <AREA_ID>] [--new-id <ENTITY_ID>]
 ```
-At least one field is required. `--disable`/`--enable` and `--hide`/`--show` are mutually exclusive. An empty `--name` reverts to the integration's name, and an empty `--icon` or `--area` clears it. All changes go to Home Assistant in one update, so `--new-id` combines with the other options. Use `--new-id` to rename the entity ID itself (e.g. `sensor.temp_123` → `sensor.living_room_temp`).
+At least one field is required. An empty `--name` reverts to the integration's name, and an empty `--icon` or `--area` clears it. All changes go to Home Assistant in one update, so `--new-id` combines with the other options.
+
+Use `--new-id` to rename the entity ID itself (e.g. `sensor.temp_123` → `sensor.living_room_temp`).
+The new ID must share the same domain prefix.
+Only the registry entry is renamed.
+HA does not rewrite references.
+Automations, scripts, groups, template entities, and dashboards that use the old ID keep pointing at it.
+Before renaming an ID, run `search related <old_entity_id> -t entity` to see what uses it, then update those items afterwards.
+The command prints a reminder to stderr.
+
+### entity enable / disable / hide / show — Change entity status
+```bash
+dotnet run --project src/Haus -- entity enable <entity_id>
+dotnet run --project src/Haus -- entity disable <entity_id>
+dotnet run --project src/Haus -- entity hide <entity_id>
+dotnet run --project src/Haus -- entity show <entity_id>
+```
+Enables, disables, hides from the UI, or unhides an entity in the registry.
 
 ### entity delete — Remove an entity from the registry
 ```bash
@@ -210,17 +225,20 @@ At least one field is required. Pass an empty string to `--color`/`--icon`/`--de
 dotnet run --project src/Haus -- label delete <label_id>
 ```
 
-### label assign — Attach a label to entities/areas
+### label assign — Attach a label to entities, areas, or devices
 ```bash
-dotnet run --project src/Haus -- label assign <label_id> [--entity <ENTITY_ID>]... [--area <AREA_ID>]...
+dotnet run --project src/Haus -- label assign <label_id> [--entity <ENTITY_ID>]... [--area <AREA_ID>]... [--device <DEVICE_ID>]...
 ```
-`--entity` and `--area` are repeatable, so one call can label many targets at once (the bulk win over the UI). Idempotent — targets that already carry the label are left unchanged. Fails if the label doesn't exist (create it first) or a named entity/area isn't in the registry. Device assignment isn't available yet (the `device` branch doesn't exist).
+`--entity`, `--area`, and `--device` are repeatable, so one call can label many targets at once.
+Targets that already carry the label are left unchanged.
+The command fails if the label does not exist (create it first) or if a named entity, area, or device is not in the registry.
 
-### label remove — Detach a label from entities/areas
+### label remove — Detach a label from entities, areas, or devices
 ```bash
-dotnet run --project src/Haus -- label remove <label_id> [--entity <ENTITY_ID>]... [--area <AREA_ID>]...
+dotnet run --project src/Haus -- label remove <label_id> [--entity <ENTITY_ID>]... [--area <AREA_ID>]... [--device <DEVICE_ID>]...
 ```
-Mirror of `assign`. Works even for a deleted label ID (useful for cleaning up stale references).
+Mirror of `assign`.
+Works even for a deleted label ID (useful for cleaning up stale references).
 
 ### helper list — List all UI helpers
 ```bash
@@ -228,45 +246,59 @@ dotnet run --project src/Haus -- helper list
 ```
 Shows every helper across `input_boolean`, `input_text`, `input_number`, `input_select`, `input_datetime`, `counter`, and `timer` with entity_id, kind, name, and current state.
 
-### helper create-boolean — Create an input_boolean
+### helper get — Show a helper's stored configuration
 ```bash
-dotnet run --project src/Haus -- helper create-boolean --name <NAME> [--object-id <ID>] [--icon <ICON>] [--initial true|false]
+dotnet run --project src/Haus -- helper get <entity_id>
 ```
-Example: `helper create-boolean --name "Bedtime lock" --object-id bedtime_lock`. If `--object-id` is set, entity_id is aligned to `input_boolean.<object-id>`; otherwise HA derives it from `--name`.
+Shows the stored configuration fields for a UI-managed helper (such as `min`, `max`, `step`, `options`, `duration`, `initial`, and `restore`).
 
-### helper create-text — Create an input_text
+### helper create boolean — Create an input_boolean
 ```bash
-dotnet run --project src/Haus -- helper create-text --name <NAME> [--object-id <ID>] [--icon <ICON>] [--initial <V>] [--min <N>] [--max <N>] [--mode text|password] [--pattern <REGEX>]
+dotnet run --project src/Haus -- helper create boolean --name <NAME> [--object-id <ID>] [--icon <ICON>] [--initial true|false]
+```
+Example: `helper create boolean --name "Bedtime lock" --object-id bedtime_lock`.
+If `--object-id` is set, entity_id is aligned to `input_boolean.<object-id>`.
+Otherwise HA derives it from `--name`.
+
+### helper create text — Create an input_text
+```bash
+dotnet run --project src/Haus -- helper create text --name <NAME> [--object-id <ID>] [--icon <ICON>] [--initial <V>] [--min <N>] [--max <N>] [--mode text|password] [--pattern <REGEX>]
 ```
 
-### helper create-number — Create an input_number
+### helper create number — Create an input_number
 ```bash
-dotnet run --project src/Haus -- helper create-number --name <NAME> --min <N> --max <N> [--object-id <ID>] [--icon <ICON>] [--step <N>] [--initial <N>] [--mode box|slider] [--unit <UNIT>]
+dotnet run --project src/Haus -- helper create number --name <NAME> --min <N> --max <N> [--object-id <ID>] [--icon <ICON>] [--step <N>] [--initial <N>] [--mode box|slider] [--unit <UNIT>]
 ```
 `--min` and `--max` are required.
 
-### helper create-select — Create an input_select
+### helper create select — Create an input_select
 ```bash
-dotnet run --project src/Haus -- helper create-select --name <NAME> --options <CSV> [--object-id <ID>] [--icon <ICON>] [--initial <V>]
+dotnet run --project src/Haus -- helper create select --name <NAME> --options <CSV> [--object-id <ID>] [--icon <ICON>] [--initial <V>]
 ```
-Example: `helper create-select --name "Mode" --options "auto,manual,off" --initial auto`.
+Example: `helper create select --name "Mode" --options "auto,manual,off" --initial auto`.
 
-### helper create-datetime — Create an input_datetime
+### helper create datetime — Create an input_datetime
 ```bash
-dotnet run --project src/Haus -- helper create-datetime --name <NAME> [--has-date] [--has-time] [--object-id <ID>] [--icon <ICON>] [--initial <ISO>]
+dotnet run --project src/Haus -- helper create datetime --name <NAME> [--has-date] [--has-time] [--object-id <ID>] [--icon <ICON>] [--initial <ISO>]
 ```
 At least one of `--has-date` or `--has-time` is required.
 
-### helper create-counter — Create a counter
+### helper create counter — Create a counter
 ```bash
-dotnet run --project src/Haus -- helper create-counter --name <NAME> [--object-id <ID>] [--icon <ICON>] [--initial <N>] [--min <N>] [--max <N>] [--step <N>] [--restore]
+dotnet run --project src/Haus -- helper create counter --name <NAME> [--object-id <ID>] [--icon <ICON>] [--initial <N>] [--min <N>] [--max <N>] [--step <N>] [--restore]
 ```
 
-### helper create-timer — Create a timer
+### helper create timer — Create a timer
 ```bash
-dotnet run --project src/Haus -- helper create-timer --name <NAME> --duration <DUR> [--object-id <ID>] [--icon <ICON>] [--restore]
+dotnet run --project src/Haus -- helper create timer --name <NAME> --duration <DUR> [--object-id <ID>] [--icon <ICON>] [--restore]
 ```
 `--duration` accepts shorthand like `30s`, `5m`, `1h`.
+
+### helper update — Update a helper's stored configuration
+```bash
+dotnet run --project src/Haus -- helper update <entity_id> --data '<JSON>' | --from-file <PATH>
+```
+Updates stored configuration fields on a UI-managed helper, such as `{"max": 200}` on an `input_number` or `{"options": ["a", "b"]}` on an `input_select`.
 
 ### helper delete — Delete a helper
 ```bash
@@ -468,6 +500,12 @@ dotnet run --project src/Haus -- zone get <zone_id>
 ```
 Example: `zone get zone.home`. Shows coordinates, radius, passive/active, icon, and currently-inside persons.
 
+### zone create — Create a geofence zone
+```bash
+dotnet run --project src/Haus -- zone create --name <NAME> --lat <LAT> --lng <LNG> [--radius <METERS>] [--icon <ICON>] [--passive]
+```
+Creates a UI-managed zone and returns its `entity_id` (for example `zone.work`).
+
 ### zone update — Update a zone
 ```bash
 dotnet run --project src/Haus -- zone update <zone_id> [--radius <METERS>] [--lat <LAT>] [--lng <LNG>] [--icon <ICON>] [--passive | --active] [--data '<JSON>' | --from-file <PATH>]
@@ -477,6 +515,13 @@ Partial flags merge with the current zone state; `--data`/`--from-file` replace 
 **zone.home** is special: it's linked to HA's installation coordinates (`config/core/update`), not the zone storage. Only `--radius`, `--lat`, `--lng` are supported on zone.home; `--icon`, `--passive`, `--data`, `--from-file` are rejected with a clear error.
 
 YAML-configured zones are not editable via this command (HA's storage backend doesn't expose them).
+
+### zone delete — Delete a geofence zone
+```bash
+dotnet run --project src/Haus -- zone delete <zone_id>
+```
+Deletes a UI-managed zone.
+`zone.home` cannot be deleted.
 
 ### integration list — List integration config entries
 ```bash
@@ -571,11 +616,13 @@ dotnet run --project src/Haus -- integration disable <entry_id>
 ```
 Unloads the entry and its entities without deleting its configuration; re-enable to restore. May report that a restart is required.
 
-### integration remove — Uninstall a config entry
+### integration delete — Delete a config entry
 ```bash
-dotnet run --project src/Haus -- integration remove <entry_id>
+dotnet run --project src/Haus -- integration delete <entry_id>
 ```
-Destructive. Fully uninstalls the config entry (equivalent to deleting the integration instance in the UI). Devices and entities it created are removed.
+Destructive.
+Deletes the config entry (equivalent to deleting the integration instance in the UI).
+Devices and entities it created are removed.
 
 ### integration reauth — Complete a pending reauthentication
 ```bash
@@ -684,18 +731,19 @@ Examples:
 - `service call light.turn_on --data '{"entity_id":"light.bedroom","brightness":200}'`
 - `service call notify.mobile_app --from-file payload.json`
 
-### template — Render a Jinja2 template against current HA state
+### template render — Render a Jinja2 template against current HA state
 ```bash
-dotnet run --project src/Haus -- template <template> | --from-file <PATH>
+dotnet run --project src/Haus -- template render <template> | --from-file <PATH>
 ```
-Evaluates a Jinja2 template using HA's `/api/template` endpoint — same engine that runs in automations and templates in the UI. Use it to catch Jinja bugs before deploying an automation.
-- Inline: `template "{{ states('sensor.temperature') }}"`
-- From file: `template --from-file ./my_template.j2`
-- From stdin: `template --from-file=-`
+Evaluates a Jinja2 template using HA's `/api/template` endpoint, the same engine that runs in automations and templates in the UI.
+Use it to catch Jinja bugs before deploying an automation.
+- Inline: `template render "{{ states('sensor.temperature') }}"`
+- From file: `template render --from-file ./my_template.j2`
+- From stdin: `template render --from-file=-`
 
-### log — Show recent errors and warnings
+### log get — Show recent errors and warnings
 ```bash
-dotnet run --project src/Haus -- log [-n|--limit <COUNT>] [-l|--level <LEVEL>] [--with-trace]
+dotnet run --project src/Haus -- log get [-n|--limit <COUNT>] [-l|--level <LEVEL>] [--with-trace]
 ```
 Reads HA's in-memory `system_log` (the same buffer that powers Settings → System → Logs in the UI). Works on every install regardless of how HA is configured to write logs.
 - `-n|--limit` — show only the most recent N entries
@@ -834,7 +882,7 @@ dotnet run --project src/Haus -- marketplace install <repository> [--version <TA
 dotnet run --project src/Haus -- marketplace uninstall <repository> [--restart]
 dotnet run --project src/Haus -- marketplace custom list
 dotnet run --project src/Haus -- marketplace custom add <url> -c <CATEGORY>
-dotnet run --project src/Haus -- marketplace custom remove <repository>
+dotnet run --project src/Haus -- marketplace custom delete <repository>
 ```
 `list` shows the installed repositories with installed and available version, and marks available updates in yellow.
 `--all` lists the whole catalog (thousands of entries), and `--category` filters the request to one category.
@@ -843,11 +891,11 @@ dotnet run --project src/Haus -- marketplace custom remove <repository>
 `install` installs a repository, or updates an installed one to the latest release or to `--version`.
 `uninstall` removes its files.
 An integration only takes effect after a restart: `--restart` restarts Home Assistant right away, and without it the command says so.
-To get rid of a custom integration completely, remove its entry with `integration remove` first, then `marketplace uninstall` it.
+To get rid of a custom integration completely, delete its entry with `integration delete` first, then `marketplace uninstall` it.
 
 `custom add` adds a GitHub repository that is not in the catalog.
-The Marketplace reports a failed add only in the log, so haus checks the list afterwards and fails if the repository did not show up (`haus log` has the reason).
-`custom remove` takes a custom repository off the list. An installed one has to be uninstalled first.
+The Marketplace reports a failed add only in the log, so haus checks the list afterwards and fails if the repository did not show up (`haus log get` has the reason).
+`custom delete` takes a custom repository off the list. An installed one has to be uninstalled first.
 
 ### completions script — Print a shell completion script
 ```bash

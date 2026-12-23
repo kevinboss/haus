@@ -62,7 +62,7 @@ public sealed class HelperCreateCounterCommand(IAuthService auth, IHassClient cl
     public static Command Define(IServiceProvider services) =>
         Cli.Define<HelperCreateCounterCommand, Settings>(
             services,
-            "create-counter",
+            "counter",
             "Create a counter",
             result => new Settings
             {
@@ -104,7 +104,12 @@ public sealed class HelperCreateCounterCommand(IAuthService auth, IHassClient cl
         public bool Restore { get; init; }
 
         public override string? Validate() =>
-            Initial < Min || Initial > Max ? "--initial must lie between --min and --max." : null;
+            HelperCreator.ValidateBase(Name, ObjectId)
+            ?? (
+                Initial < Min || Initial > Max
+                    ? "--initial must lie between --min and --max."
+                    : null
+            );
     }
 
     protected override Task<int> RunAsync(Settings settings, CancellationToken cancellationToken)

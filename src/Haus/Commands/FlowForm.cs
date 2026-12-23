@@ -211,15 +211,22 @@ internal static partial class FlowForm
             var node => node.ToJsonString(),
         };
 
-    /// <summary>
-    /// The --data placeholder to show for a step: <c>{}</c> when it has no fields, the nesting
-    /// of the first section's first field when it has a section, and <c>{...}</c> otherwise.
-    /// </summary>
-    public static string DataExample(IReadOnlyList<FlowField> fields) =>
-        fields.Count == 0 ? "{}"
-        : fields.FirstOrDefault(f => f.IsSection && f.Fields.Count > 0) is { } section
-            ? SectionExample(section.Name, section.Fields[0].Name)
-        : "{...}";
+    /// <summary>The --data placeholder to show for a step.</summary>
+    public static string DataExample(IReadOnlyList<FlowField> fields)
+    {
+        if (fields.Count == 0)
+            return "{}";
+
+        var entries = fields
+            .Where(f => !f.IsSection && f.Required && f.Current is null)
+            .Select(f => $"\"{f.Name}\": ...")
+            .ToList();
+
+        if (fields.FirstOrDefault(f => f.IsSection && f.Fields.Count > 0) is { } section)
+            entries.Add($"\"{section.Name}\": {{\"{section.Fields[0].Name}\": ...}}");
+
+        return entries.Count > 0 ? $"{{{string.Join(", ", entries)}}}" : "{...}";
+    }
 
     /// <summary>The fields of a step as a list, each section followed by its fields in parentheses.</summary>
     public static string Describe(IReadOnlyList<FlowField> fields) =>

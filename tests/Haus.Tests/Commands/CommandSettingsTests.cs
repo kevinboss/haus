@@ -114,11 +114,12 @@ public sealed class CommandSettingsTests
         );
     }
 
-    [Theory]
-    [InlineData("zone.home")]
-    [InlineData("home")]
-    public void Zone_get_takes_a_zone_with_or_without_its_domain(string zoneId) =>
-        Assert.Null(new ZoneGetCommand.Settings { ZoneId = zoneId }.Validate());
+    [Fact]
+    public void Zone_get_requires_the_zone_domain()
+    {
+        Assert.Null(new ZoneGetCommand.Settings { ZoneId = "zone.home" }.Validate());
+        Assert.NotNull(new ZoneGetCommand.Settings { ZoneId = "home" }.Validate());
+    }
 
     [Fact]
     public void Zone_update_needs_at_least_one_field()
@@ -126,7 +127,7 @@ public sealed class CommandSettingsTests
         var result = new ZoneUpdateCommand.Settings { ZoneId = "zone.work" }.Validate();
 
         Assert.NotNull(result);
-        Assert.StartsWith("Provide at least one field to update", result);
+        Assert.StartsWith("No fields to update", result);
     }
 
     [Fact]
@@ -323,6 +324,6 @@ public sealed class CommandSettingsTests
         Assert.Equal(adminOnly, DashboardAccess.RequiresAdmin(access));
     }
 
-    private static EntityRenameIdCommand.Settings Rename(string oldId, string newId) =>
-        new() { OldEntityId = oldId, NewEntityId = newId };
+    private static EntityUpdateCommand.Settings Rename(string oldId, string newId) =>
+        new() { EntityId = oldId, NewEntityId = newId };
 }
