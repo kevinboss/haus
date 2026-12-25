@@ -725,6 +725,135 @@ public sealed class HassWebSocketClient(ITokenProvider tokens) : IHassWebSocketC
             cancellationToken
         );
 
+    public async Task<IReadOnlyList<ZhaDevice>> ListZhaDevicesAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var result = await SendAsync(new() { ["type"] = "zha/devices" }, cancellationToken);
+        return result.Deserialize<List<ZhaDevice>>(HassJsonOptions.Default) ?? [];
+    }
+
+    public async Task<ZhaDevice?> GetZhaDeviceAsync(
+        string ieee,
+        CancellationToken cancellationToken = default
+    )
+    {
+        try
+        {
+            var result = await SendAsync(
+                new() { ["type"] = "zha/device", ["ieee"] = ieee },
+                cancellationToken
+            );
+            return result.Deserialize<ZhaDevice>(HassJsonOptions.Default);
+        }
+        catch (HassWebSocketException ex) when (ex.Code == HassWebSocketException.NotFoundCode)
+        {
+            return null;
+        }
+    }
+
+    public async Task<IReadOnlyList<ZhaGroup>> ListZhaGroupsAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var result = await SendAsync(new() { ["type"] = "zha/groups" }, cancellationToken);
+        return result.Deserialize<List<ZhaGroup>>(HassJsonOptions.Default) ?? [];
+    }
+
+    public async Task<ZhaGroup?> GetZhaGroupAsync(
+        int groupId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        try
+        {
+            var result = await SendAsync(
+                new() { ["type"] = "zha/group", ["group_id"] = groupId },
+                cancellationToken
+            );
+            return result.Deserialize<ZhaGroup>(HassJsonOptions.Default);
+        }
+        catch (HassWebSocketException ex) when (ex.Code == HassWebSocketException.NotFoundCode)
+        {
+            return null;
+        }
+    }
+
+    public async Task<ZhaGroup> CreateZhaGroupAsync(
+        string name,
+        IReadOnlyList<ZhaGroupMemberRef>? members = null,
+        int? groupId = null,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var payload = new Dictionary<string, object?>
+        {
+            ["type"] = "zha/group/add",
+            ["group_name"] = name,
+        };
+        if (groupId is not null)
+            payload["group_id"] = groupId.Value;
+        if (members is { Count: > 0 })
+            payload["members"] = JsonSerializer.SerializeToElement(
+                members,
+                HassJsonOptions.Default
+            );
+
+        var result = await SendAsync(payload, cancellationToken);
+        return result.Deserialize<ZhaGroup>(HassJsonOptions.Default)
+            ?? throw new InvalidOperationException("Home Assistant returned an empty ZHA group.");
+    }
+
+    public async Task<IReadOnlyList<ZhaGroup>> DeleteZhaGroupAsync(
+        int groupId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var result = await SendAsync(
+            new() { ["type"] = "zha/group/remove", ["group_ids"] = new[] { groupId } },
+            cancellationToken
+        );
+        return result.Deserialize<List<ZhaGroup>>(HassJsonOptions.Default) ?? [];
+    }
+
+    public async Task<ZhaGroup> AddZhaGroupMembersAsync(
+        int groupId,
+        IReadOnlyList<ZhaGroupMemberRef> members,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var result = await SendAsync(
+            new()
+            {
+                ["type"] = "zha/group/members/add",
+                ["group_id"] = groupId,
+                ["members"] = JsonSerializer.SerializeToElement(members, HassJsonOptions.Default),
+            },
+            cancellationToken
+        );
+        return result.Deserialize<ZhaGroup>(HassJsonOptions.Default)
+            ?? throw new InvalidOperationException("Home Assistant returned an empty ZHA group.");
+    }
+
+    public async Task<ZhaGroup> RemoveZhaGroupMembersAsync(
+        int groupId,
+        IReadOnlyList<ZhaGroupMemberRef> members,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var result = await SendAsync(
+            new()
+            {
+                ["type"] = "zha/group/members/remove",
+                ["group_id"] = groupId,
+                ["members"] = JsonSerializer.SerializeToElement(members, HassJsonOptions.Default),
+            },
+            cancellationToken
+        );
+        return result.Deserialize<ZhaGroup>(HassJsonOptions.Default)
+            ?? throw new InvalidOperationException("Home Assistant returned an empty ZHA group.");
+    }
+
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> SearchRelatedAsync(
         string itemType,
         string itemId,

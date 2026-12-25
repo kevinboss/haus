@@ -35,6 +35,7 @@ public interface IHassClient
     IIntegrationClient Integration { get; }
     IRepairsClient Repairs { get; }
     IMatterClient Matter { get; }
+    IZhaClient Zha { get; }
     IAppsClient Apps { get; }
     ISearchClient Search { get; }
     IMarketplaceClient Marketplace { get; }

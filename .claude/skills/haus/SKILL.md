@@ -715,6 +715,21 @@ Onboards over Bluetooth by default. Pass `--network-only` to search only the IP 
 dotnet run --project src/Haus -- matter commission <code> [--network-only]
 ```
 
+### zha: Manage ZHA devices and native Zigbee groups
+```bash
+dotnet run --project src/Haus -- zha device list
+dotnet run --project src/Haus -- zha device get <ieee>
+dotnet run --project src/Haus -- zha permit [--duration <DURATION>] [--ieee <IEEE>]
+dotnet run --project src/Haus -- zha group list
+dotnet run --project src/Haus -- zha group get <group_id>
+dotnet run --project src/Haus -- zha group create --name <NAME> [--member <IEEE[/ENDPOINT]>] [--group-id <GROUP_ID>]
+dotnet run --project src/Haus -- zha group delete <group_id>
+dotnet run --project src/Haus -- zha group member add <group_id> --member <IEEE[/ENDPOINT]>
+dotnet run --project src/Haus -- zha group member remove <group_id> --member <IEEE[/ENDPOINT]>
+```
+`--member` accepts repeatable or comma-separated `<ieee>[/<endpoint_id>]` entries (endpoint defaults to `1`).
+`--duration` accepts durations like `60s` or `2m`, from 0s to 254s. Passing `0s` closes joining.
+
 ### update install — Install an available update
 ```bash
 dotnet run --project src/Haus -- update install <entity_id> [--version <VERSION>] [--backup]

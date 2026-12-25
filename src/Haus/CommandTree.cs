@@ -30,6 +30,7 @@ using Haus.Commands.State;
 using Haus.Commands.Statistics;
 using Haus.Commands.Template;
 using Haus.Commands.Update;
+using Haus.Commands.Zha;
 using Haus.Commands.Zone;
 
 namespace Haus;
@@ -260,6 +261,27 @@ public static class CommandTree
             new Command("matter", "Pair Matter devices through the Matter integration")
             {
                 MatterCommissionCommand.Define(services),
+            },
+            new Command("zha", "Manage ZHA Zigbee devices and native Zigbee groups")
+            {
+                new Command("device", "Inspect ZHA Zigbee devices")
+                {
+                    ZhaDeviceListCommand.Define(services),
+                    ZhaDeviceGetCommand.Define(services),
+                },
+                ZhaPermitCommand.Define(services),
+                new Command("group", "Manage ZHA Zigbee groups")
+                {
+                    ZhaGroupListCommand.Define(services),
+                    ZhaGroupGetCommand.Define(services),
+                    ZhaGroupCreateCommand.Define(services),
+                    ZhaGroupDeleteCommand.Define(services),
+                    new Command("member", "Add or remove ZHA Zigbee group members")
+                    {
+                        ZhaGroupMemberAddCommand.Define(services),
+                        ZhaGroupMemberRemoveCommand.Define(services),
+                    },
+                },
             },
             new Command("backup", "Manage Home Assistant backups")
             {

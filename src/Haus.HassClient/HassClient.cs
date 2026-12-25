@@ -29,6 +29,7 @@ public sealed class HassClient(IHassApiClient rest, IHassWebSocketClient ws) : I
     public IIntegrationClient Integration { get; } = new IntegrationClient(ws, rest);
     public IRepairsClient Repairs { get; } = new RepairsClient(ws, rest);
     public IMatterClient Matter { get; } = new MatterClient(ws);
+    public IZhaClient Zha { get; } = new ZhaClient(ws);
     public IAppsClient Apps { get; } = new AppsClient(ws);
     public ISearchClient Search { get; } = new SearchClient(ws);
     public IMarketplaceClient Marketplace { get; } = new MarketplaceClient(ws);

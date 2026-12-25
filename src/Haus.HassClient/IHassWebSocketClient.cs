@@ -284,6 +284,48 @@ public interface IHassWebSocketClient
         CancellationToken cancellationToken = default
     );
 
+    // zha/devices
+    Task<IReadOnlyList<ZhaDevice>> ListZhaDevicesAsync(
+        CancellationToken cancellationToken = default
+    );
+
+    // zha/device
+    Task<ZhaDevice?> GetZhaDeviceAsync(string ieee, CancellationToken cancellationToken = default);
+
+    // zha/groups
+    Task<IReadOnlyList<ZhaGroup>> ListZhaGroupsAsync(CancellationToken cancellationToken = default);
+
+    // zha/group
+    Task<ZhaGroup?> GetZhaGroupAsync(int groupId, CancellationToken cancellationToken = default);
+
+    // zha/group/add
+    Task<ZhaGroup> CreateZhaGroupAsync(
+        string name,
+        IReadOnlyList<ZhaGroupMemberRef>? members = null,
+        int? groupId = null,
+        CancellationToken cancellationToken = default
+    );
+
+    // zha/group/remove
+    Task<IReadOnlyList<ZhaGroup>> DeleteZhaGroupAsync(
+        int groupId,
+        CancellationToken cancellationToken = default
+    );
+
+    // zha/group/members/add
+    Task<ZhaGroup> AddZhaGroupMembersAsync(
+        int groupId,
+        IReadOnlyList<ZhaGroupMemberRef> members,
+        CancellationToken cancellationToken = default
+    );
+
+    // zha/group/members/remove
+    Task<ZhaGroup> RemoveZhaGroupMembersAsync(
+        int groupId,
+        IReadOnlyList<ZhaGroupMemberRef> members,
+        CancellationToken cancellationToken = default
+    );
+
     // search/related — item type → related item IDs, with types that have no matches left out
     Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> SearchRelatedAsync(
         string itemType,

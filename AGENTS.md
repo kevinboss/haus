@@ -107,6 +107,7 @@ Dependency direction: `Haus → Haus.HassClient`. `Haus.HassClient` takes an `IT
   - `marketplace`: marketplace (alias hacs) list/get/install/uninstall + custom list/add/delete commands.
   - `app`: app list/get/configure/start/stop/restart commands (Supervisor apps).
   - `matter`: matter commission command.
+  - `zha`: ZHA devices, permit, and Zigbee group management commands.
   - `skill`: skill install command.
 - `.githooks/pre-commit` formats the staged C#, project and XAML files with CSharpier and only checks those with unstaged changes. CI fails on unformatted files. Enable the hook once per clone with `git config core.hooksPath .githooks`.
 
